@@ -51,11 +51,12 @@ Thumbs.db
 #
 source/runtime/storage/
 #
-#       Disks, ROMs and games : not free to publish.
+#       Games and other disks : not free to publish. Kickstart and Workbench, in firmware, are in the local
+#       repository, as the owner said (24th December 2026) : so it isn't to be pushed anywhere others can see.
 #
 disks/
-firmware/*.rom
-firmware/*.adf
 *.adf
 *.hdf
 *.rom
+!firmware/*.rom
+!firmware/*.adf

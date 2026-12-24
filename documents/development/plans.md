@@ -48,7 +48,7 @@ A frame that isn't drawn is allowed on the board under load, but is counted and 
 - **Code is only copied from `/aux/claude`**, keeping its notices, and is listed in "What is reused". Nothing in the other projects is changed.
 - **MAME, UAE and its relations are read for facts, and run to compare with. None of their code is copied**, nor put into other words line by line. Facts come first from Commodore's *Hardware Reference Manual* and Motorola's *68020 User's Manual*.
 - Test programs that are downloaded (Musashi, as the QL's tests use) are only for tests. They are never in the emulator.
-- **Kickstart and the games are never committed**, or put anywhere else.
+- **Kickstart and Workbench are in the local repository** (the owner, 24th December 2026), so it is never pushed anywhere others can see. **The games are never committed.**
 - **The games directory is only read.** It is on a network drive : what is tried is first copied to `disks/`, which git ignores.
 - **Licence** : MIT, as the QL core is, if possible. `c128`'s VIC came from xemu (GPL), and isn't used. A search found no mention of xemu or the GPL in the framework, the CIA, or the QL's processor and debugger. Each file's notices are checked again as it is copied.
 - **Style** : as `c128` : the boxed header, `/** @brief */`, comments after code in column 85, one component for each chip, documents in short plain sentences.
