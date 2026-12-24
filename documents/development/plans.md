@@ -1,0 +1,335 @@
+# Plan : Amiga 1200 emulator, SDL3 and ESP32-P4-PC
+
+**Status : started 24th December 2026.** The owner said to go through all the phases, then test and debug games, without stopping to ask. **Each box is ticked the moment it is done.**
+
+An emulator of the Commodore Amiga 1200, built as `/aux/claude/c128` is : one set of library code, which runs in two places.
+
+- **On the board** : the Olimex ESP32-P4-PC, with HDMI, a USB keyboard, mouse and gamepads, and the SD card.
+- **On the PC** : the same code in an SDL3 window, the SD card being a directory. Only the hardware layer differs.
+
+Facts are marked where it matters. **(measured)** is from this owner's other projects or this PC. **(check)** is from general knowledge of the Amiga or the P4, and is to be checked before code depends on it.
+
+## What the owner asked for
+
+- An emulator for the Amiga, using the C128 as the model.
+- **The A1200 at full speed.**
+- Code in `/aux/claude` can be used. Outside sources are for reference, and are not copied.
+- Games to try are in `/tmp/h/paulscottrobson/Games/Amiga`.
+
+## The answer first : is it possible?
+
+**On the PC, yes, easily. On the board, a stock A1200 is likely but not certain, and one with fast RAM is doubtful.** So the first phase measures it before the rest is written.
+
+| | |
+| --- | --- |
+| The QL project's 68000 core, small test program on the board (measured) | About 28MHz, in 68000 cycles |
+| The same core, flat out in the finished QL (measured) | About 23.5MHz |
+| A stock A1200, 14.19MHz 68EC020, only chip RAM (check) | Does about as much as a 14 to 17MHz 68000 |
+| The same with fast RAM (check) | About twice that : 28 to 35MHz |
+
+So the present core would use about 60 to 70% of core 0 for the processor alone, before the copper, blitter and the rest. That is "amber" as the C128's plan has it. But :
+
+- The QL project's program ran from the board's slow flash, with none of it placed in internal RAM. The C128 project found that running from PSRAM, with the busiest code in internal RAM, matters a great deal. So there should be room for improvement. **How much isn't known until it is measured.**
+- The hardest case is a short loop in the 68020's cache. That is about 2 clocks an instruction (check), or 7 million a second : only 50 of the board's cycles for each.
+- **2MB of chip RAM can't fit in internal RAM** (768K, about 570K free). It has to be in PSRAM, which is slower and which the display already takes 166MB/s of. This is the biggest risk after the processor.
+
+### What "full speed" means here
+
+So that it can be tested :
+
+1. 50 frames a second, with sound that doesn't break up.
+2. In each frame the processor does at least what a real, stock A1200's would.
+3. The blitter, copper and disk take the time a real one's do.
+
+A frame that isn't drawn is allowed on the board under load, but is counted and shown. A slower Amiga isn't.
+
+## Ground rules
+
+- **Code is only copied from `/aux/claude`**, keeping its notices, and is listed in "What is reused". Nothing in the other projects is changed.
+- **MAME, UAE and its relations are read for facts, and run to compare with. None of their code is copied**, nor put into other words line by line. Facts come first from Commodore's *Hardware Reference Manual* and Motorola's *68020 User's Manual*.
+- Test programs that are downloaded (Musashi, as the QL's tests use) are only for tests. They are never in the emulator.
+- **Kickstart and the games are never committed**, or put anywhere else.
+- **The games directory is only read.** It is on a network drive : what is tried is first copied to `disks/`, which git ignores.
+- **Licence** : MIT, as the QL core is, if possible. `c128`'s VIC came from xemu (GPL), and isn't used. A search found no mention of xemu or the GPL in the framework, the CIA, or the QL's processor and debugger. Each file's notices are checked again as it is copied.
+- **Style** : as `c128` : the boxed header, `/** @brief */`, comments after code in column 85, one component for each chip, documents in short plain sentences.
+- Each box is ticked the moment that part is done. A local commit at the end of each phase, and no push unless asked.
+
+## What is being emulated
+
+| Part | What it is |
+| --- | --- |
+| Processor | 68EC020 at 14.18758MHz (PAL) : 24 bit addresses, 256 byte instruction cache |
+| Chip RAM | 2MB |
+| Fast RAM | None, as a stock one. 4MB or 8MB from the menu |
+| ROM | 512K, Kickstart 3.0 or 3.1 for the A1200 |
+| Alice | Copper, blitter, DMA, and the beam : 227 colour clocks a line, 313 or 312 lines |
+| Lisa | 8 bitplanes, 256 colours of 24 bits, HAM6 and HAM8, extra half brite, dual playfield, 8 sprites up to 64 wide, low to super high resolution |
+| Paula | Four sound channels, the disk, the serial port, interrupts |
+| Two CIAs | 8520s : timers, the 24 bit event counters, keyboard, disk control |
+| Gayle | The IDE hard drive |
+| Drives | DF0 to DF3 from ADF, ADZ and ZIP, and a hard drive from HDF |
+| Input | Keyboard, mouse, two joysticks (USB gamepads, or the keypad) |
+
+**Not included at first** : NTSC (the menu may have it later), PCMCIA, a 68030 or better, an FPU or MMU, CD32 or its Akiko, IPF and other protected disk images, the parallel port, genlock.
+
+**Older games** : the A1200's own start up menu (both mouse buttons) can choose the original chips (check). The emulator's menu offers the same choice directly.
+
+## Decisions
+
+Made here, and easy to change :
+
+| | |
+| --- | --- |
+| Accuracy | The processor a whole instruction at a time, the copper and beam to the colour clock. A picture is drawn a line at a time from what was fetched, with a list of what changed in the line and where. As `c128` : nearly exact, not cycle exact |
+| Processor | One new component, `cpu68020`, starting from the QL's `cpu68k` and its generator. Not a translator to RISC-V code : that is the last resort |
+| Processor's timing | A table of the 68020's cycles, and an added cost for reaching chip RAM. Whether the instruction cache's contents are followed, or only allowed for, is decided by phase 1's measurements |
+| Memory map | 256 pages of 64K, each with a read and a write pointer, or none for chips |
+| Byte order | Chip RAM is kept as the Amiga has it. A word is swapped as it is read. Whether keeping it swapped is quicker is measured in phase 1 |
+| Blitter | Does all its work when it is started, and says it is busy for as long as a real one. A slower, exact way only if a program is found to need it |
+| Copper | Run up to each of its writes. The processor is stopped at the next thing due, not at every colour clock |
+| Disk | Real MFM tracks, made from the ADF, through Paula's DMA. The games have their own loaders, so catching the ROM's calls isn't enough |
+| Hard drive | IDE registers, so Kickstart's own `scsi.device` works with nothing patched |
+| Picture | 4:3, 960 x 720, as 1280 wide would be stretched. 256 lines go in 720 rows, by some being 2 rows and the rest 3, as `flare` does. Low resolution is 3 across, high is 3 for each 2, blended. The menu has a full width choice |
+| 50Hz | The board's 50Hz display, from `flare` and `c128`, with 60Hz as well. The owner has seen `flare`'s, and it seems fine |
+
+## What is reused
+
+| Part | From | Changes |
+| --- | --- | --- |
+| Build system, SDL3 runtime, layout, `common`, `display`, `usb`, `hid`, `keyboard`, `sound`, `storage`, `network`, `control`, menu, settings | `c128` | Names, and the machine's commands and menus |
+| The 50Hz display and mixed line heights | `flare`, the steadier of the two | None planned |
+| 68000 core, its generator, disassembler, debugger and tests | `old/sinclair-ql` : `cpu68k` | Much : see phase 2 |
+| CIA | `c128` : `cia`, compared there with VICE | The 8520 : a 24 bit counter for the time of day, and its keyboard port |
+| Mouse | `c128` | The Amiga's counters, not a 1351 |
+| Comparing pictures, `control.py` | `c128` : `source/tests/timing`, `source/scripts` | A new machine |
+
+**New** : the 68020's additions, copper, blitter, bitplanes, sprites, Paula, the floppy's MFM, Gayle, autoconfig, reading ZIP and ADZ, and the machine.
+
+`c128`'s C128, VIC, VDC, SID, 1541, Z80 and 6502 aren't used.
+
+## Layout
+
+```
+Makefile                      top level : build, clean, emulators
+source/amiga/                 the application : main.c, menu, settings, Makefile
+source/components/
+    common display usb hid keyboard sound storage network control      from c128
+    cpu68020/                 the processor, generator, debugger, tests
+    alice/                    beam, DMA, copper, blitter
+    lisa/                     bitplanes, colours, sprites, drawing
+    paula/                    sound, disk, serial, interrupts
+    cia/ gayle/               8520s ; IDE
+    floppy/                   ADF to MFM and back ; ZIP and ADZ
+    amiga/                    memory, autoconfig, events, frame loop, keys
+source/runtime/               the PC's hardware layer
+source/environment/           the build system, board and PC
+source/scripts/               control.py, boardlog.py, comparing pictures
+source/tests/                 test applications ; tests/sanity is phase 1's
+documents/                    usage, limits, enhancements, validation, components/, development/
+```
+
+A new component goes in both `source/components/CMakeLists.txt` and `source/runtime/CMakeLists.txt`.
+
+## How it is shared between the cores
+
+| Core 0 | Core 1 |
+| --- | --- |
+| The 68020 | Drawing each line : bitplanes to pixels, colours, HAM, sprites, scaling |
+| The copper, beam, interrupts and CIAs, as events | Paula's sound, from a list of writes with their times |
+| Copying what the bitplanes and sprites fetch in each line | USB, SD card, network |
+| The blitter, to begin with | Decoding and encoding disk tracks |
+
+- **A line's copy** is at most about 1,280 bytes : 8 planes of super high resolution. A usual one is 200 to 320.
+- **The copy is what makes it right** : a program may change memory at once afterwards.
+- **Moving the blitter to core 1** is tried only if core 0 is short of time. The processor would then wait if it touches the blitter, which is what a real program does.
+- Collisions are worked out only once a program reads them.
+
+### Where memory goes on the board
+
+| Internal RAM | PSRAM (32MB) |
+| --- | --- |
+| The processor's registers, decoding table and busiest instructions | Chip RAM 2MB, fast RAM up to 8MB, Kickstart 512K |
+| Colours, line copies and the lists of changes | The frame buffer, 2.6MB |
+| The blitter's and line drawing's inner loops | Disk tracks, the rest of the program |
+| A larger level 2 cache : 256K, not today's 128K, if measured to be better | |
+
+The 65,536 entry decoding table is 128K. If that is too much, it is made smaller by decoding in two steps.
+
+## Phases
+
+Each phase ends with it working on the PC and built for the board, and a commit to the local repository.
+
+### 1. The sanity check : is it fast enough?
+
+`source/tests/sanity`, on the board, with the display on. **Before anything else is written.** It needs no Kickstart.
+
+- [x] A local git repository, with `disks/` and ROMs ignored.
+- [x] The framework copied from `c128`'s commit `9e6d2cb`.
+- [x] The QL's 68000 core and its tests copied.
+- [ ] The copy renamed, and the C128's own parts taken out of its build.
+- [x] `testdisplay` on the PC.
+- [ ] `testdisplay` on the board.
+- [x] The core rewritten for speed (its opcode map and generator kept) : the PC and cycles in registers, each instruction going straight to the next, quicker flags, and memory as 16 bit words in the host's order. The 68020's instructions go in now, as they are in the same generator.
+- [ ] It compiles for the PC and the board, with no handler on the board saving registers it needn't.
+- [ ] It runs in a 24 bit map, with 2MB in PSRAM.
+- [ ] Its speed : a short loop, ordinary code, 200K of code without loops, copying memory, and multiplying.
+- [ ] The same with the busiest instructions in internal RAM, and with a 128K, 256K and 512K level 2 cache.
+- [ ] The same, stopped at every line (15,625 a second).
+- [ ] A blitter's loop : filling, copying, and with all of its sources, in PSRAM.
+- [ ] A line's copy and drawing, on core 1 : 5 planes low resolution, 8 planes high resolution, HAM8.
+- [ ] All of it at once, for a second : processor, blitter, 8 planes and sound. This is the one that counts.
+- [ ] The board and PC agree, by sums of all the RAM.
+- [ ] The figures in `../limits.md`.
+
+| The stock A1200's work, all at once | Then |
+| --- | --- |
+| **Green** : under 60% of core 0 | Go on |
+| **Amber** : 60 to 90% | Go on, taking the steps below in phase 2 |
+| **Red** : more | Take the steps below, and skip frames. **If core 0 still can't keep up, tell the owner** : skipping frames saves the drawing and the line copies, but not the work of the processor, copper or blitter |
+
+The steps, in order, each kept only if it measures better : busiest instructions in internal RAM ; flags worked out only when they are wanted ; pairs of instructions that are often together done as one ; instructions decoded once and kept, with writes to code noticed ; the blitter on core 1 ; and last, translating to RISC-V.
+
+### 2. The 68020
+
+- [ ] The generator writes the 68020's instructions : long branches, `EXTB`, `LINK.L`, 32 and 64 bit multiply and divide, bit fields, `CAS` and `CAS2`, `CHK2` and `CMP2`, `PACK` and `UNPK`, `TRAPcc`, `RTD`, `BKPT`, `MOVEC`, `MOVES`, `CALLM` and `RTM`.
+- [ ] The addressing modes : scaled indexes, long displacements, and through memory.
+- [ ] Words and longs at odd addresses, which a 68000 won't do and a 68020 will.
+- [ ] The registers : VBR, CACR, CAAR, SFC, DFC, and three stack pointers.
+- [ ] The 68020's exception frames, and tracing on a change of flow. Line F for a missing FPU.
+- [ ] Its cycles.
+- [ ] The disassembler and debugger, with all of it.
+- [ ] Tests : the QL's 68000 suite for what is the same on both, and random programs against Musashi for the rest. Where they differ, Motorola's manual decides, and the reason is written down.
+- [ ] **Done when** the tests pass on the PC, a sample gives the same sums on the board, and phase 1 is measured again.
+
+### 3. The machine starts
+
+- [ ] Memory, the ROM over chip RAM at reset, and its checksum tested. The board's from the SD card.
+- [ ] The beam, events, interrupts, and both CIAs.
+- [ ] The copper.
+- [ ] Enough of the custom registers, and Alice's and Lisa's identity numbers.
+- [ ] `control.py` : memory, registers, keys, screen shots.
+- [ ] **Done when** Kickstart runs to its "insert disk" animation without a fault, seen in the debugger.
+
+### 4. The picture
+
+- [ ] Bitplanes : 1 to 8, each resolution, scrolling, modulos, and the 32 and 64 bit fetches.
+- [ ] Colours : 12 and 24 bit, the eight banks, extra half brite, HAM6 and HAM8, dual playfield.
+- [ ] Interlace, with both fields shown.
+- [ ] Changes in the middle of a line, and the display windows.
+- [ ] Sprites : widths, attached pairs, more than one on a sprite's DMA, priority, collisions.
+- [ ] The line copy, and drawing on core 1.
+- [ ] **Done when** the "insert disk" screen is right on both, and a set of test pictures agrees with the reference emulator.
+
+### 5. The blitter
+
+- [ ] Area mode : all 256 logic functions, shifts, masks, both directions, both fills.
+- [ ] Line mode.
+- [ ] The larger sizes of the later chips, the busy and zero flags, its interrupt, and its time.
+- [ ] Its usual jobs (copy, clear, and cookie cut) each with their own loop.
+- [ ] **Done when** the quick loops give the same as a plain, slow one written straight from the manual, for a million random blits.
+
+### 6. Floppy disks
+
+- [ ] ADF to MFM tracks, with the motor, head, side, index, and the drive's identity.
+- [ ] Paula's disk DMA, with its sync word.
+- [ ] Writing, back to the ADF.
+- [ ] ZIP and ADZ, with several disks in one. Ours, or the P4's own ROM routine if it suits. Written to a copy, never to the archive.
+- [ ] The menu : disks in four drives, and changing them quickly for games on many.
+- [ ] A faster drive, in the menu.
+- [ ] **Done when** Workbench or a plain game starts from DF0 on both.
+
+### 7. Keyboard, mouse and joysticks
+
+- [ ] The keyboard's serial link and its handshake, and Ctrl-Amiga-Amiga.
+- [ ] The mouse, with its buttons.
+- [ ] Gamepads and the keypad as joysticks. Port 1 is either the mouse or a joystick.
+- [ ] **Done when** a game with a joystick and one with a mouse are both played.
+
+### 8. Sound
+
+- [ ] Four channels by DMA and by the processor, volumes, periods, and one changing another.
+- [ ] Left and right, mixed on the board as its output is mono. The filter.
+- [ ] Core 1 plays it from what core 0 copied, with times.
+- [ ] **Done when** frequencies are right to 0.1%, and the owner has listened to a tune on both.
+
+### 9. The hard drive, and more RAM
+
+- [ ] Gayle and IDE, reading and writing an HDF.
+- [ ] Both kinds of HDF : a whole drive, and a single partition. The games' look like the second.
+- [ ] Fast RAM, by autoconfig, in the menu : none, 4MB or 8MB.
+- [ ] **Done when** Workbench installs to a hard drive and starts from it, and Dungeon Master II starts from its HDF.
+
+### 10. Full speed
+
+- [ ] Contention : how much bitplanes, blitter and copper slow the processor in chip RAM.
+- [ ] The same speed tests on this and the reference emulator : within 10% of a stock A1200, on both.
+- [ ] A profile on the board, of the heaviest games, and what is slow made faster.
+- [ ] Turbo, on the PC and the board : only the processor is faster.
+- [ ] **Done when** the ten games below run at 50 frames a second on the board, or `../limits.md` says which don't, and why.
+
+### 11. Real programs
+
+- [ ] The lists below, on the PC first. **A program must work on the PC before it is tried on the board.**
+- [ ] Each result in `../validation.md` as soon as it is known, as `c128` does.
+- [ ] A script that starts each disk without a window, waits, and keeps a picture, so the whole collection can be looked through for crashes and black screens. It runs several at once, each with its own port for `control.py`.
+
+### 12. Documents
+
+- [ ] How to use it, its limits, what it has that a stock A1200 hasn't, and a page for each component.
+
+## The games
+
+1,955 files, 1.9GB (counted on 24th December 2026) : 1,905 ZIP, 32 ADF, 4 ADZ and 8 RP2, and a few texts. Eight ZIPs were looked in : five hold ADFs, two an HDF, and one loose files (Doom). Names below are from the directory's list. **None has been run.**
+
+RP2 files and loose files are left till later. Many disks are "cracked" copies with their own loaders, and some won't work on a real A1200 either. So **a game that fails is tried on the reference emulator, set up as an A1200, before it is called our fault.**
+
+**The first ten**, simplest first, chosen to cover different parts :
+
+| | Game | Why |
+| --- | --- | --- |
+| 1 | Paradroid 90 | One disk, original chips, scrolling |
+| 2 | Defender of the Crown | Pictures and the mouse |
+| 3 | Pinball Dreams | Smooth scrolling and music. Two disks |
+| 4 | Populous | Blitter and mouse |
+| 5 | Project-X | Sprites, copper and blitter together |
+| 6 | Deluxe Galaga AGA | One disk, AGA |
+| 7 | Pinball Illusions AGA | AGA, scrolling, four disks |
+| 8 | Super Stardust AGA | AGA, with everything busy |
+| 9 | Dungeon Master II AGA | A hard drive image |
+| 10 | Breathless AGA | 3D, so the processor is the limit. Slow on a real, stock A1200 too |
+
+**After those** : Banshee, Aladdin, Chaos Engine, Civilization, Diggers, Guardian, Roadkill, UFO, and Worms - The Directors Cut (all AGA), then original chip games, then the rest by the script.
+
+## Testing
+
+- **Parts** : the processor, blitter, MFM and memory map each have tests that run on the PC in seconds.
+- **Pictures** : small test programs, drawn here and by the reference emulator, and compared pixel by pixel.
+- **The machine** : started without a window, with a script to press keys and keep pictures.
+- **The board** : sums of RAM and pictures, compared with the PC's.
+- **Quick to run** : a long suite is in parts that don't depend on each other, run at the same time, and a script ends in about a minute unless a true answer needs longer. Nothing is left out to be quick. Speed on the PC is measured with nothing else running.
+
+### The reference emulator
+
+- **MAME 0.289 is installed**, and has the A1200. But it calls its own A1200 "preliminary", with imperfect graphics, so it isn't enough to judge by.
+- **FS-UAE** is the main one. The owner installed it on 24th December 2026.
+- Both need the same Kickstart as we do.
+
+## Risks
+
+| Risk | What is done |
+| --- | --- |
+| The board's processor isn't fast enough | Phase 1, before the rest is written |
+| PSRAM is too slow with the display, blitter and processor all using it | Phase 1's test of all of it at once. Copying by DMA, and a larger cache |
+| The 68020 is wrong in some rare case | There is no suite from a real 68020 to hand as there is for the 68000. Random tests, the manual, and real programs |
+| Games that need exact timing | Kept in a list. The slower, exact ways are added only where a game needs them |
+| Too much for internal RAM | A table of what each part uses, kept from phase 1 |
+
+## What the owner has answered
+
+All on 24th December 2026. Nothing is waiting for an answer.
+
+1. **Kickstart.** *Answered, 24th December 2026* : 3.1, 3.0 and 1.3 are in `firmware/`, with their Workbench disks. Its `README.md` says which copies, and why. Both A1200 ones match MAME's CRCs. The Storage disks, and 3.1's Locale, are still missing : an install to a hard drive may ask for them.
+2. **The board version is wanted**, as well as the PC's. The PC is first at each step.
+3. **If the board falls short, frames are skipped.** The Amiga keeps its right speed, and fewer frames are drawn.
+4. **FS-UAE** is installed, to compare with.
+5. **The code in `/aux/claude` can be used.**

@@ -1,0 +1,428 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      cpu_core.c
+//      Purpose :   Motorola 68EC020 : running it, exceptions, and what the handlers call.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#include "cpu_module.h"
+#include "cpu_module_local.h"
+#include "cpu_execute.h"
+
+CPUSTATE cpu;
+static const CPUMACHINE *machine;
+static uint16_t *nowhere;                                                           // 64K of illegal instructions
+static uint32_t chipSize;
+
+void cpuReturn(void);
+void cpuResetDevices(void);
+void cpuDivideLong(uint32_t extension,uint32_t divisor);
+bool cpuGetControl(int n,uint32_t *value);
+bool cpuSetControl(int n,uint32_t value);
+
+#ifdef RUNTIME
+#define RARE                __attribute__((noinline))
+#define HOT(name)           __attribute__((noinline))
+#define HOTTEST(name)       HOT(name)
+#define QUICK
+#else
+#include "esp_attr.h"
+#define RARE                __attribute__((noinline))
+#define HOT(name)           __attribute__((noinline,section(".text.cpu." #name)))
+#define HOTTEST(name)       __attribute__((noinline,section(".iram1.cpu." #name)))   // In internal RAM
+#define QUICK               IRAM_ATTR
+#endif
+
+// *******************************************************************************************
+//
+//                                          Handlers
+//
+// *******************************************************************************************
+
+static const CPUHANDLER cpuHandlers[];
+
+//
+//      Lines A and F have their own vectors. It isn't traced, as it doesn't run.
+//
+static RARE void _ILLEGAL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
+    if (c->pcBase == (uintptr_t)nowhere - c->codeStart && machine->code != NULL) machine->code(PCOF(pc - 1));
+    EXCEPTION((op >> 12) == 0xA ? 10 : (op >> 12) == 0xF ? 11 : 4,0,PCOF(pc - 1),0);
+    c->isTraced = false;
+    LEAVE();
+}
+
+#include "cpu_handlers.h"
+
+// *******************************************************************************************
+//
+//      Memory that isn't chip RAM, or is at an odd address
+//
+// *******************************************************************************************
+
+uint32_t QUICK cpuRead8(uint32_t a) {
+    a &= CPU_ADDRESS;
+    if (a < cpu.limit) { cpu.cyc -= cpu.chipWait;return cpu.chip[a ^ 1]; }
+    const uint8_t *p = cpu.readPage[a >> 16];
+    return (p != NULL) ? p[(a & 0xFFFF) ^ 1] : machine->read(a,1);
+}
+uint32_t QUICK cpuRead16(uint32_t a) {
+    a &= CPU_ADDRESS;
+    if (a & 1) { const uint32_t h = cpuRead8(a) << 8;return h | cpuRead8(a + 1); }
+    if (a < cpu.limit) { cpu.cyc -= cpu.chipWait;return *(WORD16 *)(cpu.chip + a); }
+    const uint8_t *p = cpu.readPage[a >> 16];
+    return (p != NULL) ? *(WORD16 *)(p + (a & 0xFFFF)) : machine->read(a,2);
+}
+uint32_t QUICK cpuRead32(uint32_t a) {
+    a &= CPU_ADDRESS;
+    if (a & 1) { uint32_t v = cpuRead8(a);v = (v << 16) | cpuRead16(a + 1);return (v << 8) | cpuRead8(a + 3); }
+    if (a >= cpu.limit && (a & 0xFFFF) != 0xFFFE) {
+        const uint8_t *p = cpu.readPage[a >> 16];
+        if (p == NULL) return machine->read(a,4);
+        p += a & 0xFFFF;
+        return ((uint32_t)*(WORD16 *)p << 16) | *(WORD16 *)(p + 2);
+    }
+    const uint32_t h = cpuRead16(a) << 16;
+    return h | cpuRead16(a + 2);
+}
+
+void QUICK cpuWrite8(uint32_t a,uint32_t d) {
+    a &= CPU_ADDRESS;
+    if (a < cpu.limit) { cpu.cyc -= cpu.chipWait;cpu.chip[a ^ 1] = d;return; }
+    uint8_t *p = cpu.writePage[a >> 16];
+    if (p != NULL) p[(a & 0xFFFF) ^ 1] = d; else machine->write(a,d & 0xFF,1);
+}
+void QUICK cpuWrite16(uint32_t a,uint32_t d) {
+    a &= CPU_ADDRESS;
+    if (a & 1) { cpuWrite8(a,d >> 8);cpuWrite8(a + 1,d);return; }
+    if (a < cpu.limit) { cpu.cyc -= cpu.chipWait;*(WORD16 *)(cpu.chip + a) = d;return; }
+    uint8_t *p = cpu.writePage[a >> 16];
+    if (p != NULL) *(WORD16 *)(p + (a & 0xFFFF)) = d; else machine->write(a,d & 0xFFFF,2);
+}
+void QUICK cpuWrite32(uint32_t a,uint32_t d) {
+    a &= CPU_ADDRESS;
+    if (a & 1) { cpuWrite8(a,d >> 24);cpuWrite16(a + 1,d >> 8);cpuWrite8(a + 3,d);return; }
+    if (a >= cpu.limit && (a & 0xFFFF) != 0xFFFE) {
+        uint8_t *p = cpu.writePage[a >> 16];
+        if (p == NULL) { machine->write(a,d,4);return; }
+        p += a & 0xFFFF;
+        *(WORD16 *)p = d >> 16;*(WORD16 *)(p + 2) = d;
+        return;
+    }
+    cpuWrite16(a,d >> 16);cpuWrite16(a + 2,d);
+}
+
+uint32_t CPURead(uint32_t a,int size) { return (size == 1) ? cpuRead8(a) : (size == 2) ? cpuRead16(a) : cpuRead32(a); }
+void CPUWrite(uint32_t a,uint32_t d,int size) { if (size == 1) cpuWrite8(a,d); else if (size == 2) cpuWrite16(a,d); else cpuWrite32(a,d); }
+
+uint16_t CPUPeek16(uint32_t a) {
+    a &= CPU_ADDRESS & ~1;
+    if (a < cpu.limit) return *(WORD16 *)(cpu.chip + a);
+    const uint8_t *p = cpu.readPage[a >> 16];
+    return (p != NULL) ? *(WORD16 *)(p + (a & 0xFFFF)) : 0;
+}
+
+// *******************************************************************************************
+//
+//                                      Where code is
+//
+// *******************************************************************************************
+
+/**
+ * @brief      Set the PC to anywhere (even). Pages that follow on in the host's memory are taken together.
+ */
+void CPUSetPC(uint32_t address) {
+    CPUSTATE *c = &cpu;
+    address &= CPU_ADDRESS & ~1;
+    if (address < c->limit) {
+        c->pcBase = (uintptr_t)c->chip;c->codeStart = 0;c->codeSize = c->limit;
+    } else {
+        int from = address >> 16,to = from;
+        uint8_t *p = c->readPage[from];
+        if (p == NULL) {
+            c->pcBase = (uintptr_t)nowhere - (from << 16);
+        } else {
+            while (from > (int)(c->limit >> 16) && c->readPage[from - 1] == c->readPage[from] - 0x10000) from--;
+            while (to < CPU_PAGES - 1 && c->readPage[to + 1] == c->readPage[to] + 0x10000) to++;
+            c->pcBase = (uintptr_t)c->readPage[from] - (from << 16);
+        }
+        c->codeStart = from << 16;c->codeSize = (to - from + 1) << 16;
+    }
+    c->pc = (const uint16_t *)(c->pcBase + address);
+    c->loopFrom = c->loopTo = NULL;
+    c->fetchCost = c->fetchFull;
+}
+uint32_t CPUGetPC(void) { return (uint32_t)((uintptr_t)cpu.pc - cpu.pcBase); }
+
+//
+//      A jump out of the memory it was in. An odd address is an address error.
+//
+uint32_t cpuFar(uint32_t address) {
+    if (address & 1) { cpuException(3,10,address,0);return 0; }
+    CPUSetPC(address);
+    return 0;
+}
+
+/**
+ * @brief      The longer indexed addresses : a base and an index either of which can be missing, displacements of 0, 16
+ *             or 32 bits, and an address read from memory in the middle.
+ */
+uint32_t cpuFullIndex(uint32_t base,uint32_t x) {
+    CPUSTATE *c = &cpu;
+    uint32_t index = 0,displacement = 0,outer = 0;
+    if (x & 0x80) base = 0;
+    if (!(x & 0x40)) {
+        index = c->r[x >> 12];
+        if (!(x & 0x800)) index = (uint32_t)(int32_t)(int16_t)index;
+        index <<= (x >> 9) & 3;
+    }
+    if ((x & 0x30) == 0x20) displacement = (uint32_t)(int32_t)(int16_t)*c->pc++;
+    if ((x & 0x30) == 0x30) { displacement = (uint32_t)*c->pc++ << 16;displacement |= *c->pc++; }
+    c->cyc -= 4;
+    if ((x & 7) == 0) return base + displacement + index;
+    if ((x & 3) == 2) outer = (uint32_t)(int32_t)(int16_t)*c->pc++;
+    if ((x & 3) == 3) { outer = (uint32_t)*c->pc++ << 16;outer |= *c->pc++; }
+    c->cyc -= 6;
+    if (x & 4) return cpuRead32(base + displacement) + index + outer;               // The index is after
+    return cpuRead32(base + displacement + index) + outer;
+}
+
+// *******************************************************************************************
+//
+//                      The status register, and the other control registers
+//
+// *******************************************************************************************
+
+uint32_t CPUGetSR(void) {
+    const CPUSTATE *c = &cpu;
+    return (c->t1 << 15) | (c->t0 << 14) | (c->s << 13) | (c->m << 12) | (c->intMask << 8) | (c->fx << 4) |
+           ((c->fn < 0) ? 8 : 0) | ((c->fz == 0) ? 4 : 0) | ((c->fv < 0) ? 2 : 0) | c->fc;
+}
+
+static uint32_t *_StackPointer(void) { return (!cpu.s) ? &cpu.usp : (cpu.m) ? &cpu.msp : &cpu.isp; }
+
+void CPUSetSR(uint32_t sr) {
+    CPUSTATE *c = &cpu;
+    *_StackPointer() = c->r[15];
+    c->s = (sr >> 13) & 1;c->m = (sr >> 12) & 1;
+    c->r[15] = *_StackPointer();
+    c->t1 = (sr >> 15) & 1;c->t0 = (sr >> 14) & 1;
+    c->intMask = (sr >> 8) & 7;
+    c->fx = (sr >> 4) & 1;c->fn = sr << 28;c->fz = ~sr & 4;c->fv = sr << 30;c->fc = sr & 1;
+}
+
+bool cpuGetControl(int n,uint32_t *value) {
+    *_StackPointer() = cpu.r[15];
+    switch (n) {
+        case 0x000: *value = cpu.sfc;break;
+        case 0x001: *value = cpu.dfc;break;
+        case 0x002: *value = cpu.cacr;break;
+        case 0x800: *value = cpu.usp;break;
+        case 0x801: *value = cpu.vbr;break;
+        case 0x802: *value = cpu.caar;break;
+        case 0x803: *value = cpu.msp;break;
+        case 0x804: *value = cpu.isp;break;
+        default:    return false;                                                   // (A 68030's or 68040's : programs look.)
+    }
+    return true;
+}
+
+static void _CacheCosts(void) {                                                     // With the cache off, a loop is as slow
+    cpu.fetchLoop = (cpu.cacr & 1) ? 0 : cpu.fetchFull;                             // as anything else.
+}
+
+bool cpuSetControl(int n,uint32_t value) {
+    *_StackPointer() = cpu.r[15];
+    switch (n) {
+        case 0x000: cpu.sfc = value & 7;break;
+        case 0x001: cpu.dfc = value & 7;break;
+        case 0x002: cpu.cacr = value & 3;_CacheCosts();break;
+        case 0x800: cpu.usp = value;break;
+        case 0x801: cpu.vbr = value;break;
+        case 0x802: cpu.caar = value;break;
+        case 0x803: cpu.msp = value;break;
+        case 0x804: cpu.isp = value;break;
+        default:    return false;
+    }
+    cpu.r[15] = *_StackPointer();
+    return true;
+}
+
+// *******************************************************************************************
+//
+//                                          Exceptions
+//
+// *******************************************************************************************
+
+static void _Push16(uint32_t d) { cpu.r[15] -= 2;cpuWrite16(cpu.r[15],d); }
+static void _Push32(uint32_t d) { cpu.r[15] -= 4;cpuWrite32(cpu.r[15],d); }
+
+/**
+ * @brief      An exception : the frame is pushed, and the PC taken from the vector.
+ *
+ * @param[in]  format    0 : 4 words. 2 : 6, with the instruction's address. 10 : 16, for an address error
+ * @param[in]  pushedPC  The PC in the frame
+ */
+void cpuException(int vector,int format,uint32_t pushedPC,uint32_t address) {
+    const uint32_t sr = CPUGetSR();
+    CPUSetSR((sr & ~(CPU_SR_T1 | CPU_SR_T0)) | CPU_SR_S);
+    if (format == 2) _Push32(address);
+    if (format == 10) for (int i = 0;i < 6;i++) _Push32(0);
+    _Push16((format << 12) | (vector * 4));
+    _Push32(pushedPC);
+    _Push16(sr);
+    cpu.cyc -= 20;
+    const uint32_t to = cpuRead32(cpu.vbr + vector * 4);
+    if (to & 1) { LOG("68020 : halted, vector %d is odd",vector);cpu.halted = true;return; }
+    CPUSetPC(to);
+}
+
+/**
+ * @brief      RTE, for the frames a 68020 makes.
+ */
+void cpuReturn(void) {
+    static const uint8_t sizes[16] = { 8,8,12,12,0,0,0,0,58,20,32,92,0,0,0,0 };     // (8 is a 68010's, but it does no harm.)
+    while (true) {
+        const uint32_t sp = cpu.r[15],sr = cpuRead16(sp),pc = cpuRead32(sp + 2),format = cpuRead16(sp + 6) >> 12;
+        if (sizes[format] == 0) { cpuException(14,0,CPUGetPC() - 2,0);return; }
+        cpu.r[15] = sp + sizes[format];
+        CPUSetSR(sr);
+        if (format == 1) continue;                                                  // The real one is on the other stack
+        cpuFar(pc);
+        return;
+    }
+}
+
+void cpuResetDevices(void) { if (machine->reset != NULL) machine->reset(); }
+
+static bool _Interrupt(void) {
+    const uint32_t level = cpu.irqLevel;
+    if (level < 7) cpu.nmiTaken = false;
+    if (level <= cpu.intMask && (level != 7 || cpu.nmiTaken)) return false;
+    if (level == 7) cpu.nmiTaken = true;
+    cpu.stopped = false;
+    const uint32_t pc = CPUGetPC(),wasMaster = cpu.m;
+    cpuException(24 + level,0,pc,0);
+    if (wasMaster) {                                                                // Another frame, on the interrupt's stack
+        const uint32_t sr = CPUGetSR();
+        CPUSetSR(sr & ~CPU_SR_M);
+        _Push16(0x1000 | ((24 + level) * 4));_Push32(pc);_Push16(sr);
+    }
+    cpu.intMask = level;
+    return true;
+}
+
+// *******************************************************************************************
+//
+//                                          Long divide
+//
+// *******************************************************************************************
+
+void cpuDivideLong(uint32_t x,uint32_t divisor) {
+    CPUSTATE *c = &cpu;
+    uint32_t *dq = &c->r[(x >> 12) & 7],*dr = &c->r[x & 7];
+    c->fc = 0;
+    uint64_t q,rem;
+    if (x & 0x800) {
+        const int64_t n = (x & 0x400) ? (int64_t)(((uint64_t)*dr << 32) | *dq) : (int64_t)(int32_t)*dq;
+        const int64_t d = (int32_t)divisor;
+        if (d == -1 && n == INT64_MIN) { c->fv = -1;return; }
+        const int64_t sq = n / d;
+        if (sq != (int32_t)sq) { c->fv = -1;return; }
+        q = sq;rem = n % d;
+    } else {
+        const uint64_t n = (x & 0x400) ? (((uint64_t)*dr << 32) | *dq) : *dq;
+        q = n / divisor;rem = n % divisor;
+        if (q >> 32) { c->fv = -1;return; }
+    }
+    *dr = (uint32_t)rem;*dq = (uint32_t)q;                                          // (If they are the same, it's the quotient.)
+    c->fv = 0;c->fn = (uint32_t)q;c->fz = (uint32_t)q;
+}
+
+// *******************************************************************************************
+//
+//                                      Starting and running
+//
+// *******************************************************************************************
+
+bool CPUInitialise(const CPUMACHINE *m,uint8_t *chip,uint32_t size) {
+    machine = m;chipSize = size;
+    memset(&cpu,0,sizeof(cpu));
+    cpu.chip = chip;cpu.limit = size;
+    cpu.fetchFull = 0;
+    cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
+    if (nowhere == NULL) {
+        nowhere = malloc(0x10000 + 32);
+        if (nowhere == NULL) return false;
+        for (int i = 0;i < 0x8000 + 16;i++) nowhere[i] = 0x4AFC;
+    }
+    if (!CPUInitialiseDecoder()) return false;
+    cpu.decode = cpuDecode;cpu.handlers = cpuHandlers;
+    return true;
+}
+
+void CPUSetPages(int first,int count,uint8_t *read,uint8_t *write) {
+    for (int i = 0;i < count;i++) {
+        cpu.readPage[first + i] = (read == NULL) ? NULL : read + i * 0x10000;
+        cpu.writePage[first + i] = (write == NULL) ? NULL : write + i * 0x10000;
+    }
+}
+
+void CPUShowChip(bool on) { cpu.limit = on ? chipSize : 0; }
+
+void CPUReset(void) {
+    CPUSTATE *c = &cpu;
+    memset(c->r,0,sizeof(c->r));
+    c->usp = c->isp = c->msp = c->vbr = c->sfc = c->dfc = c->cacr = c->caar = 0;
+    c->s = 1;c->m = c->t1 = c->t0 = 0;c->intMask = 7;
+    c->stopped = c->halted = c->nmiTaken = c->isTraced = c->breakHit = false;
+    c->fn = c->fv = 0;c->fz = 1;c->fc = c->fx = 0;
+    _CacheCosts();
+    c->r[15] = c->isp = cpuRead32(0);
+    CPUSetPC(cpuRead32(4));
+}
+
+void QUICK CPUSetIRQ(int level) { if (cpu.irqLevel != (uint32_t)level) { cpu.irqLevel = level;CPUAttention(); } }
+
+/**
+ * @brief      From the machine, while the CPU runs : come back to the loop below after this instruction.
+ */
+void QUICK CPUAttention(void) { if (cpu.cyc > 0) { cpu.saved += cpu.cyc;cpu.cyc = 0; } }
+
+int CPUCyclesLeft(void) { return cpu.cyc + cpu.saved; }
+void CPUTakeCycles(int cycles) { cpu.cyc -= cycles; }
+void CPUEndSoon(void) { cpu.cyc = 0;cpu.saved = 0; }
+
+/**
+ * @brief      Run for at least so many cycles.
+ *
+ * @return     How many it was
+ */
+int QUICK CPUExecute(int cycles) {
+    CPUSTATE *c = &cpu;
+    c->cyc = cycles;c->saved = 0;
+    const bool breaks = (c->breakAddress[0] & c->breakAddress[1]) != -1;
+    c->breakHit = false;
+    while (c->cyc > 0) {
+        if (UNLIKELY(c->halted)) { c->cyc = 0;break; }
+        if (UNLIKELY(c->irqLevel > c->intMask || c->irqLevel == 7 || c->nmiTaken)) _Interrupt();
+        if (c->stopped) { c->cyc = 0;break; }
+        if (UNLIKELY(breaks)) {
+            const int32_t pc = CPUGetPC();
+            if (pc == c->breakAddress[0] || pc == c->breakAddress[1]) { c->breakHit = true;break; }
+        }
+        const bool trace = c->t1;
+        const uint32_t from = CPUGetPC();
+        if (UNLIKELY(trace || breaks)) { c->isTraced = trace;c->saved += c->cyc - 1;c->cyc = 1; } // One instruction
+        const uint32_t op = *c->pc++;
+        cpuHandlers[cpuDecode[op]](op,c,c->pc,c->cyc);
+        if (UNLIKELY(c->saved != 0)) { c->cyc += c->saved;c->saved = 0; }
+        if (UNLIKELY(trace && c->isTraced)) { c->stopped = false;cpuException(9,2,CPUGetPC(),from); }
+    }
+    const int done = cycles - c->cyc;
+    c->totalCycles += done;
+    return done;
+}
