@@ -108,3 +108,5 @@ The copper, sprites, the chips' registers and interrupts aren't in these yet. 78
 - **A 256K second level cache, not 128K.** Copying went from 4.2 to 6.1 times, code with no loops from 5.3 to 6.9, and the slowest 8 plane line from 85us to 67us. It takes 130K of the internal RAM, and leaves 177K. 512K can't fit.
 - **The 205 busiest instructions in internal RAM.** At most 5% faster, for 36K. Not kept.
 - **The PC and the board agree**, by a sum of all the RAM and registers after each program.
+
+**Future Wars, one cracked copy, can restart the A500** as its introduction starts. That is the copy's fault : its interrupt calls a routine that isn't on the disk, so it crashes if one comes before the introduction is left. FS-UAE hasn't been seen to do it, but its timing was different.

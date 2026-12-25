@@ -17,7 +17,7 @@
 #
 import glob,os,shutil,subprocess,sys,tempfile
 
-REPOSITORY = "esp32-systems/amiga"
+REPOSITORY = "esp32-systems/amiga-1200"
 NAME = "amiga-board"
 
 def Esptool():

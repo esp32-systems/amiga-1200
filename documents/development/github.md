@@ -1,6 +1,6 @@
 # GitHub, and putting it on the board
 
-**There is no repository on GitHub yet.** This project has no remote : where it goes is the owner's choice. `source/scripts/flash.py` and this page expect https://github.com/esp32-systems/amiga, as the other systems are there.
+**There is no repository on GitHub yet.** This project has no remote : where it goes is the owner's choice. `source/scripts/flash.py` and this page expect https://github.com/esp32-systems/amiga-1200, as the other systems are there.
 
 `.github/workflows/build.yml` is ready for it. It is the C128's, with the names changed. Its steps have been run by hand on the PC, but never by GitHub. Each time `main` is pushed (unless only `development` or `components` documents changed) it builds :
 
