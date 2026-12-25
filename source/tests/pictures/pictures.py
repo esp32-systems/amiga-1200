@@ -268,7 +268,7 @@ def Ours(name,rom):
 def Theirs(name,rom):
     out = os.path.join(OUT,name + "-uae.ppm")
     if os.path.exists(out) and os.path.getmtime(out) > os.path.getmtime(rom): return Image.open(out).convert("RGB")
-    env = dict(os.environ,SDL_VIDEODRIVER = "offscreen",SDL_AUDIODRIVER = "dummy",LD_PRELOAD = os.path.join(OUT,"grab.so"),GRAB_SECONDS = "6",GRAB_FILE = out)
+    env = dict(os.environ,SDL_VIDEODRIVER = "offscreen",SDL_AUDIODRIVER = "dummy",ALSOFT_DRIVERS = "null",LD_PRELOAD = os.path.join(OUT,"grab.so"),GRAB_SECONDS = "6",GRAB_FILE = out)
     subprocess.run([ "fs-uae","--base_dir=" + os.path.join(OUT,"uae"),"--amiga_model=A1200","--kickstart_file=" + rom,"--fullscreen=0","--window_width=752",
                      "--window_height=572","--zoom=full","--keep_aspect=0","--video_sync=0","--texture_filter=nearest","--uae_collision_level=full" ],env = env,cwd = OUT,timeout = 50,capture_output = True)
     return Image.open(out).convert("RGB")
