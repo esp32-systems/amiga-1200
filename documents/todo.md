@@ -2,10 +2,6 @@
 
 Outstanding work only. **When something is done, take it out of here**, and tick its box in `development/plans.md` if it has one. Results go in `validation.md`. As of 25th December 2026.
 
-## For the owner
-
-- **A real CD's image, with music tracks** (CUE and BIN). The CD32 was tried with CDs made here from games' files, and with a made up one with music.
-
 ## Faults
 
 None are known. The six games that differed from FS-UAE have been looked into : one was a fault here, and is mended. The others are in `limits.md`, "Games that fail by themselves".
@@ -17,6 +13,5 @@ None are known. The six games that differed from FS-UAE have been looked into : 
 
 ## Not done
 
-- DMS disks (45 in the collection), IPF and RP2. LHA and LZX.
 - Encoded ROMs from Amiga Forever, with their `rom.key`.
 - Core 0 : the decoder's table is in slow memory. A smaller one would fit inside the chip.
