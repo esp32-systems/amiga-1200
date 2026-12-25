@@ -263,9 +263,9 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 - [x] Contention : how much bitplanes, blitter and copper slow the processor in chip RAM. (Reads, writes and fetches from chip RAM each have a cost, which grows when bitplanes or the blitter take the bus.)
 - [x] The same speed tests on this and the reference emulator : within 10% of a stock A1200, on both. (The board gives the same 63 figures as the PC. On average ours take 0.94 to 1.04 of FS-UAE's time. Single kinds aren't all within 10% : with the cache on, calls with MOVEM take 1.3 times as long, copying 1.2, and divides 0.8.)
-- [ ] A profile on the board, of the heaviest games, and what is slow made faster.
+- [x] A profile on the board, of the heaviest games, and what is slow made faster. (Stardust, Breathless and Pinball Illusions on core 0, HAM on core 1. Playfields, fine lines and HAM were made quicker : Dungeon Master II went from 25 frames shown to 50.)
 - [x] Turbo, on the PC and the board : only the processor is faster. (`tests/pictures/turbo.py` : at 2, 4 and 8 times, 17 kinds of program take a half, a quarter and an eighth of the time, and blits the same to 3%. CIA reads wait for the CIA's own clock. The board gives the PC's figures.)
-- [ ] **Done when** the ten games below run at 50 frames a second on the board, or `../limits.md` says which don't, and why.
+- [x] **Done when** the ten games below run at 50 frames a second on the board, or `../limits.md` says which don't, and why. (All ten do, in play, with every frame shown : the table in limits.md.)
 
 ### 11. Real programs
 

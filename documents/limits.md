@@ -27,9 +27,22 @@ At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Co
 
 | Game | Where | Frames | Shown | Core 0 | Drawing, of core 1 |
 | --- | --- | --- | --- | --- | --- |
-GAMES
+| Paradroid 90 | In play | 50.0 | 50.0 | 76% | 51% |
+| Defender of the Crown | The map, giving orders | 50.0 | 50.0 | 74% | 53% |
+| Pinball Dreams | A table (Ignition) | 50.0 | 50.0 | 74% | 66% |
+| Populous | In play | 50.0 | 50.0 | 74-78% | 46-50% |
+| Project-X | In play | 50.0 | 50.0 | 76-87% | 26-65% |
+| Deluxe Galaga AGA | In play (its picture is broken, in FS-UAE too) | 50.0 | 50.0 | 80% | 76% |
+| Pinball Illusions AGA | A table (Law 'n Justice) | 49.9 | 49.9 | 91% | 59% |
+| Super Stardust AGA | In play | 50.0 | 50.0 | 84-85% | 69-76% |
+| Dungeon Master II AGA | In the dungeon, from its hard drive image | 50.0 | 50.0 | 78% | 53% |
+| Breathless AGA | In play, 3D | 50.0 | 50.0 | 81% | 69% |
 
-@@
+**So all ten run at full speed, with every frame shown.** The A1200's own frame rate in 3D is what it was : Breathless is as slow as on a real one.
+
+- **Dropped frames** were seen in one place, a part of Pinball Illusions' introduction (37 shown of 50). The Amiga itself kept its speed. That was before HAM pictures were made quicker, and it hasn't been measured since.
+- **Turbo** : Breathless keeps 50 frames at twice the processor's speed (28MHz, 92% of core 0). At four times it gets 51MHz and 45 frames a second, with 22 shown.
+
 ## The first measurements : what the board can do
 
 Measured by `source/tests/sanity` on the Olimex ESP32-P4-PC (360MHz, chip revision 1.3) on 25th December 2026. The second level cache is 256K.
