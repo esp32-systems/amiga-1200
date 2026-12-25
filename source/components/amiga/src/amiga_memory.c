@@ -264,6 +264,7 @@ static void _ResetDevices(void) {                                               
     CIAReset(&cia1);CIAReset(&cia2);isCIAInterrupting = false;
     BUSSchedule(EVENT_CIA,BUS_NEVER);
     ALCReset();PAUReset();GAYReset();AKIReset();FLPReset();KEYReset();
+    BUSPortsChanged();                                                              // One of theirs may have been on
     fastIsConfigured = folderIsConfigured = false;
     if (folderPage != 0) CPUSetPages(folderPage,1,NULL,NULL);
     folderPage = 0;FOLReset(FOLIsWanted());

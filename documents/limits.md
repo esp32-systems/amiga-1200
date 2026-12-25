@@ -60,6 +60,10 @@ At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Co
 | Chaos Engine AGA | Pressed through to play | 50.0 | 50.0 | 73-77% | 49-54% |
 | Diggers AGA | Pressed through | 50.0 | 50.0 | 71% | 47% |
 | Guardian AGA | Pressed through | 50.0 | 50.0 | 75% | 51% |
+| Mean Arenas, as a CD32 | Pressed through | 50.0 | 50.0 | 76% | 55% |
+| Nigel Mansell, as a CD32 | Choosing a race | 49.9 | 49.9 | 86% | 46% |
+| Defender of the Crown 2, as a CD32 | Its introduction | 50.0 | 50.0 | 70-72% | 51% |
+| Guardian CD32, by WHDLoad, 8MB of fast RAM | In its demonstration | 49.9 | 49.1 | 88% | 67% |
 | Civilization AGA | Pressed through | 50.0 | 50.0 | 72% | 66% |
 
 **So all seventeen run at full speed, and all but Roadkill's HAM pictures show every frame.** (The first ten were measured before the drawing was made quicker again.) The A1200's own frame rate in 3D is what it was : Breathless is as slow as on a real one.

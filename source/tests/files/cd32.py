@@ -42,10 +42,10 @@ def Planes(first):
     p = [ (first+i*37) & 255 for i in range(32) ]
     return [ sum(((v >> n) & 1) << (31-i) for i,v in enumerate(p)) for n in range(8) ]
 
-def Run(cd,name,frames = 1800):
+def Run(cd,name,frames = 1800,more = ""):
     do = ",".join("{0}:{1}".format(950+i*40,b) for i,(b,_) in enumerate(BUTTONS))
     env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy")
-    subprocess.run([ os.path.join(ROOT,"build/amiga"),"-storage",OUT,"-machine","32","-cd",cd,"-adf0","cd32.adf","-headless","-speed","0","-frames",str(frames),"-do",do,
+    subprocess.run([ os.path.join(ROOT,"build/amiga"),"-storage",OUT,"-machine","32","-cd",cd,"-adf0","cd32.adf","-headless","-speed","0","-frames",str(frames),"-do",do+more,
                      "-dump",name+".dump","-wav",name+".wav","-screenshot",name+".ppm" ],cwd = OUT,env = env,stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL,timeout = 100)
     return open(os.path.join(OUT,name+".dump"),"rb").read()[0x60000:0x60000+2352]
 
@@ -93,6 +93,8 @@ def Main():
     Check("A file for each track : contents and data",files[244:268] == r[244:268] and files[304:2352] == r[304:2352],files[244:268].hex())
     l,right = Frequency("files.wav",0),Frequency("files.wav",1)
     Check("and its music",abs(l[0]-1000) < 3 and abs(right[0]-1500) < 3 and l[1] > 6000,(l,right))
+    changed = Run("/test.iso","changed",4000,",1900:cd=/test.cue,1902:reset")                # (Its interrupt is waiting at the reset. The second has more tracks)
+    Check("It starts after a change of CD, and a reset",changed[:4] == b"DONE" and changed[244:268] == r[244:268],changed[244:268].hex())
     print("{0} failed".format(failed))
     return failed != 0
 
