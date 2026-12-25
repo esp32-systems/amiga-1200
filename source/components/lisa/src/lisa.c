@@ -157,6 +157,7 @@ void KEEPINRAM(LSASprite)(int n,int beam,const uint16_t *a,const uint16_t *b) {
 static uint16_t con0,con1,con2,con3 = 0x0C00,con4 = 0x0011,fetchMode,diwStart,diwStop,diwHigh,clxcon,clxcon2;
 static bool diwHighSet;
 static uint32_t palette[256],half[256];                                             // $RRGGBB. half : 32 to 63 are 0 to 31's halves
+static bool hamIsStale = true;                                                      // HAM's tables haven't its latest
 static struct { uint16_t position,control;uint16_t a[4],b[4];int words;bool isArmed; } sprite[8];
 
 static uint8_t raw[X_COUNT * 4 + 64] __attribute__((aligned(4)));                   // The planes' bits for each pixel
@@ -198,7 +199,7 @@ static void KEEPINRAM(_Colour)(int n,uint32_t d) {
     const int at = ((con3 >> 8) & 0xE0) + n;
     const uint32_t spreadOut = ((d & 0xF00) << 8) | ((d & 0xF0) << 4) | (d & 0xF);
     const uint32_t c = (con3 & 0x200) ? (palette[at] & 0xF0F0F0) | spreadOut : spreadOut * 0x11;
-    palette[at] = c;
+    palette[at] = c;hamIsStale = true;
     if (at < 32 || at >= 64) half[at] = c;
     if (at < 32) half[at + 32] = (c >> 1) & 0x7F7F7F;
 }
@@ -530,42 +531,64 @@ static void KEEPINRAM(_Out)(uint8_t *row,int from,int to_,const uint32_t *p) {
 static uint32_t held;                                                               // HAM's last colour
 static int heldAt;                                                                  // and where that was
 
-static void KEEPINRAM(_OutHAM)(uint8_t *row,int from,int to,bool is8) {
-    const int count = (to - from) << resolution,flip = con4 >> 8;
-    const uint8_t *r = raw + ((from - X_BASE) << resolution),*i = indexes + ((from - X_BASE) << resolution);
+//
+//      Each value keeps some of the colour before it and adds the rest. Those that take a colour from the palette keep
+//      none, and are made again when it has changed.
+//
+static uint32_t hamKeep[256],hamAdd[256];
+static int hamPlanes = 0;                                                           // They are for this many
+
+static void _HAMTables(int planes) {
+    static const uint8_t shifts[4] = { 0,0,16,8 };                                  // Palette, blue, red, green
+    for (int v = 0;v < 256;v++) {
+        const int what = (planes == 8) ? v & 3 : (v >> 4) & 3;
+        const uint32_t d = (planes == 8) ? v & 0xFC : (v & 15) * 0x11,all = (planes == 8) ? 0xFC : 0xFF;
+        hamKeep[v] = (what == 0) ? 0 : ~(all << shifts[what]);
+        hamAdd[v] = d << shifts[what];
+    }
+    hamPlanes = planes;hamIsStale = true;
+}
+
+static void KEEPINRAM(_OutHAM)(uint8_t *row,int from,int to_,bool is8) {
+    const int count = (to_ - from) << resolution,base = (from - X_BASE) << resolution;
+    const uint32_t flip = con4 >> 8;
+    const uint8_t *r = raw + base,*i = indexes + base;
     static uint32_t rgb[X_COUNT * 4];
+    if (hamPlanes != (is8 ? 8 : 6)) _HAMTables(is8 ? 8 : 6);
+    if (hamIsStale) {
+        hamIsStale = false;
+        if (is8) for (int n = 0;n < 64;n++) hamAdd[n * 4] = palette[n];
+        else for (int n = 0;n < 16;n++) hamAdd[n] = hamAdd[n + 64] = hamAdd[n + 128] = hamAdd[n + 192] = palette[n];
+    }
     if (heldAt != from) held = palette[0];
-    heldAt = to;
+    heldAt = to_;
     uint32_t c = held;
-    for (int x = 0;x < count;x++) {
-        const uint32_t v = r[x] ^ flip;
-        if (is8) {                                                                  // Planes 1 and 2 say what, 3 to 8 are the colour
-            const uint32_t d = v >> 2;
-            switch (v & 3) {
-                case 0:     c = palette[d];break;
-                case 1:     c = (c & ~0xFCu) | (d << 2);break;
-                case 2:     c = (c & ~0xFC0000u) | (d << 18);break;
-                default:    c = (c & ~0xFC00u) | (d << 10);break;
-            }
-        } else {
-            const uint32_t d = (v & 15) * 0x11;
-            switch ((v >> 4) & 3) {
-                case 0:     c = palette[v & 15];break;
-                case 1:     c = (c & ~0xFFu) | d;break;
-                case 2:     c = (c & ~0xFF0000u) | (d << 16);break;
-                default:    c = (c & ~0xFF00u) | (d << 8);break;
-            }
-        }
-        rgb[x] = (i[x] != 0) ? palette[i[x]] : c;
-    }
+    for (int x = 0;x < count;x++) { const uint32_t v = r[x] ^ flip;c = (c & hamKeep[v]) | hamAdd[v];rgb[x] = c; }
     held = c;
-    uint8_t *out = row + (from - viewLeft) * 9;
-    for (int x = 0;x < count;x += 1 << resolution,out += 9) {
-        const uint32_t *p = rgb + x;
-        if (resolution == 0) { _Pixel(out,p[0]);_Pixel(out + 3,p[0]);_Pixel(out + 6,p[0]); }
-        else if (resolution == 1) { _Pixel(out,p[0]);_Pixel(out + 3,MIX(p[0],p[1]));_Pixel(out + 6,p[1]); }
-        else { _Pixel(out,MIX(p[0],p[1]));_Pixel(out + 3,MIX(p[1],p[2]));_Pixel(out + 6,MIX(p[2],p[3])); }
+    const int end = (overTo - base < count) ? overTo - base : count;                // Sprites, if there are any here
+    for (int x = (overFrom > base) ? overFrom - base : 0;x < end;x++) if (i[x] != 0) rgb[x] = palette[i[x]];
+
+    const uint32_t *p = rgb;
+    int x = from;
+    #define ONE_HAM { uint8_t *o = row + (x++ - viewLeft) * 9; \
+        if (resolution == 0) { _Pixel(o,p[0]);_Pixel(o + 3,p[0]);_Pixel(o + 6,p[0]); } \
+        else if (resolution == 1) { _Pixel(o,p[0]);_Pixel(o + 3,MIX(p[0],p[1]));_Pixel(o + 6,p[1]); } \
+        else { _Pixel(o,MIX(p[0],p[1]));_Pixel(o + 3,MIX(p[1],p[2]));_Pixel(o + 6,MIX(p[2],p[3])); } \
+        p += 1 << resolution; }
+    while (x < to_ && ((x - viewLeft) & 3) != 0) ONE_HAM
+    WORD32 *to = (WORD32 *)(row + (x - viewLeft) * 9);
+    if (resolution == 0) {
+        for (;x + 4 <= to_;x += 4,p += 4) {
+            const uint32_t a = p[0],b = p[1],c = p[2],d = p[3];
+            FOUR(a,a,a,b);FOUR(b,b,c,c);FOUR(c,d,d,d);
+        }
+    } else if (resolution == 1) {
+        for (;x + 4 <= to_;x += 4,p += 8) {
+            const uint32_t a = p[0],b = p[1],c = p[2],d = p[3],e = p[4],f = p[5],g = p[6],h = p[7];
+            FOUR(a,MIX(a,b),b,c);FOUR(MIX(c,d),d,e,MIX(e,f));FOUR(f,g,MIX(g,h),h);
+        }
     }
+    while (x < to_) ONE_HAM
 }
 
 static void KEEPINRAM(_Fill)(uint8_t *row,int from,int to,uint32_t c) {
