@@ -17,7 +17,7 @@ Compared with an A1200 as it was sold : 2MB, one floppy drive, no hard drive. Wh
 - **HDMI**, at 50Hz if the monitor shows it, in step with the Amiga. Each frame is then shown once, and never half drawn.
 - **USB** keyboards, gamepads and mice. The arrow keys can be a joystick.
 - **Stereo** can be narrowed, on the PC.
-- **An A500**, in place of the A1200 (`usage.md`).
+- **An A500, or a CD32**, in place of the A1200 (`usage.md`).
 - **A debugger** (Scroll Lock) for the 68020.
 - **Control from a PC**, by `source/scripts/control.py` : files, disks, keys, joystick, pictures, memory, the chips, copper lists, and where the time goes.
 

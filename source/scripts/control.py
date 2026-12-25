@@ -254,7 +254,7 @@ KEYS.update({ chr(49 + i):0x1E + i for i in range(9) })
 KEYS.update({ "f{0}".format(i + 1):0x3A + i for i in range(12) })
 MODIFIERS = { "ctrl":0x01,"shift":0x02,"alt":0x04,"win":0x08,"rctrl":0x10,"rshift":0x20,"altgr":0x40 }
 
-JOYSTICK = { "up":1,"down":2,"left":4,"right":8,"fire":16,"second":32 }
+JOYSTICK = { "up":1,"down":2,"left":4,"right":8,"fire":16,"second":32,"yellow":0x80,"green":0x100,"forward":0x200,"back":0x400,"play":0x800 }
 
 def PressKeys(link,text,seconds):                                               # Joined with +
     modifiers,codes = 0,[]
@@ -465,10 +465,11 @@ def Main():
 
   reset [cold]                  reset, or as if it had been switched off
   sound                         what was played in the last 10ms
-  machine [n]                   which it is, 1200 or 500 (an A500, from its own ROM)
+  machine [n]                   which it is, 1200, 500 (an A500) or 32 (a CD32), each from its own ROM
   build [pal|ntsc] [fast] [chip] [0|1]   the television, megabytes of fast RAM, K of an A500's chip RAM,
                                 and the directory drive, from reset cold
   turbo [n]                     the CPU's speed, 1 to 8 times
+  cd [name]                     the CD in a CD32 : a CUE or ISO, or - for none
   drive [drive] [name]          the same for the hard drives, 0 and 1 : an HDF. Then reset cold
   disk [drive] [name]           what is in the drives, or change it : an ADF, or - for none
   pause / resume                stop and start it
@@ -594,12 +595,13 @@ def Run(link,words,args):
         Need(words,2,3,"mouse <across> <down> [buttons]")
         link.Command("MOUSE",*[ "{0:X}".format(int(w) & 0xFFFF) for w in words ])
     elif command == "machine":
-        Need(words,0,1,"machine [1200 | 500]")
+        Need(words,0,1,"machine [1200 | 500 | 32]")
         if words:
-            if words[0].upper().lstrip("A") not in ("1200","500"): raise ControlError("It can be 1200 or 500")
-            link.Command("MACHINE","{0:X}".format(int(words[0].upper().lstrip("A"))));time.sleep(0.5)
-        is_ = int(link.Command("MACHINE"),16);print("An A{0}".format(is_))
-        if words and str(is_) != words[0].upper().lstrip("A"): raise ControlError("The other's ROM isn't in /roms/amiga")
+            words[0] = words[0].upper().lstrip("ACD")
+            if words[0] not in ("1200","500","32"): raise ControlError("It can be 1200, 500 or 32")
+            link.Command("MACHINE","{0:X}".format(int(words[0])));time.sleep(0.5)
+        is_ = int(link.Command("MACHINE"),16);print("A CD32" if is_ == 32 else "An A{0}".format(is_))
+        if words and str(is_) != words[0]: raise ControlError("The other's ROM isn't in /roms/amiga")
     elif command == "build":
         Need(words,0,4,"build [pal | ntsc] [fast megabytes] [chip K] [0 | 1 : the directory drive]")
         if words: words[0] = "1" if words[0].lower() == "ntsc" else "0"
@@ -613,6 +615,9 @@ def Run(link,words,args):
         for drive in [ int(words[0]) ] if words else range(4):
             name = link.Command("DISK","{0:X}".format(drive),*[ Name(w) for w in words[1:] ],timeout = 60)
             print("DF{0} : {1}".format(drive,bytes.fromhex(name).decode("utf-8") or "empty"))
+    elif command == "cd":
+        Need(words,0,1,"cd [file]")
+        print("CD : "+(bytes.fromhex(link.Command("CD",*[ Name(w) for w in words ],timeout = 60)).decode("utf-8") or "none"))
     elif command == "drive":
         Need(words,0,2,"drive [drive] [file]")
         for drive in [ int(words[0]) ] if words else range(2):

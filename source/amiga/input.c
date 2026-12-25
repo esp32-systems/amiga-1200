@@ -50,6 +50,8 @@ static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
     if (code == KEY_F11) { if (isDown) diskWanted = ctrl ? 1 : 0;return; }
     if (keyJoystick) {
         static const uint8_t pads[6] = { KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_RIGHTCTRL,KEY_RIGHTALT };
+        static const uint8_t others[5] = { KEY_S,KEY_D,KEY_A,KEY_Z,KEY_ENTER };     // A CD32's yellow, green, right, left and play
+        for (int i = 0;i < 5 && AMIGetModel() == 32;i++) if (code == others[i]) { keyPad = isDown ? keyPad | (0x80 << i) : keyPad & ~(0x80 << i);return; }
         for (int i = 0;i < 6;i++) if (code == pads[i]) { keyPad = isDown ? keyPad | (1 << i) : keyPad & ~(1 << i);return; }
     }
     if (keysIn - keysOut < 64) { keys[keysIn & 63] = code | (isDown ? 0x100 : 0);__sync_synchronize();keysIn++; }
@@ -65,8 +67,11 @@ void INPSetKeyJoystick(int on) { keyJoystick = on != 0;keyPad = 0; }
 static int _Pad(int n) {
     const HIDGAMEPAD *p = HIDReadGamepad(n);
     if (p == NULL || !p->connected) return 0;
+    const bool isCD = AMIGetModel() == 32;                                          // Its pad has a button for each. Others only have 2
     return (p->dy < 0 ? 1 : 0) | (p->dy > 0 ? 2 : 0) | (p->dx < 0 ? 4 : 0) | (p->dx > 0 ? 8 : 0) |
-           ((p->buttons & (HIDPAD_A | HIDPAD_X)) ? 16 : 0) | ((p->buttons & (HIDPAD_B | HIDPAD_Y)) ? 32 : 0);
+           ((p->buttons & (isCD ? HIDPAD_A : HIDPAD_A | HIDPAD_X)) ? 16 : 0) | ((p->buttons & (isCD ? HIDPAD_B : HIDPAD_B | HIDPAD_Y)) ? 32 : 0) |
+           ((p->buttons & HIDPAD_Y) ? 0x80 : 0) | ((p->buttons & HIDPAD_X) ? 0x100 : 0) | ((p->buttons & HIDPAD_RB) ? 0x200 : 0) |
+           ((p->buttons & HIDPAD_LB) ? 0x400 : 0) | ((p->buttons & HIDPAD_MENU) ? 0x800 : 0);
 }
 
 void INPUpdate(void) {

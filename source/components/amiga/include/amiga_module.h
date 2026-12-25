@@ -24,6 +24,7 @@
 #define AMI_OLD_SLOW        (0x80000)                                               // and what is in its trapdoor
 
 typedef struct {
+    uint8_t *extra;                                                                 // A CD32's other ROM
     uint8_t *rom,*fast,*slow;                                                       // Words in the host's order
     uint32_t chipSize;
     uint32_t fastSize;                                                              // 0, or up to 8MB
@@ -36,8 +37,8 @@ typedef struct {
 extern AMIMACHINE amiga;
 
 bool AMIInitialise(void);                                                           // Take its memory. false : there isn't enough
-bool AMISetROM(const uint8_t *rom,uint32_t romSize);                                // As in its file : 512K or 256K. false : it isn't one. Then reset
-int AMIGetModel(void);                                                              // What it is to be, 1200 or 500
+bool AMISetROM(const uint8_t *rom,uint32_t romSize);                                // As in its file : 512K or 256K, or a CD32's 1MB. false : it isn't one. Then reset
+int AMIGetModel(void);                                                              // What it is to be, 1200, 500, or 32 for a CD32
 void AMISetModel(int model);                                                        // From the next cold reset, which needs its ROM first
 uint32_t AMIGetFast(void);                                                          // What it is to be
 bool AMISetFast(uint32_t size);                                                     // From the next reset
@@ -63,6 +64,7 @@ void CTRFrame(void);
 void CTRMoveMouse(int dx,int dy);
 void CTRSetButtons(int port,int buttons);                                           // 1 left or fire, 2 right, 4 middle
 void CTRSetJoystick(int port,int bits);                                             // 1 up 2 down 4 left 8 right 16 fire 32 second
+void CTRClock(uint8_t pins);                                                        // Those bits have been written, for a CD32's pad
 uint8_t CTRFire(void);                                                              // Bits 6 and 7 of the CIA's port A
 
 //

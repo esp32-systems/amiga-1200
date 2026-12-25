@@ -40,9 +40,10 @@
 //      RESET [1]                   As the three keys do, or 1 for as if it had been switched off
 //      TURBO [<n>]                 OK <n> : the CPU's speed, 1 to 8 times
 //      BUILD [<ntsc> [<fast> [<chip>]]]  OK and the three : 0 or 1, megabytes, and K for an A500. From the next cold reset
-//      MACHINE [<n>]               OK <n> : 1200 or 500 (in hex as well). It changes in the next frame, if its ROM is there
+//      MACHINE [<n>]               OK <n> : 1200, 500, or 32 for a CD32 (in hex as well). It changes in the next frame, if its ROM is there
 //      TYPE <text>                 Type it, as if on its keyboard
 //      DISK <drive> [<name>]       OK <name> : what is in a drive, 0 to 3, or put one in, or - for none
+//      CD [<name>]                 The same for the CD
 //      DRIVE <drive> [<name>]      The same for a hard drive, 0 or 1. It is seen at the next reset
 //      PAUSE, RESUME               Stop and start it
 //      RUN <frames>                Run that many frames, then pause
@@ -66,6 +67,7 @@
 #include "hid_module.h"
 #include "hid_module_local.h"
 #include "folder_module.h"
+#include "akiko_module.h"
 #include "amiga_module.h"
 #include "alice_module.h"
 #include "paula_module.h"
@@ -426,7 +428,7 @@ static void _Mouse(void) {
  */
 static void _Joystick(void) {
     uint32_t port,bits;
-    if (!_Number(1,&port) || !_Number(2,&bits) || port < 1 || port > 2 || bits > 0x7F) { _Error("arguments",0);return; }
+    if (!_Number(1,&port) || !_Number(2,&bits) || port < 1 || port > 2 || bits > 0xFFF) { _Error("arguments",0);return; }
     CTRSetJoystick(port - 1,bits);
     _Reply("OK");
 }
@@ -479,6 +481,13 @@ static void _Drive(void) {
     if (argumentCount > 2 && (!_Name(2,name) || !HDFInsert(drive,(strcmp(name,"-") == 0) ? NULL : name))) { _Error("open",0);return; }
     _Reply("OK ");
     _AddHex((const uint8_t *)HDFWhere(drive),strlen(HDFWhere(drive)));
+}
+
+static void _CD(void) {
+    char name[FS_MAXFILENAMESIZE+1];
+    if (argumentCount > 1 && (!_Name(1,name) || !CDInsert((strcmp(name,"-") == 0) ? NULL : name))) { _Error("open",0);return; }
+    _Reply("OK ");
+    _AddHex((const uint8_t *)CDWhere(),strlen(CDWhere()));
 }
 
 static void _Statistics(void) {
@@ -591,6 +600,7 @@ static void _Execute(void) {
     else if (strcmp(word,"RESET") == 0) _Reset();
     else if (strcmp(word,"DISK") == 0) _Disk();
     else if (strcmp(word,"DRIVE") == 0) _Drive();
+    else if (strcmp(word,"CD") == 0) _CD();
     else if (strcmp(word,"PAUSE") == 0) { AMIPause(true);AMIDrawNextFrame();_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { AMIPause(false);_Reply("OK"); }
     else if (strcmp(word,"RUN") == 0) _Run();

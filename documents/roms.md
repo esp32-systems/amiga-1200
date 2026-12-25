@@ -1,6 +1,6 @@
 # ROMs
 
-The Amiga needs one : Kickstart 3.1, for the A1200. To be an A500 as well, it needs Kickstart 1.3. They aren't in the repository, or built in.
+The Amiga needs one : Kickstart 3.1, for the A1200. To be an A500 as well, it needs Kickstart 1.3, and to be a CD32 it needs that machine's. They aren't in the repository, or built in.
 
 ## Where it goes
 
@@ -16,8 +16,11 @@ The Amiga needs one : Kickstart 3.1, for the A1200. To be an A500 as well, it ne
 | --- | --- | --- | --- |
 | `amiga-os-310-a1200.rom` | 524288 | Kickstart 3.1, 40.068, for the A1200 | `6d43840d4099a74170ea0f0425b6257c3891ebcaa39c4d1840075a9ab22b5707` |
 | `amiga-os-130.rom` | 262144 | Kickstart 1.3, 34.5. Only for the A500 | `ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53` |
+| `amiga-cd32.rom` | 1048576 | A CD32's Kickstart 3.1, 40.060, and then its extended ROM. Only for the CD32 | `86c0f5e5db58da97c5d5e3df1767f0e317743ce8d68acf3feb4e40ff742b128f` |
 
-The name is Amiga Forever's. Its SHA-1 is `e21545723fe8374e91342617604f1b3d703094f1`, which is also what FS-UAE's documents give for the file of that name (https://fs-uae.net/docs/kickstart-roms/, looked at on 25th December 2026). It was not compared with a copy bought from there.
+The first one's name is Amiga Forever's. Its SHA-1 is `e21545723fe8374e91342617604f1b3d703094f1`, which is also what FS-UAE's documents give for the file of that name (https://fs-uae.net/docs/kickstart-roms/, looked at on 25th December 2026). It was not compared with a copy bought from there.
+
+The CD32's is what its one chip has (391640-03). Many have it as two files of 512K, and `getroms.py` (below) joins them.
 
 ### Another one instead
 

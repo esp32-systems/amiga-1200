@@ -13,6 +13,7 @@ They run on the PC, and need the PC version built first (`make emulator` in `sou
 | `source/tests/pictures/memory.py` | FS-UAE's A500 | A second, or 10 the first time | What is where in an A500's memory, and when the blitter is busy |
 | `source/tests/pictures/ntsc.py` | FS-UAE | A second, or 10 the first time | How long lines and frames are, PAL and NTSC |
 | `source/tests/files/directory.py` | The disks themselves | 3 seconds | The directory drive, on both machines : two Workbench disks copied in and out, names, and starting from it |
+| `source/tests/files/cd32.py` | The CD32's own libraries | 4 seconds | Akiko, a CD with data and music, the pad's buttons, and the memory that is kept. `makecd.py` there makes CDs |
 | `source/tests/pictures/turbo.py` | Itself | A second | The same with turbo. After `times.py` |
 | `source/tests/sound/notes.py` | FS-UAE | 23 seconds | Frequencies and levels |
 | `source/tests/sound/music.py` | FS-UAE | A minute | A game's tune, after `games.py` |

@@ -6,11 +6,11 @@ Started 24th December 2026, so that another model (or person) can carry on. It s
 
 ## What it is
 
-An emulator of the Amiga 1200, and of an A500 for the games that need one (`bus.isOld`). The A1200 has a 68EC020, 2MB of chip RAM and up to 8MB of fast RAM, the AGA chips, four floppy drives and two hard drives. It runs on the Olimex ESP32-P4-PC and, from the same code, on a PC with SDL3. That is what "twin" means here. It is C, with Python scripts. It follows the C128's design : `/aux/systems/commodore-128`, described in `/aux/systems/common/reference.md`. If the two differ, the C128 is right.
+An emulator of the Amiga 1200, and of an A500 (`bus.isOld`) or a CD32 (`bus.isCD`). The A1200 has a 68EC020, 2MB of chip RAM and up to 8MB of fast RAM, the AGA chips, four floppy drives and two hard drives. It runs on the Olimex ESP32-P4-PC and, from the same code, on a PC with SDL3. That is what "twin" means here. It is C, with Python scripts. It follows the C128's design : `/aux/systems/commodore-128`, described in `/aux/systems/common/reference.md`. If the two differ, the C128 is right.
 
 ## Where it is now
 
-**It works, on the PC and the board.** v1.0 is released, and its repository is public. Phases 15 to 17 (more memory, NTSC, and a directory as a drive) are done since. Phase 18, the CD32, waits for its ROMs from the owner, who has also still to listen to a tune on the PC. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
+**It works, on the PC and the board.** v1.0 is released, and its repository is public. Phases 15 to 17 (more memory, NTSC, and a directory as a drive) are done since. So is the CD32 (phase 18, `bus.isCD`). The owner has still to listen to a tune on the PC. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
 
 ## What to do next
 

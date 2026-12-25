@@ -23,6 +23,7 @@
 #include "floppy_module.h"
 #include "gayle_module.h"
 #include "folder_module.h"
+#include "akiko_module.h"
 #include "paula_module.h"
 #include "sound_module.h"
 #include "display_module.h"
@@ -68,7 +69,7 @@ static const struct {
     int (*get)(void);
     void (*set)(int value);
 } settings[] = {
-    { "machine",500,1200,AMIGetModel,AMISetModel },
+    { "machine",32,1200,AMIGetModel,AMISetModel },                                  // 32 is a CD32
     { "chip",512,1024,AMIGetChip,AMISetChip },                                      // An A500's, in K
     { "ntsc",0,1,_GetNTSC,_SetNTSC },
     { "fast",0,8,_GetFast,_SetFast },                                               // Megabytes
@@ -116,6 +117,7 @@ void SETLoad(void) {
         const int number = atoi(value);
         if (strncmp(line,"df",2) == 0 && line[2] >= '0' && line[2] < '4' && value[0] != '\0' && !FLPInsert(line[2] - '0',value)) LOG("There is no %s",value);
         if (strncmp(line,"hd",2) == 0 && line[2] >= '0' && line[2] < '2' && value[0] != '\0' && !HDFInsert(line[2] - '0',value)) LOG("There is no %s",value);
+        if (strcmp(line,"cd") == 0 && value[0] != '\0' && !CDInsert(value)) LOG("There is no %s",value);
         for (int i = 0;i < SETTINGS;i++)
             if (strcmp(line,settings[i].name) == 0 && number >= settings[i].low && number <= settings[i].high) settings[i].set(number);
     }
@@ -133,6 +135,7 @@ bool SETSave(void) {
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     for (int i = 0;i < FLP_DRIVES;i++) if (FLPWhere(i)[0] == '/') size += snprintf(data + size,sizeof(data) - size,"df%d %s\n",i,FLPWhere(i));
     for (int i = 0;i < HDF_DRIVES;i++) if (HDFWhere(i)[0] == '/') size += snprintf(data + size,sizeof(data) - size,"hd%d %s\n",i,HDFWhere(i));
+    if (CDWhere()[0] == '/') size += snprintf(data + size,sizeof(data) - size,"cd %s\n",CDWhere());
     if (tryNext) size += snprintf(data + size,sizeof(data) - size,"trydisplay 1\n");
     if (size >= (int)sizeof(data)) return false;
     if (STGIsAvailable()) FSCreateDirectory("/amiga");

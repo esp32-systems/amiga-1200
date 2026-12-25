@@ -338,11 +338,11 @@ Phases 15 to 18 were asked for by the owner on 25th December 2026, for the versi
 
 ### 18. The CD32
 
-An A1200 with a CD drive, a gamepad with more buttons, 1K that keeps its contents, and Akiko, which runs them and turns pixels into planes. **It needs a CD32's own ROMs** (Kickstart 3.1 for it, and its extended ROM, 512K each), and a CD image to try. Neither is here.
+An A1200 with a CD drive, a gamepad with more buttons, 1K that keeps its contents, and Akiko, which runs them and turns pixels into planes. **It needs a CD32's own ROMs** (Kickstart 3.1 for it, and its extended ROM, 512K each), and a CD image to try. The owner gave the ROMs on 25th December 2026, as one file. CDs to try are made from the files of games the owner has, by `source/tests/files/makecd.py`.
 
-- [ ] Akiko's pixels to planes, its identity, and the memory that keeps its contents.
-- [ ] The gamepad's seven buttons.
-- [ ] The CD : ISO, and CUE with BIN, read from the SD card. Data, and music tracks mixed with Paula's.
+- [x] Akiko's pixels to planes, its identity, and the memory that keeps its contents.
+- [x] The gamepad's seven buttons.
+- [x] The CD : ISO, and CUE with BIN, read from the SD card. Data, and music tracks mixed with Paula's.
 - [ ] **Done when** its own starting screen appears, a CD game plays on the PC and the board, and music tracks play.
 
 ## The games

@@ -1,6 +1,6 @@
 # Using it
 
-An Amiga 1200 with Kickstart 3.1, or an A500 with 1.3, on the Olimex ESP32-P4-PC board or on a PC. PAL, or NTSC if chosen.
+An Amiga 1200 with Kickstart 3.1, an A500 with 1.3, or a CD32, on the Olimex ESP32-P4-PC board or on a PC. PAL, or NTSC if chosen.
 
 ## Building it
 
@@ -30,7 +30,8 @@ Run `build/amiga` in the directory that is to be its storage, or give it with `-
 | `-adf0` to `-adf3 <file>` | A disk, from anywhere on the PC |
 | `-hd0` `-hd1 <file>` | A hard drive (HDF), on the storage |
 | `-rom <file>` | Another Kickstart, from anywhere on the PC |
-| `-machine <n>` | 1200, or 500 for an A500 |
+| `-machine <n>` | 1200, 500 for an A500, or 32 for a CD32 |
+| `-cd <file>` | A CD32's CD, on the storage : CUE with BIN, or ISO |
 | `-chip <n>` | An A500's chip RAM : 512 or 1024 (K) |
 | `-ntsc <n>` | 1 for an NTSC Amiga, 0 for PAL |
 | `-directory <n>` | 1 : `/amiga/drive` is a drive |
@@ -76,7 +77,8 @@ The Amiga stops while it is open. Arrow keys move and change, Return chooses, De
 - **Drives' speed** is 1 to 16 times a real one's. A few games' own loaders need it to be as a real one.
 - **Hard drives** are HDFs, either all of a drive or one partition. **New hard drive** makes an empty one, to be formatted with Workbench's Install disk.
 - **Directory drive** makes `/amiga/drive` one of the Amiga's drives (below).
-- **Machine** is an A1200 or an A500. It changes at once, as if just turned on, and is remembered. The A500 needs its own ROM (`roms.md`), and the menu says so if it isn't there.
+- **CD** is the CD32's (below).
+- **Machine** is an A1200, an A500 or a CD32. It changes at once, as if just turned on, and is remembered. Each needs its own ROM (`roms.md`), and those whose ROM isn't there are passed over.
 - **Television** is PAL or NTSC. Leave it at PAL, unless a game is an American one that is too slow or has its bottom missing.
 - **Chip RAM** is 2MB in an A1200. In an A500 it is 512K, or 1MB for the few games that want it.
 - **Fast RAM** is 0 to 8MB. These, and all hard drives, need a restart.
@@ -89,6 +91,24 @@ The Amiga stops while it is open. Arrow keys move and change, Return chooses, De
 ## The A500
 
 A 68000 at 7MHz, the first chips, 512K of chip RAM and 512K more, and Kickstart 1.3. It is for games that don't work on an A1200, such as Rainbow Islands. Hard drive files aren't there on it, as they are the A1200's own, but the directory drive is.
+
+## The CD32
+
+An A1200 with a CD drive and a better gamepad. Choose **CD32** as the machine, and a CD for **CD** : a `.cue` file with its `.bin` files beside it, or an `.iso`. Then "Off and on again". With no CD, its own starting screen is shown.
+
+- **Music tracks need a CUE and BIN.** An ISO has only the data.
+- **The gamepad** : A is red, B blue, X green and Y yellow, by where they are. The shoulders are its shoulders, and Start is play. With "Arrow keys" as a joystick, Right Ctrl is red, Right Alt blue, D green, S yellow, Z and A the shoulders, and Return play.
+- **What games save** is kept in `/amiga/cd32.sav`.
+- Floppy drives and the directory drive work with it. It starts from a disk in DF0 if there is one, so take it out. Hard drive files don't.
+
+## Games for WHDLoad
+
+These are packs with a `.slave` file. They run on the A1200 from the directory drive, whichever machine they came from, and need more than is here :
+
+1. Copy a Workbench disk to `/amiga/drive`, so that it starts from it (below).
+2. Put `WHDLoad` (free, from whdload.de) in its `C`, and unpack the game beside it.
+3. Most want a Kickstart as a file, in `Devs/Kickstarts` : `kick40068.A1200` or `kick34005.A500`, each with its `.RTB` file, from `skick` on Aminet.
+4. Choose 8M of Fast RAM. In a Shell, go to the game's directory and type `WHDLoad <its slave> PRELOAD`.
 
 ## A directory as a drive
 

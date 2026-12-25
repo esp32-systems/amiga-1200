@@ -26,7 +26,7 @@
 #define BUS_CHIP_SIZE       (0x200000)
 #define BUS_NEVER           (INT64_MAX)
 
-typedef enum { EVENT_LINE,EVENT_COPPER,EVENT_BLITTER,EVENT_CIA,EVENT_KEYBOARD,EVENT_INTERRUPT,EVENT_DRIVE,EVENT_COUNT } BUSEVENT;
+typedef enum { EVENT_LINE,EVENT_COPPER,EVENT_BLITTER,EVENT_CIA,EVENT_KEYBOARD,EVENT_INTERRUPT,EVENT_DRIVE,EVENT_CD,EVENT_COUNT } BUSEVENT;
 
 typedef struct {
     uint8_t *chip;                                                                  // Chip RAM : words in the host's order
@@ -37,6 +37,7 @@ typedef struct {
     bool isNTSC;                                                                    // The clock, and what it starts as
     bool isSixty;                                                                   // NTSC's lines and frames : the later chips can change it
     bool isOld;                                                                     // An A500's chips, and not an A1200's
+    bool isCD;                                                                      // A CD32 : an A1200's chips, with Akiko and no Gayle
     bool isBigAgnus;                                                                // An A500's later Agnus, for 1MB of chip RAM
     uint32_t mask;                                                                  // What an address for the chips can be, and even
     uint16_t high;                                                                  // The bits there are in the top half of an address

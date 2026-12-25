@@ -6,7 +6,8 @@
   -ntsc <n>          1 is an NTSC Amiga, 0 a PAL one
   -chip <n>          kilobytes of an A500's chip RAM : 512 or 1024
   -fast <n>          megabytes of fast RAM : 0, 1, 2, 4 or 8
-  -machine <n>       1200, or 500 for an A500 with Kickstart 1.3 and 1MB
+  -machine <n>       1200, 500 for an A500 with Kickstart 1.3 and 1MB, or 32 for a CD32
+  -cd <file>         a CD32's CD, on the storage : CUE with BIN, or ISO
   -turbo <n>         the CPU's speed only, 1 to 8 times
   -speed <n>         run at n times the speed, 1-16 ; 0 is flat out
   -frames <n>        run for n frames, then close

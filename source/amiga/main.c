@@ -44,6 +44,7 @@
 #include "floppy_module.h"
 #include "gayle_module.h"
 #include "folder_module.h"
+#include "akiko_module.h"
 #include "control_module.h"
 #include "roms_module.h"
 #include "input.h"
@@ -58,8 +59,14 @@
 #define FLAT_OUT_US     (14000)
 #define READY_FRAMES    (1500)
 
+//
+//      What is played : Paula's, and a CD's with it.
+//
+static void _Sound(int16_t *stereo,int frames) { AUDFill(stereo,frames);if (bus.isCD) AKIMix(stereo,frames,SNDGetSampleFrequency()); }
+
 static ROMFILE roms[] = { { "amiga-os-310-a1200.rom",AMI_ROM_SIZE },{ NULL } };     // Kickstart 3.1
 static ROMFILE oldROMs[] = { { "amiga-os-130.rom",AMI_ROM_SIZE / 2 },{ NULL } };    // An A500's, Kickstart 1.3
+static ROMFILE cdROMs[] = { { "amiga-cd32.rom",AMI_ROM_SIZE * 2 },{ NULL } }; // A CD32's two, Kickstart first
 #define OTHER_ROM       "/roms/amiga/kick.rom"                                      // Used instead for the A1200, if it is there
 
 static uint32_t framesWanted = 0,every = 0;
@@ -99,6 +106,8 @@ static bool _OtherROM(void) {
     return ok;
 }
 
+static ROMFILE *_ROMFor(int model) { return (model == 500) ? oldROMs : (model == 32) ? cdROMs : roms; }
+
 /**
  * @brief      Kickstart : -rom's, or the storage's other one, or the usual, which is waited for if it isn't there.
  *
@@ -109,7 +118,7 @@ static bool _LoadROM(void) {
         if (strcmp(COMArgument(i),"-rom") == 0 && COMArgument(i + 1) != NULL && _FileROM(COMArgument(i + 1))) return true;
     }
     if (AMIGetModel() == 1200 && _OtherROM()) return true;
-    ROMFILE *rom = (AMIGetModel() == 500) ? oldROMs : roms;
+    ROMFILE *rom = _ROMFor(AMIGetModel());
     CTLSetWaiting(true);
     if (!ROMLoad("amiga",rom,CTLUpdate) || !AMISetROM(rom->data,rom->size)) return false;
     ROMFree(rom);
@@ -123,7 +132,7 @@ static bool _LoadROM(void) {
  * @return     false if its ROM isn't there. Then nothing has changed
  */
 bool APPChangeModel(int model) {
-    ROMFILE *rom = (model == 500) ? oldROMs : roms;
+    ROMFILE *rom = _ROMFor(model);
     if (model != 1200 || !_OtherROM()) {
         if (!ROMTry("amiga",rom)) { LOG("%s isn't there",rom->name);return false; }
         const bool ok = AMISetROM(rom->data,rom->size);
@@ -156,6 +165,7 @@ static void _Options(void) {
         if ((strcmp(option,"-hd0") == 0 || strcmp(option,"-hd1") == 0) && !HDFInsert(option[3] - '0',value)) LOG("%s can't be used as a hard drive",value);
         if (strncmp(option,"-adf",4) == 0 && option[4] >= '0' && option[4] < '4') _InsertFile(option[4] - '0',value);
         if (strcmp(option,"-machine") == 0) AMISetModel(atoi(value));
+        if (strcmp(option,"-cd") == 0 && !CDInsert(value)) LOG("%s can't be used as a CD",value);
         if (strcmp(option,"-directory") == 0) FOLSetWanted(atoi(value) != 0);
         if (strcmp(option,"-ntsc") == 0) AMISetNTSC(atoi(value) != 0);
         if (strcmp(option,"-chip") == 0) AMISetChip(atoi(value));
@@ -205,7 +215,7 @@ static void _Type(void) {
 
 static void _Do(const char *what,bool isDown) {
     static const struct { const char *name;int port,joystick,button; } moves[] = {
-        { "fire",1,16,0 },{ "fire0",0,16,0 },{ "second",1,32,0 },{ "up",1,1,0 },{ "down",1,2,0 },{ "left",1,4,0 },{ "right",1,8,0 },
+        { "fire",1,16,0 },{ "fire0",0,16,0 },{ "second",1,32,0 },{ "yellow",1,0x80,0 },{ "green",1,0x100,0 },{ "forward",1,0x200,0 },{ "back",1,0x400,0 },{ "play",1,0x800,0 },{ "up",1,1,0 },{ "down",1,2,0 },{ "left",1,4,0 },{ "right",1,8,0 },
         { "lmb",0,0,1 },{ "rmb",0,0,2 }
     };
     for (unsigned i = 0;i < sizeof(moves) / sizeof(moves[0]);i++) if (strcmp(what,moves[i].name) == 0) {
@@ -216,6 +226,7 @@ static void _Do(const char *what,bool isDown) {
     if (!isDown) return;
     if (strcmp(what,"reset") == 0) AMIReset(false);
     if (what[0] == 'm' && strchr(what,'/') != NULL) CTRMoveMouse(atoi(what + 1),atoi(strchr(what,'/') + 1));
+    if (strncmp(what,"cd=",3) == 0 && !CDInsert(what + 3)) LOG("%s can't be used as a CD",what + 3);
     if (strncmp(what,"df",2) == 0 && what[3] == '=') _InsertFile(what[2] - '0',what + 4);
 }
 
@@ -244,7 +255,7 @@ static void _SaveSound(bool isEnd) {                                            
     carry += 48000 * (alice.lines) * BUS_LINE / 1000;
     const int count = carry / (BUS_CLOCK / 1000);
     carry %= BUS_CLOCK / 1000;
-    AUDFill(samples,count);
+    _Sound(samples,count);
     bytes += fwrite(samples,1,count * 4,f);
     if (!isEnd) return;
     const uint32_t header[11] = { 0x46464952,bytes + 36,0x45564157,0x20746D66,16,0x00020001,48000,192000,0x00100004,0x61746164,bytes };
@@ -270,7 +281,7 @@ int MAINPROGRAM(void) {
     _Options();
     if (!_LoadROM()) return 1;                                                      // (They say which machine.)
     AUDSetRate(SNDGetSampleFrequency());
-    if (soundFile == NULL) SNDSetSource(AUDFill);
+    if (soundFile == NULL) SNDSetSource(_Sound);
     INPInitialise();
     #ifdef CPU_DEBUGGER
     DBGSetMachine(CTLUpdate,_DebuggerReset);
@@ -287,7 +298,7 @@ int MAINPROGRAM(void) {
         const uint64_t from = COMClockMicroseconds();
         bool enough = false;
         CTLUpdate();
-        const int model = bus.isOld ? 500 : 1200;
+        const int model = bus.isOld ? 500 : bus.isCD ? 32 : 1200;
         if (AMIGetModel() != model && !APPChangeModel(AMIGetModel())) AMISetModel(model); // (control.py's MACHINE)
         if (MENUpdate()) {
             if (menuKeys != NULL && *menuKeys != '\0') {                            // (A test : a key at a time,

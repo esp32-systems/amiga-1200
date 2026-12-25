@@ -15,6 +15,8 @@
 //      BFE001  CIA A, odd bytes                                E80000  Autoconfig
 //      E00000  The ROM again                                   F80000  Kickstart
 //
+//      A CD32 is an A1200 with Akiko at B80000, its other ROM at E00000, and no Gayle.
+//
 //      An A500 has 512K of chip RAM, which is there four times, or 1MB, there twice. It has 512K more at C00000, and no Gayle.
 //
 
@@ -26,6 +28,7 @@
 #include "gayle_module.h"
 #include "floppy_module.h"
 #include "folder_module.h"
+#include "akiko_module.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
 #endif
@@ -124,8 +127,8 @@ static uint32_t KEEPINRAM(_OldAddress)(uint32_t a) {
 static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
     switch (a >> 16) {
         case 0xBF:  return _ReadCIA(a,2);
-        case 0xDA:  return GAYRead(a,2);
-        case 0xDE:  return GAYReadIdentity(a) << 8;
+        case 0xDA:  return bus.isCD ? 0 : GAYRead(a,2);
+        case 0xDE:  return bus.isCD ? 0 : GAYReadIdentity(a) << 8;
         case 0xDF:  cpu.cyc -= cpu.chipWait - cpu.counted;return ALCRead(a & 0x1FE);          // (All of the 64K : Dennis uses $DF009C)
         case 0xE8:  return (_ReadConfig(a) << 8) | 0xFF;
     }
@@ -135,7 +138,7 @@ static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
 static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
     switch (a >> 16) {
         case 0xBF:  _WriteCIA(a,d,2);break;
-        case 0xDA:  GAYWrite(a,d,2);break;
+        case 0xDA:  if (!bus.isCD) GAYWrite(a,d,2);break;
         case 0xDE:  GAYWriteIdentity(a);break;
         case 0xDF:  CPUTakeCycles(cpu.chipWait - cpu.counted);ALCWrite(a & 0x1FE,d,BUSBeam());break;
         case 0xE8:  _WriteConfig(a,d >> 8);break;
@@ -144,6 +147,7 @@ static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
 
 static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
     if (bus.isOld) a = _OldAddress(a);
+    if ((a >> 16) == 0xB8 && bus.isCD) return AKIRead(a,size);
     if (size == 4 && (a & 0xFFF1FE) == 0xDFF004) {                                  // The beam : many games wait for a line with this
         cpu.cyc -= (cpu.chipWait - cpu.counted) * 2;
         const uint32_t h = ALCRead(4);
@@ -153,7 +157,7 @@ static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
     if (size == 2) return _Read16(a);
     const int page = a >> 16;
     if (page == 0xBF) return _ReadCIA(a,1);
-    if (page == 0xDA) return GAYRead(a,1);
+    if (page == 0xDA) return bus.isCD ? 0 : GAYRead(a,1);
     const uint32_t v = _Read16(a & ~1);
     return (a & 1) ? v & 0xFF : v >> 8;
 }
@@ -161,11 +165,12 @@ static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
 static void KEEPINRAM(_Write)(uint32_t a,uint32_t d,int size) {
     if (folderPage != 0 && (int)(a >> 16) == folderPage) { if (size == 4) FOLWrite(a,d);return; }
     if (bus.isOld) a = _OldAddress(a);
+    if ((a >> 16) == 0xB8 && bus.isCD) { AKIWrite(a,d,size);return; }
     if (size == 4) { _Write16(a,d >> 16);_Write16(a + 2,d & 0xFFFF);return; }
     if (size == 2) { _Write16(a,d);return; }
     const int page = a >> 16;
     if (page == 0xBF) _WriteCIA(a,d,1);
-    else if (page == 0xDA) GAYWrite(a,d,1);
+    else if (page == 0xDA) { if (!bus.isCD) GAYWrite(a,d,1); }
     else _Write16(a & ~1,(d << 8) | d);                                             // (A byte is on both halves of the bus.)
 }
 
@@ -187,33 +192,6 @@ void AMISetOverlay(bool on) {
     CPUSetPC(CPUGetPC());                                                           // (It may be running there.)
 }
 
-/**
- * @brief      Kickstart, from its file : bytes in the Amiga's order. 256K ones are there twice.
- *
- * @return     false if it isn't one
- */
-bool AMISetROM(const uint8_t *rom,uint32_t size) {
-    if (size != AMI_ROM_SIZE && size != AMI_ROM_SIZE / 2) { LOG("A ROM of %d bytes ?",(int)size);return false; }
-    uint32_t sum = 0;                                                               // The longs add up to $FFFFFFFF, with carries
-    for (uint32_t i = 0;i < size;i += 4) {
-        const uint32_t v = ((uint32_t)rom[i] << 24) | (rom[i + 1] << 16) | (rom[i + 2] << 8) | rom[i + 3];
-        sum += v;if (sum < v) sum++;
-    }
-    if (sum != 0xFFFFFFFF) LOG("The ROM's checksum is wrong (%08X)",(unsigned)sum); // (Changed ones can work.)
-    for (uint32_t i = 0;i < AMI_ROM_SIZE;i += 2) *(uint16_t *)(amiga.rom + i) = (rom[i % size] << 8) | rom[i % size + 1];
-    return true;
-}
-
-int AMIGetModel(void) { return wantedModel; }
-void AMISetModel(int model) { wantedModel = (model == 500) ? 500 : 1200; }
-uint32_t AMIGetFast(void) { return wantedFast; }
-
-bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
-bool AMIGetNTSC(void) { return wantsNTSC; }
-void AMISetNTSC(bool on) { wantsNTSC = on; }
-int AMIGetChip(void) { return wantedChip >> 10; }
-void AMISetChip(int kilobytes) { wantedChip = (kilobytes == 1024) ? AMI_OLD_CHIP * 2 : AMI_OLD_CHIP; }
-
 //
 //      A program that goes wrong can run off the end of its memory. The CPU only looks for that each time it is started, so there
 //      is some spare after all of them : more than it can do in a line at 8 times the speed.
@@ -229,8 +207,40 @@ static uint8_t *_Allocate(uint32_t size) {
     #endif
 }
 
+/**
+ * @brief      Kickstart, from its file : bytes in the Amiga's order. 256K ones are there twice.
+ *
+ * @return     false if it isn't one
+ */
+bool AMISetROM(const uint8_t *rom,uint32_t size) {
+    if (size == AMI_ROM_SIZE * 2) {                                                 // A CD32's : its other one is the second half
+        if (amiga.extra == NULL && (amiga.extra = _Allocate(AMI_ROM_SIZE)) == NULL) return false;
+        for (uint32_t i = 0;i < AMI_ROM_SIZE;i += 2) *(uint16_t *)(amiga.extra + i) = (rom[AMI_ROM_SIZE + i] << 8) | rom[AMI_ROM_SIZE + i + 1];
+        size = AMI_ROM_SIZE;
+    }
+    if (size != AMI_ROM_SIZE && size != AMI_ROM_SIZE / 2) { LOG("A ROM of %d bytes ?",(int)size);return false; }
+    uint32_t sum = 0;                                                               // The longs add up to $FFFFFFFF, with carries
+    for (uint32_t i = 0;i < size;i += 4) {
+        const uint32_t v = ((uint32_t)rom[i] << 24) | (rom[i + 1] << 16) | (rom[i + 2] << 8) | rom[i + 3];
+        sum += v;if (sum < v) sum++;
+    }
+    if (sum != 0xFFFFFFFF) LOG("The ROM's checksum is wrong (%08X)",(unsigned)sum); // (Changed ones can work.)
+    for (uint32_t i = 0;i < AMI_ROM_SIZE;i += 2) *(uint16_t *)(amiga.rom + i) = (rom[i % size] << 8) | rom[i % size + 1];
+    return true;
+}
+
+int AMIGetModel(void) { return wantedModel; }
+void AMISetModel(int model) { wantedModel = (model == 500 || model == 32) ? model : 1200; }
+uint32_t AMIGetFast(void) { return wantedFast; }
+
+bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
+bool AMIGetNTSC(void) { return wantsNTSC; }
+void AMISetNTSC(bool on) { wantsNTSC = on; }
+int AMIGetChip(void) { return wantedChip >> 10; }
+void AMISetChip(int kilobytes) { wantedChip = (kilobytes == 1024) ? AMI_OLD_CHIP * 2 : AMI_OLD_CHIP; }
+
 static bool isCIAInterrupting = false;
-void BUSPortsChanged(void) { PAUSetLine(INT_PORTS,isCIAInterrupting || GAYIsInterrupting()); }
+void BUSPortsChanged(void) { PAUSetLine(INT_PORTS,isCIAInterrupting || GAYIsInterrupting() || AKIIsInterrupting()); }
 static void _SetInterruptA(bool on,bool early) { isCIAInterrupting = on;BUSPortsChanged(); }
 static void _SetInterruptB(bool on,bool early) { PAUSetLine(INT_EXTER,on); }
 static uint8_t _ReadA(void) { return (CIAOutA(&cia1) & cia1.directionA) | (~cia1.directionA & (CTRFire() | FLPReadSignals() | 3)); }
@@ -240,7 +250,11 @@ static uint8_t _ReadBB(void) { return CIAOutB(&cia2); }
 
 static void _ChangedA(void) {
     const uint8_t a = CIAOutA(&cia1);
-    if (((a & 1) != 0) != amiga.overlay) AMISetOverlay((a & 1) != 0);
+    CTRClock(a & 0xC0);
+    if (bus.isCD) {                                                                 // There that pin mutes the CD, and the ROM goes the first time
+        if (amiga.overlay) AMISetOverlay(false);
+        AKISetMute(!(a & 1));
+    } else if (((a & 1) != 0) != amiga.overlay) AMISetOverlay((a & 1) != 0);
     PAUSetFilter(!(a & 2));                                                         // The power light : bright is the filter on
 }
 void KEEPINRAM(FLPIndexHole)(void) { CIAFlag(&cia2,4); }
@@ -249,11 +263,12 @@ static void _ChangedB(void) { FLPWriteSignals(CIAOutB(&cia2)); }
 static void _ResetDevices(void) {                                                   // RESET, or the start of it all
     CIAReset(&cia1);CIAReset(&cia2);isCIAInterrupting = false;
     BUSSchedule(EVENT_CIA,BUS_NEVER);
-    ALCReset();PAUReset();GAYReset();FLPReset();KEYReset();
+    ALCReset();PAUReset();GAYReset();AKIReset();FLPReset();KEYReset();
     fastIsConfigured = folderIsConfigured = false;
     if (folderPage != 0) CPUSetPages(folderPage,1,NULL,NULL);
     folderPage = 0;FOLReset(FOLIsWanted());
     CPUSetPages(0x20,0x80,NULL,NULL);
+    CPUSetPages(0xE0,8,(bus.isCD && amiga.extra != NULL) ? amiga.extra : amiga.rom,NULL);
     CPUSetPages(0xC0,AMI_OLD_SLOW >> 16,bus.isOld ? amiga.slow : NULL,bus.isOld ? amiga.slow : NULL);
     AMISetOverlay(true);
 }
@@ -288,6 +303,8 @@ void AMIReset(bool isCold) {
         }
         if (amiga.fast != NULL) memset(amiga.fast,0,amiga.fastSize);
         bus.isNTSC = bus.isSixty = wantsNTSC;bus.clock = wantsNTSC ? BUS_NTSC_CLOCK : BUS_PAL_CLOCK;bus.length = 227;
+        bus.isCD = wantedModel == 32;
+        if (!bus.isCD && amiga.extra != NULL) { CPUSetPages(0xE0,8,amiga.rom,NULL);free(amiga.extra);amiga.extra = NULL; }
         bus.isOld = wantedModel == 500;amiga.chipSize = bus.isOld ? wantedChip : BUS_CHIP_SIZE;
         bus.isBigAgnus = bus.isOld && amiga.chipSize > AMI_OLD_CHIP;
         bus.high = (amiga.chipSize - 1) >> 16;bus.mask = amiga.chipSize - 2;

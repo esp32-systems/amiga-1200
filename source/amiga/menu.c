@@ -33,6 +33,7 @@
 #include "floppy_module.h"
 #include "gayle_module.h"
 #include "folder_module.h"
+#include "akiko_module.h"
 #include "paula_module.h"
 #include "display_module.h"
 #include "sound_module.h"
@@ -55,6 +56,7 @@
 #define BOX_HEIGHT      ((ROWS + 2) * CELL_HEIGHT)
 #define BOX_X           ((DSP_WIDTH - BOX_WIDTH) / 2)
 #define BOX_Y           ((DSP_HEIGHT - BOX_HEIGHT) / 2)
+#define CD_DRIVE        (FLP_DRIVES + HDF_DRIVES)                                   // After those, for choosing a file
 #define KEYS            (16)                                                        // In the queue, a power of 2
 
 #define COLOUR_BORDER   (0x404040)
@@ -83,7 +85,7 @@ static int selected = 0;
 static uint8_t keyQueue[KEYS];                                                      // From the keyboard's handler
 static uint32_t keysIn = 0,keysOut = 0;
 static bool browsing = false;                                                       // Choosing a file
-static int browsingFor = 0;                                                         // Which drive, 0 to 3
+static int browsingFor = 0;                                                         // Which drive, 0 to 3, a hard drive, or the CD
 static ENTRY *entries = NULL;                                                       // What is in the directory
 static int entryCount,entry,top;                                                    // How many, the one chosen, the first shown
 static char directory[FS_MAXFILENAMESIZE+1] = "";                                   // Where it is looking
@@ -149,6 +151,11 @@ static void _HardDrive(int n,char *buffer,int size) {
 static void _HardDrive0(char *buffer,int size) { _HardDrive(0,buffer,size); }
 static void _HardDrive1(char *buffer,int size) { _HardDrive(1,buffer,size); }
 
+static void _CD(char *buffer,int size) {
+    if (CDWhere()[0] == '\0') { snprintf(buffer,size,"None");return; }
+    _Shorten(buffer,_Last(CDWhere()),COLUMNS - VALUE_COLUMN);
+}
+
 static int newSize = 50;                                                            // Megabytes
 static void _New(char *buffer,int size) { snprintf(buffer,size,"%dM",newSize); }
 static void _ChangeNew(int direction) {
@@ -176,10 +183,17 @@ static void _ChangeDrives(int direction) { FLPSetDrives((FLPGetDrives() - 1 + di
 static void _DriveSpeed(char *buffer,int size) { if (FLPGetSpeed() == 1) snprintf(buffer,size,"As a real one"); else snprintf(buffer,size,"%d times",FLPGetSpeed()); }
 static void _ChangeDriveSpeed(int direction) { const int s = FLPGetSpeed();FLPSetSpeed(direction > 0 ? (s >= 8 ? 1 : s * 2) : (s <= 1 ? 8 : s / 2)); }
 
-static void _Machine(char *buffer,int size) { snprintf(buffer,size,"%s",(AMIGetModel() == 500) ? "A500, for older games" : "A1200"); }
+static void _Machine(char *buffer,int size) { snprintf(buffer,size,"%s",(AMIGetModel() == 500) ? "A500, for older games" : (AMIGetModel() == 32) ? "CD32" : "A1200"); }
 static void _ChangeMachine(int direction) {
-    const int model = (AMIGetModel() == 500) ? 1200 : 500;
-    if (APPChangeModel(model)) _Say("It is an A%d now, just turned on",model); else _Say("The A%d's ROM isn't in /roms/amiga",model);
+    static const int models[] = { 1200,500,32 };
+    static const char *names[] = { "A1200","A500","CD32" };
+    int i = 0;
+    while (i < 2 && models[i] != AMIGetModel()) i++;
+    for (int n = 0;n < 2;n++) {                                                     // One whose ROM isn't there is passed over
+        i = (i + direction + 3) % 3;
+        if (APPChangeModel(models[i])) { _Say("It is now a%s %s, just turned on",(models[i] == 32) ? "" : "n",names[i]);return; }
+    }
+    _Say("The others' ROMs aren't in /roms/amiga");
 }
 
 static void _Television(char *buffer,int size) { snprintf(buffer,size,"%s",AMIGetNTSC() ? "NTSC, 60Hz" : "PAL, 50Hz"); }
@@ -249,6 +263,7 @@ static void _Browse2(void) { _Browse(2); }
 static void _Browse3(void) { _Browse(3); }
 static void _Browse4(void) { _Browse(4); }
 static void _Browse5(void) { _Browse(5); }
+static void _Browse6(void) { _Browse(6); }
 
 static const ITEM items[] = {
     { "DF0",_Disk0,_Next0,_Browse0 },
@@ -259,6 +274,7 @@ static const ITEM items[] = {
     { "Drives' speed",_DriveSpeed,_ChangeDriveSpeed,NULL },
     { "Hard drive 0",_HardDrive0,NULL,_Browse4 },
     { "Hard drive 1",_HardDrive1,NULL,_Browse5 },
+    { "CD",_CD,NULL,_Browse6 },
     { "Directory drive",_Folder,_ChangeFolder,NULL },
     { "New hard drive",_New,_ChangeNew,_MakeNew },
     { NULL,NULL,NULL,NULL },
@@ -302,11 +318,11 @@ static int _Compare(const void *a,const void *b) {
     return strcasecmp(ea->name,eb->name);
 }
 
-static const char *_Where(int what) { return (what < FLP_DRIVES) ? FLPWhere(what) : HDFWhere(what - FLP_DRIVES); }
+static const char *_Where(int what) { return (what == CD_DRIVE) ? CDWhere() : (what < FLP_DRIVES) ? FLPWhere(what) : HDFWhere(what - FLP_DRIVES); }
 
 static bool _IsWanted(const char *name) {
-    static const char *disks[] = { ".adf",".adz",".zip",".gz",NULL },*drives[] = { ".hdf",".hda",".img",NULL };
-    const char **types = (browsingFor < FLP_DRIVES) ? disks : drives;
+    static const char *disks[] = { ".adf",".adz",".zip",".gz",NULL },*drives[] = { ".hdf",".hda",".img",NULL },*discs[] = { ".cue",".iso",NULL };
+    const char **types = (browsingFor < FLP_DRIVES) ? disks : (browsingFor == CD_DRIVE) ? discs : drives;
     const char *type = strrchr(name,'.');
     if (type == NULL) return false;
     for (const char **t = types;*t != NULL;t++) if (strcasecmp(type,*t) == 0) return true;
@@ -394,7 +410,10 @@ static void _ChooseEntry(void) {
     if (name[1] != '\0') strcat(name,"/");
     strcat(name,e->name);
     if (e->isDirectory) { strcpy(directory,name);_ReadDirectory();return; }         // Into one
-    if (browsingFor >= FLP_DRIVES) {
+    if (browsingFor == CD_DRIVE) {
+        if (!CDInsert((strcmp(e->name,NO_DISK) == 0) ? NULL : name)) { _Say("It can't be used");return; }
+        if (AMIGetModel() != 32) _Say("Only a CD32 has a CD drive : change the machine");
+    } else if (browsingFor >= FLP_DRIVES) {
         if (!HDFInsert(browsingFor - FLP_DRIVES,(strcmp(e->name,NO_DISK) == 0) ? NULL : name)) { _Say("It can't be used, or it is the other one");return; }
         _Say("Restart it now");
     } else if (strcmp(e->name,NO_DISK) == 0) FLPInsert(browsingFor,NULL);
@@ -432,8 +451,8 @@ static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink
  * @brief      Work out what is shown, and draw it.
  */
 static void _Draw(void) {
-    static const char *titles[] = { "DF0","DF1","DF2","DF3","Hard drive 0","Hard drive 1" };
-    const char *title = !browsing ? (AMIGetModel() == 500 ? "Amiga 500" : "Amiga 1200") : titles[browsingFor];
+    static const char *titles[] = { "DF0","DF1","DF2","DF3","Hard drive 0","Hard drive 1","CD" };
+    const char *title = !browsing ? (AMIGetModel() == 500 ? "Amiga 500" : AMIGetModel() == 32 ? "Amiga CD32" : "Amiga 1200") : titles[browsingFor];
     memset(text,' ',sizeof(text));
     for (int row = 0;row < ROWS;row++) text[row][COLUMNS] = '\0';
     _Print(0,(COLUMNS - (int)strlen(title)) / 2,title);

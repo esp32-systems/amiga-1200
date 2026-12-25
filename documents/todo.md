@@ -5,7 +5,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 ## For the owner
 
 - **Listen to a tune on the PC.** On the board the sound is as a real Amiga's (the owner, 25th December 2026, Rainbow Islands).
-- **For a CD32** (`development/plans.md`, 18) : its Kickstart 3.1 and extended ROMs, and one or two CDs as ISO or CUE and BIN, one of them with music tracks.
+- **A real CD's image, with music tracks** (CUE and BIN). The CD32 was tried with CDs made here from games' files, and with a made up one with music.
 
 ## Faults
 

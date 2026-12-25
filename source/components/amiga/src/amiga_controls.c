@@ -140,9 +140,29 @@ static void _TypeFrame(void) {
 static struct { uint8_t x,y;int buttons,joystick;int moveX,moveY; } port[2];
 static uint16_t pot = 0;
 
-void CTRMoveMouse(int dx,int dy) { port[0].moveX += dx;port[0].moveY += dy; }
+//
+//      A CD32's pad has 7 buttons. When a program holds pin 5 low the fire button's pin is a clock instead, and they come out of
+//      the second button's : blue, red, yellow, green, the right shoulder, the left, and play. Then a 1, which says what it is, and 0s.
+//
+static int shifted[2] = { 0,0 };
+static uint8_t clocks = 0xC0;
+static bool isPad[2] = { false,true };                                              // Port 1 has a mouse, until a joystick is moved there
+
+static bool _IsShifting(int n) { return (pot & (0x0200 << (n * 4))) && !(pot & (0x0100 << (n * 4))); }
+
+static bool _PadBit(int n) {
+    static const uint16_t order[7] = { 0x20,0x10,0x80,0x100,0x200,0x400,0x800 };
+    return (shifted[n] < 7) ? !(port[n].joystick & order[shifted[n]]) : shifted[n] == 7;
+}
+
+void CTRClock(uint8_t pins) {                                                       // Bits 6 and 7, as put out
+    for (int n = 0;n < 2;n++) if (_IsShifting(n) && (pins & ~clocks & (0x40 << n)) && shifted[n] < 8) shifted[n]++;
+    clocks = pins;
+}
+
+void CTRMoveMouse(int dx,int dy) { isPad[0] = false;port[0].moveX += dx;port[0].moveY += dy; }
 void CTRSetButtons(int n,int buttons) { port[n].buttons = buttons; }
-void CTRSetJoystick(int n,int bits) { port[n].joystick = bits; }
+void CTRSetJoystick(int n,int bits) { port[n].joystick = bits;if (bits != 0) isPad[n] = true; }
 
 /**
  * @brief      Each frame : the mouse goes on by as much as a program can follow, and typing.
@@ -172,11 +192,14 @@ void CTRTestCounters(uint16_t d) {
 
 uint8_t CTRFire(void) {
     uint8_t d = 0xC0;
-    for (int n = 0;n < 2;n++) if ((port[n].buttons & 1) || (port[n].joystick & 0x10)) d &= ~(0x40 << n);
+    for (int n = 0;n < 2;n++) if ((port[n].buttons & 1) || ((port[n].joystick & 0x10) && !_IsShifting(n))) d &= ~(0x40 << n);
     return d;
 }
 
-void CTRWritePot(uint16_t d) { pot = d; }
+void CTRWritePot(uint16_t d) {
+    pot = d;
+    for (int n = 0;n < 2;n++) if (!_IsShifting(n)) shifted[n] = 0;
+}
 
 /**
  * @brief      The other buttons pull the paddle pins down. A pin put out as 0 is 0.
@@ -185,7 +208,7 @@ uint16_t CTRReadPot(void) {
     uint16_t d = 0x5500;
     for (int i = 0;i < 4;i++) if ((pot & (0x0200 << (i * 2))) && !(pot & (0x0100 << (i * 2)))) d &= ~(0x0100 << (i * 2));
     for (int n = 0;n < 2;n++) {
-        if ((port[n].buttons & 2) || (port[n].joystick & 0x20)) d &= ~(0x0400 << (n * 4));
+        if ((port[n].buttons & 2) || (_IsShifting(n) ? isPad[n] && !_PadBit(n) : (port[n].joystick & 0x20) != 0)) d &= ~(0x0400 << (n * 4));
         if ((port[n].buttons & 4) || (port[n].joystick & 0x40)) d &= ~(0x0100 << (n * 4));
     }
     return d;

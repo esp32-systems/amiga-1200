@@ -12,6 +12,7 @@ It was released, and its repository made public, when its own files had been tri
 
 - **An A500 can have 1MB of chip RAM.** More than 8MB of fast RAM wasn't sensible : a 68EC020 has 24 address lines, and there is no room for it.
 - **NTSC**, for both machines.
+- **It can be a CD32** : Akiko, a CD as CUE and BIN or ISO with its music, the seven buttons, and the memory that is kept (`../components/akiko.md`). It was worked out from the CD32's own ROM.
 - **`/amiga/drive` can be a drive**, on both machines, and they can start from it (`../components/folder.md`). Two mistakes, for the next one who writes such a ROM. A library's function was called with Exec's address in A6, which put the drive in the wrong list and wrote over address 4. Kickstart 1.3 has another way in, so only 3.1 crashed. And AmigaDOS gives `C:Dir` with the lock for `C:`, so what is before the `:` is to be left out, and doesn't mean the root.
 
 ### An A500 as well

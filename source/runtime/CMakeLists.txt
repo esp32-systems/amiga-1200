@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage roms network chipset cia cpu68020 amiga alice lisa paula floppy gayle folder control)
+foreach(part common display usb keyboard hid sound storage roms network chipset cia cpu68020 amiga alice lisa paula floppy gayle folder akiko control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -102,6 +102,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/floppy/src/*.c"
     "${LIBDIR}/gayle/src/*.c"
     "${LIBDIR}/folder/src/*.c"
+    "${LIBDIR}/akiko/src/*.c"
     "${LIBDIR}/control/src/*.c"
     "${LIBDIR}/cpu68020/src/*.c"
     "${LIBDIR}/network/src/network.c")

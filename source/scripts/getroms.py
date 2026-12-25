@@ -21,8 +21,10 @@ TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/ro
 ROMS = {                                                                        # SHA-256 of each
     "amiga-os-130.rom":"ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53",
     "amiga-os-310-a1200.rom":"6d43840d4099a74170ea0f0425b6257c3891ebcaa39c4d1840075a9ab22b5707",
+    "amiga-cd32.rom":"86c0f5e5db58da97c5d5e3df1767f0e317743ce8d68acf3feb4e40ff742b128f",
 }
-MOST = 0x80000 + 11                                                             # An encoded one is 11 bytes longer
+HALVES = [ "3586355514947b5ab48c8755dc004fab94f188b19e7bce491c8f9693499e830b","d964826432559994ffe329f643fd4e42dbbff313362d9434945725d7119cae87" ] # The CD32's, if it is two files
+MOST = 0x100000 + 11                                                            # An encoded one is 11 bytes longer
 CODED = b"AMIROMTYPE1"
 
 if len(sys.argv) < 2 or not os.path.isdir(sys.argv[1]): sys.exit("getroms.py <directory> [to]")
@@ -35,6 +37,7 @@ for directory,_,names in os.walk(sys.argv[1]):
         with open(path,"rb") as f: data = f.read()
         if data.startswith(CODED): coded.append(path)
         found[hashlib.sha256(data).hexdigest()] = data
+if all(h in found for h in HALVES): found[ROMS["amiga-cd32.rom"]] = b"".join(found[h] for h in HALVES)
 os.makedirs(target,exist_ok = True)
 bad = 0
 for name,sha in ROMS.items():

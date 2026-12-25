@@ -20,6 +20,7 @@
 #include "cia_module.h"
 #include "floppy_module.h"
 #include "gayle_module.h"
+#include "akiko_module.h"
 #include "display_module.h"
 #include "sound_module.h"
 #ifdef CPU_DEBUGGER
@@ -90,6 +91,7 @@ static void KEEPINRAM(_Do)(BUSEVENT event) {
         case EVENT_BLITTER:     ALCBlitterEvent();break;
         case EVENT_KEYBOARD:    KEYEvent();break;
         case EVENT_DRIVE:       GAYEvent();break;
+        case EVENT_CD:          AKIEvent();break;
         case EVENT_INTERRUPT:   PAUInterruptEvent();break;
         case EVENT_CIA:         CIARun(now / 5);BUSSchedule(EVENT_CIA,CIANext());break;
         default:                break;
@@ -136,6 +138,7 @@ void KEEPINRAM(AMIRunFrame)(bool draw) {
     CIATick(&cia1);
     for (int y = 0;y < lines;y++) _RunLine();
     FLPFrame();GAYUpdate();
+    if (bus.isCD) AKIUpdate();
     amiga.frames++;
 }
 
