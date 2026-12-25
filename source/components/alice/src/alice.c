@@ -90,10 +90,10 @@ static void KEEPINRAM(_FetchSome)(int beam,int planes) {
         int spare;
         uint8_t *to = LSAAddFetch(&fetch.block,fetch.next,_Resolution(),alice.fmode & 3,planes,bytes,&spare);
         for (int p = 0;p < planes;p++) {
-            uint32_t from = alice.planePointer[p] & (BUS_CHIP_SIZE - 2);
+            uint32_t from = alice.planePointer[p] & bus.mask;
             alice.planePointer[p] = from + bytes;
             if (to == NULL) continue;                                               // (Too much in the line : Lisa has no room.)
-            if (from + bytes <= BUS_CHIP_SIZE) memcpy(to + p * spare,bus.chip + from,bytes);
+            if (from + bytes <= bus.mask + 2) memcpy(to + p * spare,bus.chip + from,bytes);
             else for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = BUSChip16(from + i);
         }
     }
@@ -144,7 +144,7 @@ static void KEEPINRAM(_SetControl)(uint16_t d,int beam) {
         uint8_t *to = LSAAddFetch(&fetch.block,fetch.next,_Resolution(),alice.fmode & 3,highest,bytes,&spare);
         for (int p = 0;p < highest && to != NULL;p++) {
             const uint32_t from = alice.planePointer[p] - (comes[p] ? 0 : bytes);
-            for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = BUSChip16((from + i) & (BUS_CHIP_SIZE - 2));
+            for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = BUSChip16((from + i) & bus.mask);
         }
         fetch.block = -1;
     }
@@ -176,7 +176,7 @@ static void KEEPINRAM(_FetchSprites)(void) {
         const int beam = SPRITE_FETCH + n * 4;
         if (alice.line == alice.sprite[n].bottom || alice.line == BLANK_END) {      // A new position
             const uint16_t position = BUSChip16(p),control = BUSChip16(p + words * 2);
-            alice.spritePointer[n] = (p + words * 4) & (BUS_CHIP_SIZE - 2);
+            alice.spritePointer[n] = (p + words * 4) & bus.mask;
             alice.sprite[n].on = false;
             ALCWrite(0x140 + n * 8,position,beam);ALCWrite(0x142 + n * 8,control,beam);
             continue;
@@ -186,7 +186,7 @@ static void KEEPINRAM(_FetchSprites)(void) {
         uint16_t a[4] = { 0,0,0,0 },b[4] = { 0,0,0,0 };
         for (int i = 0;i < words;i++) { a[i] = BUSChip16(p + i * 2);b[i] = BUSChip16(p + (words + i) * 2); }
         const bool isTwice = (alice.fmode & 0x8000) && alice.sprite[n].isTwice && !((alice.line ^ alice.sprite[n].top) & 1);
-        if (!isTwice) alice.spritePointer[n] = (p + words * 4) & (BUS_CHIP_SIZE - 2);
+        if (!isTwice) alice.spritePointer[n] = (p + words * 4) & bus.mask;
         LSASprite(n,beam,a,b);
     }
 }

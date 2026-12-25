@@ -108,9 +108,19 @@ int main(int argc,char *argv[]) {
             const int cycles = CPUExecute(1) / 2;
             if (isError) {
                 const uint32_t vector = (*(uint16_t *)(memory + 12) << 16 | *(uint16_t *)(memory + 14)) & 0xFFFFFE,sp = a.reg[16];
+                const char *what = "";
                 exceptions++;
-                const bool hasA7 = strstr(name,"A7") != NULL || strstr(name,"[JSR") != NULL || strstr(name,"[MOVEM") != NULL; // (Where it had got to with A7)
-                if (CPUGetPC() != vector || (!hasA7 && cpu.r[15] != sp)) { failures++;if (shown++ < 3) printf("%.40s : no address error, PC %X, SSP %X not %X\n",name,(unsigned)CPUGetPC(),(unsigned)cpu.r[15],(unsigned)sp); }
+                if (CPUGetPC() != vector) what = "no address error";
+                else if (cpu.r[15] != sp) what = "SSP";
+                else {
+                    for (int i = 0;i < 15 && what[0] == '\0';i++) if (cpu.r[i] != a.reg[i]) { static char t[80];snprintf(t,sizeof(t),"%c%d is %X not %X, was %X",(i < 8) ? 68 : 65,i & 7,(unsigned)cpu.r[i],(unsigned)a.reg[i],(unsigned)b.reg[i]);what = t; }
+                    for (int i = 0;i < a.ram && what[0] == '\0';i++) {
+                        const uint32_t at = a.address[i] - sp;
+                        static const char *parts[] = { "status","address","address","IR","SR","PC","PC" };
+                        if (at < 14 && memory[a.address[i] ^ 1] != a.value[i]) { static char t[80];snprintf(t,sizeof(t),"%s at %d is %02X not %02X",parts[at / 2],(int)at,memory[a.address[i] ^ 1],(unsigned)a.value[i]);what = t; }
+                    }
+                }
+                if (what[0] != '\0') { failures++;if (shown++ < 3) printf("Fault : %s : %.40s\n",what,name); }
                 continue;
             }
             if (is68000 && cycles != length && (op & 0xF0C0) != 0x80C0) { slow++;ourTime = cycles;theirTime = length;snprintf(slowName,sizeof(slowName),"%.50s",name); }

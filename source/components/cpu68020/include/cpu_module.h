@@ -60,6 +60,9 @@ typedef struct _CPUState {
     uint64_t totalCycles;
     bool is68000;                                                                   // It is one, and not a 68020
     bool isFault,isWriteFault;                                                      // 68000 : it used an odd address
+    bool isRunning,irqWaits;                                                        // 68000 : an instruction raised the interrupt
+    const uint16_t *started;                                                        // 68000 : after the opcode of the one it is doing
+    uint32_t faultRegisters[16],faultSR;                                            // The registers when it did
     uint32_t fault;                                                                 // which was this
     int32_t counted;                                                                // What an instruction counts for reaching the bus
     uint8_t *readPage[CPU_PAGES];                                                   // The host's address of each page, or NULL
@@ -91,6 +94,7 @@ void CPUAttention(void);                                                        
 void CPUTakeCycles(int cycles);                                                     // The machine needed these
 void CPUSetCosts(int chip,int chipWrite,int fetchChip,int fetchOther);              // See cpu_core.c
 void CPUEndSoon(void);                                                              // End CPUExecute() after this instruction, the rest unused
+void CPUHoldIRQ(void);                                                              // From a write : one more instruction before it
 void CPUSetIRQ(int level);
 
 uint32_t CPUGetSR(void);

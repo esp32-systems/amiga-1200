@@ -26,7 +26,7 @@
 #define FILL_XOR            (0x0010)
 #define LINE_MODE           (0x0001)
 
-#define ADDRESS(x)          ((x) & (BUS_CHIP_SIZE - 2))
+#define ADDRESS(x)          ((x) & bus.mask)
 typedef uint16_t __attribute__((may_alias)) WORD16;
 #define CHIP(a)             (*(WORD16 *)(bus.chip + ADDRESS(a)))
 
@@ -65,7 +65,7 @@ static inline __attribute__((always_inline)) uint32_t _Area(int width,int height
     uint8_t *const chip = bus.chip;
     uint32_t a = alice.blit.a,b = alice.blit.b,c = alice.blit.c,oldA = 0,oldB = 0,inB = alice.blit.bShifted,any = 0,d = 0;
     uint32_t pa = alice.blit.pointA,pb = alice.blit.pointB,pc = alice.blit.pointC,pd = alice.blit.pointD,to = 0;
-    #define WORD(p)     (*(WORD16 *)(chip + ((p) & (BUS_CHIP_SIZE - 2))))
+    #define WORD(p)     (*(WORD16 *)(chip + ((p) & bus.mask)))
     bool isWaiting = false;                                                         // d is still to be written, at to
     for (int y = height;y > 0;y--) {
         uint32_t carry = (con1 & FILL_CARRY) ? 1 : 0,mask = first;
@@ -126,7 +126,7 @@ static uint32_t KEEPINRAM(_Set)(int width,int height,uint32_t d) {
 
 static bool _FitsUp(uint32_t p,int width,int height,int mod) {                      // It doesn't go round the end of memory
     const int64_t from = ADDRESS(p),to = from + (int64_t)(width * 2 + mod) * height;
-    return from + width * 2 <= BUS_CHIP_SIZE && to >= 0 && to + width * 2 <= BUS_CHIP_SIZE;
+    return from + width * 2 <= (int)bus.mask + 2 && to >= 0 && to + width * 2 <= (int)bus.mask + 2;
 }
 
 /**
@@ -249,7 +249,7 @@ static void KEEPINRAM(_Do)(void) {
 static void _Start(int width,int height) {
     if (alice.blit.busy && !alice.blit.isWaiting) ALCBlitterEvent();                // (Started while busy : the last one ends.)
     alice.blit.width = width;alice.blit.lines = height;
-    alice.blit.busy = alice.blit.isWaiting = true;
+    alice.blit.busy = alice.blit.isWaiting = alice.blit.zero = true;
     ALCBlitterCanRun();
 }
 

@@ -103,15 +103,15 @@ void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
         case 0x034: CTRWritePot(d);break;
         case 0x036: CTRTestCounters(d);break;
         case 0x07E: paula.disk.sync = d;break;
-        case 0x09A: paula.intena = _Set(paula.intena,d);_Changed();break;
-        case 0x09C: paula.intreq = _Set(paula.intreq,d) | paula.lines;_Changed();break;
+        case 0x09A: paula.intena = _Set(paula.intena,d);BUSHoldIRQ();_Changed();break;
+        case 0x09C: paula.intreq = _Set(paula.intreq,d) | paula.lines;BUSHoldIRQ();_Changed();break;
         case 0x09E: paula.adkcon = _Set(paula.adkcon,d);break;
     }
 }
 
 uint16_t PAUDiskWriteWord(void) {
     const uint16_t d = BUSChip16(paula.disk.pointer);
-    paula.disk.pointer = (paula.disk.pointer + 2) & (BUS_CHIP_SIZE - 2);
+    paula.disk.pointer = (paula.disk.pointer + 2) & bus.mask;
     paula.disk.length = (paula.disk.length & 0xC000) | ((paula.disk.length - 1) & 0x3FFF);
     if ((paula.disk.length & 0x3FFF) == 0) paula.disk.isOn = false;
     return d;
@@ -123,7 +123,7 @@ uint16_t PAUDiskWriteWord(void) {
 bool PAUDiskWord(uint16_t d) {
     if (!paula.disk.isOn || paula.disk.isWriting || !paula.disk.isSynced || !ALCDMA(DMA_DISK)) return false;
     BUSSetChip16(paula.disk.pointer,d);
-    paula.disk.pointer = (paula.disk.pointer + 2) & (BUS_CHIP_SIZE - 2);
+    paula.disk.pointer = (paula.disk.pointer + 2) & bus.mask;
     paula.disk.length = (paula.disk.length & 0xC000) | ((paula.disk.length - 1) & 0x3FFF);
     if ((paula.disk.length & 0x3FFF) == 0) { paula.disk.isOn = false;PAUSetRequest(INT_DSKBLK); }
     return true;

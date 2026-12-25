@@ -99,11 +99,22 @@ static void KEEPINRAM(_WriteCIA)(uint32_t a,uint32_t d,int size) {
     BUSSchedule(EVENT_CIA,CIANext());
 }
 
+//
+//      An A500 looks at less of an address : the CIAs are in all of A00000-BFFFFF, and the custom chips in C80000-D7FFFF and
+//      DE0000 too (pictures/memory.py).
+//
+static uint32_t KEEPINRAM(_OldAddress)(uint32_t a) {
+    const int page = a >> 16;
+    if (page >= 0xA0 && page < 0xC0) return a | 0xBF0000;
+    if ((page >= 0xC8 && page < 0xD8) || page == 0xDE) return a | 0xDF0000;
+    return (page == 0xDA) ? 0xD80000 : a;                                           // (No Gayle : there is nothing at D8)
+}
+
 static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
     switch (a >> 16) {
         case 0xBF:  return _ReadCIA(a,2);
-        case 0xDA:  return bus.isOld ? 0 : GAYRead(a,2);
-        case 0xDE:  return bus.isOld ? 0 : GAYReadIdentity(a) << 8;
+        case 0xDA:  return GAYRead(a,2);
+        case 0xDE:  return GAYReadIdentity(a) << 8;
         case 0xDF:  cpu.cyc -= cpu.chipWait - cpu.counted;return ALCRead(a & 0x1FE);          // (All of the 64K : Dennis uses $DF009C)
         case 0xE8:  return (_ReadConfig(a) << 8) | 0xFF;
     }
@@ -113,14 +124,15 @@ static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
 static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
     switch (a >> 16) {
         case 0xBF:  _WriteCIA(a,d,2);break;
-        case 0xDA:  if (!bus.isOld) GAYWrite(a,d,2);break;
-        case 0xDE:  if (!bus.isOld) GAYWriteIdentity(a);break;
+        case 0xDA:  GAYWrite(a,d,2);break;
+        case 0xDE:  GAYWriteIdentity(a);break;
         case 0xDF:  CPUTakeCycles(cpu.chipWait - cpu.counted);ALCWrite(a & 0x1FE,d,BUSBeam());break;
         case 0xE8:  _WriteConfig(a,d >> 8);break;
     }
 }
 
 static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
+    if (bus.isOld) a = _OldAddress(a);
     if (size == 4 && (a & 0xFFF1FE) == 0xDFF004) {                                  // The beam : many games wait for a line with this
         cpu.cyc -= (cpu.chipWait - cpu.counted) * 2;
         const uint32_t h = ALCRead(4);
@@ -130,17 +142,18 @@ static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
     if (size == 2) return _Read16(a);
     const int page = a >> 16;
     if (page == 0xBF) return _ReadCIA(a,1);
-    if (page == 0xDA && !bus.isOld) return GAYRead(a,1);
+    if (page == 0xDA) return GAYRead(a,1);
     const uint32_t v = _Read16(a & ~1);
     return (a & 1) ? v & 0xFF : v >> 8;
 }
 
 static void KEEPINRAM(_Write)(uint32_t a,uint32_t d,int size) {
+    if (bus.isOld) a = _OldAddress(a);
     if (size == 4) { _Write16(a,d >> 16);_Write16(a + 2,d & 0xFFFF);return; }
     if (size == 2) { _Write16(a,d);return; }
     const int page = a >> 16;
     if (page == 0xBF) _WriteCIA(a,d,1);
-    else if (page == 0xDA && !bus.isOld) GAYWrite(a,d,1);
+    else if (page == 0xDA) GAYWrite(a,d,1);
     else _Write16(a & ~1,(d << 8) | d);                                             // (A byte is on both halves of the bus.)
 }
 
@@ -257,6 +270,7 @@ void AMIReset(bool isCold) {
         }
         if (amiga.fast != NULL) memset(amiga.fast,0,amiga.fastSize);
         bus.isOld = wantedModel == 500;bus.high = bus.isOld ? (AMI_OLD_CHIP - 1) >> 16 : 0x1F;
+        bus.mask = (bus.isOld ? AMI_OLD_CHIP : BUS_CHIP_SIZE) - 2;
         if (bus.isOld && amiga.slow == NULL) amiga.slow = _Allocate(AMI_OLD_SLOW);  // (NULL : it does without)
         if (!bus.isOld) { free(amiga.slow);amiga.slow = NULL; }
         if (amiga.slow != NULL) memset(amiga.slow,0,AMI_OLD_SLOW);

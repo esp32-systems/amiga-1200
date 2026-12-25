@@ -31,18 +31,20 @@ typedef struct {
     int64_t due[EVENT_COUNT];                                                       // When each is next to be done
     int64_t lineStart;                                                              // When the present line began
     bool isOld;                                                                     // An A500's chips, and not an A1200's
+    uint32_t mask;                                                                  // What an address for the chips can be, and even
     uint16_t high;                                                                  // The bits there are in the top half of an address
 } CHIPSET;
 
 extern CHIPSET bus;
 
-static inline uint16_t BUSChip16(uint32_t a) { return *(uint16_t *)(bus.chip + (a & (BUS_CHIP_SIZE - 2))); }
-static inline void BUSSetChip16(uint32_t a,uint16_t d) { *(uint16_t *)(bus.chip + (a & (BUS_CHIP_SIZE - 2))) = d; }
+static inline uint16_t BUSChip16(uint32_t a) { return *(uint16_t *)(bus.chip + (a & bus.mask)); }
+static inline void BUSSetChip16(uint32_t a,uint16_t d) { *(uint16_t *)(bus.chip + (a & bus.mask)) = d; }
 
 void BUSSchedule(BUSEVENT event,int64_t at);                                        // Its chip's ...Event() is called then
 int64_t BUSTime(void);                                                              // Now
 int BUSBeam(void);                                                                  // Colour clocks into the line, 0 to 226
 void BUSSetCosts(void);                                                             // How busy chip RAM is has changed
+void BUSHoldIRQ(void);                                                              // From a write that may let one through : not just yet
 void BUSSetIRQ(int level);                                                          // The CPU's interrupt level, 0 to 7
 void BUSPortsChanged(void);                                                         // INT2 : a CIA's or Gayle's is on, or off
 

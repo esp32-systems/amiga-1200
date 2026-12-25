@@ -139,8 +139,14 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
 
 #define NEXT(cycles,words,old) { TAKE(cycles,old);cyc -= (words) * c->fetchCost; \
                               if (UNLIKELY(cyc <= 0)) LEAVE(); \
-                              op = *pc++; \
+                              op = *pc++;STARTED(); \
                               TAIL ((const CPUHANDLER *)c->handlers)[c->decode[op]](op,c,pc,cyc); }
+
+#ifdef CPU_68000
+#define STARTED()   c->started = pc                                                 // An address error has to know
+#else
+#define STARTED()
+#endif
 
 //
 //      Jump to an address, anywhere. It isn't in the loop any more, if it was.

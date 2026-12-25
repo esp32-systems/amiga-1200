@@ -403,7 +403,7 @@ def gensingle():
                 dm,df = eafield(dst)
                 cycles = 2 + EACYCLES[dst] + (0 if dst == "Dn" or op == "TST" else 2)
                 if op == "CLR":                                                 # (A 68020 doesn't read it first.)
-                    lines = ([] if dst == "Dn" else address(dst,"ry",size)) + ["LOGIC(0);"] + write(dst,"ry",size,"0")
+                    lines = ([] if dst == "Dn" else address(dst,"ry",size)) + write(dst,"ry",size,"0") + ["LOGIC(0);"]
                     cycles = 2 + WRITECYCLES[dst]
                 else:
                     lines = read(dst,"ry",size,"dst")

@@ -81,6 +81,7 @@ void KEEPINRAM(BUSSetCosts)(void) {
 }
 
 void KEEPINRAM(BUSSetIRQ)(int level) { CPUSetIRQ(level); }
+void KEEPINRAM(BUSHoldIRQ)(void) { CPUHoldIRQ(); }
 
 static void KEEPINRAM(_Do)(BUSEVENT event) {
     const int64_t now = amiga.cpuTime / AMI_CPU_CYCLES;
