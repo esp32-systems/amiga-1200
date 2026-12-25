@@ -199,7 +199,7 @@ static void _ChangedA(void) {
 static void _ChangedB(void) { FLPWriteSignals(CIAOutB(&cia2)); }
 
 static void _ResetDevices(void) {                                                   // RESET, or the start of it all
-    CIAReset(&cia1);CIAReset(&cia2);
+    CIAReset(&cia1);CIAReset(&cia2);isCIAInterrupting = false;
     AMISchedule(EVENT_CIA,AMI_NEVER);
     ALCReset();PAUReset();GAYReset();FLPReset();KEYReset();
     fastIsConfigured = false;

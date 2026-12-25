@@ -44,6 +44,7 @@ typedef struct {
     uint16_t copperMove,copperWait,copperMask;
     int copperAt;                                                                   // Where it has got to in this line
     bool copperDanger,copperSkip,copperPending;
+    int copperJump;                                                                 // The list + 1 to go to when its DMA is on, or 0
     uint16_t copperRegister,copperData;                                             // Pending : a write the CPU could notice
     struct {                                                                        // The blitter
         uint16_t con0,con1,firstMask,lastMask,a,b,c,bShifted,bOld;

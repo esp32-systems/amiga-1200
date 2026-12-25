@@ -54,6 +54,7 @@ static bool KEEPINRAM(_Reached)(int beam) {
 static void KEEPINRAM(_Run)(void) {
     while (true) {
         if (alice.copper == COPPER_STOPPED || !ALCCopperCanRun()) return;
+        if (alice.copperJump != 0) { alice.copperPC = alice.copperList[alice.copperJump - 1];alice.copperJump = 0; }
         if (alice.copper == COPPER_BLITTER) { if (alice.blit.busy) return;alice.copper = COPPER_RUNNING; }
         if (alice.copper == COPPER_WAITING) {
             int at = alice.copperAt;
@@ -112,10 +113,11 @@ void KEEPINRAM(ALCCopperEvent)(void) {
 }
 
 /**
- * @brief      Start a list, now.
+ * @brief      Start a list, now. With its DMA off it only gets the address when that comes on : a game can change the list till
+ *             then (F1 Challenge, or the one before would run and undo its display).
  */
 void ALCCopperJump(int list) {
-    alice.copperPC = alice.copperList[list];
+    alice.copperPC = alice.copperList[list];alice.copperJump = ALCCopperCanRun() ? 0 : list + 1;
     alice.copper = COPPER_RUNNING;
     alice.copperSkip = alice.copperPending = false;
     AMISchedule(EVENT_COPPER,AMI_NEVER);
