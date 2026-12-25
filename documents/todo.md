@@ -19,7 +19,9 @@ It can be used, but is shared, so wait if it is busy. The faults below come firs
 
 ## Faults
 
-None are known. The six games that differed from FS-UAE have been looked into : one was a fault here, and is mended. The others are in `limits.md`, "Games that fail by themselves".
+- **Future Wars, as an A500 with the drive at 8 times**, crashed once and restarted, and then reached its first screen. At a real drive's speed it goes straight there. FS-UAE's did at 8 times. Not looked into.
+
+None are known on the A1200. The six games that differed from FS-UAE have been looked into : one was a fault here, and is mended. The others are in `limits.md`, "Games that fail by themselves".
 
 ## Differences
 
