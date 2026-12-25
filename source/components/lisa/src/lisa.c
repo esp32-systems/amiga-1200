@@ -58,10 +58,14 @@ static int colourBank = 0;
 static bool isLow = false,readsColours = false;
 
 static void _Draw(LINE *l);
+#ifndef RUNTIME
+static TaskHandle_t task = NULL;
+#endif
 
 void KEEPINRAM(LSAWait)(void) {
     #ifndef RUNTIME
-    while (done != made) taskYIELD();
+    if (xTaskGetCurrentTaskHandle() == task) return;                                // (It is Lisa asking : for the display.)
+    while (done != made) vTaskDelay(1);
     #endif
 }
 bool LSAReady(void) { return made - done < 4; }
@@ -695,7 +699,8 @@ bool LSAInitialise(void) {
         for (int b = 0;b < 8;b++) p[b] = (i >> (7 - b)) & 1;
     }
     #ifndef RUNTIME
-    xTaskCreatePinnedToCore(_Task,"lisa",4096,NULL,5,NULL,1);
+    xTaskCreatePinnedToCore(_Task,"lisa",4096,NULL,5,&task,1);
+    DSPSetWait(LSAWait);                                                            // Before the display is read
     #endif
     return true;
 }

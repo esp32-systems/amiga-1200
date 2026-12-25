@@ -208,7 +208,7 @@ The steps, in order, each kept only if it measures better : busiest instructions
 - [x] The copper.
 - [x] Enough of the custom registers, and Alice's and Lisa's identity numbers.
 - [x] `control.py` : memory, registers, keys, screen shots.
-- [x] **Done when** Kickstart runs to its "insert disk" animation without a fault, seen in the debugger. (On the PC and the board. On the board it is at full speed, 82% of core 0 : more than the sanity check said, so there is work for phase 10.)
+- [x] **Done when** Kickstart runs to its "insert disk" animation without a fault, seen in the debugger.  (On the PC and the board, seen in a picture from each. The board is at full speed, with 82% of core 0 used : more than the sanity check said, so there is work for phase 10.)
 
 ### 4. The picture
 
