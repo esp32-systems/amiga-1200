@@ -15,7 +15,7 @@
 
 #pragma once
 #include "common_module.h"
-#include "amiga_module.h"
+#include "chipset_module.h"
 
 #define DMA_MASTER          (0x0200)                                                // DMACON
 #define DMA_BLITTERFIRST    (0x0400)

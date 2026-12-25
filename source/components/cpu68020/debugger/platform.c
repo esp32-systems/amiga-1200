@@ -59,7 +59,7 @@ void DBGPlatformSound(bool on) {
 /**
  * @brief      Fill a rectangle of the frame buffer with a colour.
  */
-static void Fill(uint8_t *fb,int x,int y,int w,int h,int colour) {
+static void _Fill(uint8_t *fb,int x,int y,int w,int h,int colour) {
     const uint8_t *c = colourBytes[colour];
     for (int j = 0;j < h;j++) {
         uint8_t *p = fb + (y + j) * DSP_STRIDE + x * DSP_BYTES_PER_PIXEL;
@@ -72,14 +72,14 @@ static void Fill(uint8_t *fb,int x,int y,int w,int h,int colour) {
 /**
  * @brief      Draw a row of the grid on the frame buffer.
  */
-static void DrawRow(uint8_t *fb,int row) {
+static void _DrawRow(uint8_t *fb,int row) {
     int y = Y_ORIGIN + row * CELL_HEIGHT * SCALE_Y;
-    Fill(fb,X_ORIGIN,y,AREA_WIDTH,CELL_HEIGHT * SCALE_Y,DBG_BACKGROUND);
+    _Fill(fb,X_ORIGIN,y,AREA_WIDTH,CELL_HEIGHT * SCALE_Y,DBG_BACKGROUND);
     for (int col = 0;col < GRID_WIDTH;col++) {
         DBGCELL *cell = &dbgGrid[row][col];
         int x = X_ORIGIN + (col * CELL_WIDTH + dbgRowShift[row]) * SCALE_X;
         if (x + CELL_WIDTH * SCALE_X > X_ORIGIN + AREA_WIDTH) continue;             // (Shifted off the edge.)
-        if ((cell->colours & 15) != DBG_BACKGROUND) Fill(fb,x,y,CELL_WIDTH * SCALE_X,CELL_HEIGHT * SCALE_Y,cell->colours & 15);
+        if ((cell->colours & 15) != DBG_BACKGROUND) _Fill(fb,x,y,CELL_WIDTH * SCALE_X,CELL_HEIGHT * SCALE_Y,cell->colours & 15);
         const uint8_t *glyph = debuggerFont + (cell->character - 0x20) * 5;
         for (int column = 0;column < 5;column++) {                                  // Each column, runs of set pixels.
             uint8_t bits = glyph[column];
@@ -87,7 +87,7 @@ static void DrawRow(uint8_t *fb,int row) {
                 if ((bits & (1 << line)) == 0) { line++;continue; }
                 int start = line;
                 while (line < 7 && (bits & (1 << line)) != 0) line++;
-                Fill(fb,x + column * SCALE_X,y + start * SCALE_Y,SCALE_X,(line - start) * SCALE_Y,cell->colours >> 4);
+                _Fill(fb,x + column * SCALE_X,y + start * SCALE_Y,SCALE_X,(line - start) * SCALE_Y,cell->colours >> 4);
             }
         }
     }
@@ -98,7 +98,7 @@ static void DrawRow(uint8_t *fb,int row) {
  *
  * @param[in]  save  true to save it, false to put it back.
  */
-static void SaveRestore(uint8_t *fb,bool save) {
+static void _SaveRestore(uint8_t *fb,bool save) {
     if (saved == NULL) saved = malloc(AREA_WIDTH * AREA_HEIGHT * DSP_BYTES_PER_PIXEL);
     if (saved == NULL) return;
     for (int y = 0;y < AREA_HEIGHT;y++) {
@@ -118,7 +118,7 @@ void DBGPlatformShow(void) {
     if (fb == NULL) return;
     if (!dbg.showing) {                                                             // Gone : what was there, back.
         if (onDisplay) {
-            SaveRestore(fb,false);
+            _SaveRestore(fb,false);
             DSPFlush(Y_ORIGIN,AREA_HEIGHT);
             onDisplay = false;
         }
@@ -126,7 +126,7 @@ void DBGPlatformShow(void) {
     }
     bool all = !onDisplay;
     if (all) {                                                                      // Newly shown : keep what is under it.
-        SaveRestore(fb,true);
+        _SaveRestore(fb,true);
         onDisplay = true;
     }
     int first = -1,last = -1;
@@ -134,7 +134,7 @@ void DBGPlatformShow(void) {
         bool changed = all || paintedShift[row] != dbgRowShift[row] ||
                        memcmp(painted[row],dbgGrid[row],sizeof(painted[row])) != 0;
         if (changed) {
-            DrawRow(fb,row);
+            _DrawRow(fb,row);
             memcpy(painted[row],dbgGrid[row],sizeof(painted[row]));
             paintedShift[row] = dbgRowShift[row];
             if (first < 0) first = row;

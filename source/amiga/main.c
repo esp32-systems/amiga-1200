@@ -9,12 +9,12 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      In the runtime, these options can be given :
+//      In the runtime, these options can be given (help.txt has them too) :
 //
 //          -df0 -df1 -df2 -df3 <file>  A disk, on the storage
 //          -adf0 ... -adf3 <file>      A disk, from the PC
 //          -hd0 -hd1 <file>    A hard drive (HDF), on the storage
-//          -rom <file>         Another Kickstart (from the PC)
+//          -rom <file>         Another Kickstart (from the PC, not the storage)
 //          -fast <n>           Megabytes of fast RAM : 0, 1, 2, 4 or 8
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
 //          -turbo <n>          The CPU's speed only, 1 to 8 times
@@ -40,6 +40,7 @@
 #include "floppy_module.h"
 #include "gayle_module.h"
 #include "control_module.h"
+#include "roms_module.h"
 #include "input.h"
 #include "menu.h"
 #ifdef CPU_DEBUGGER
@@ -52,8 +53,8 @@
 #define FLAT_OUT_US     (14000)
 #define READY_FRAMES    (1500)
 
-extern const uint8_t amiga_rom[];
-extern const uint32_t amiga_rom_size;
+static ROMFILE roms[] = { { "amiga-os-310-a1200.rom",AMI_ROM_SIZE },{ NULL } };     // Kickstart 3.1
+#define OTHER_ROM       "/roms/amiga/kick.rom"                                      // Used instead, if it is there
 
 static uint32_t framesWanted = 0,every = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL,*soundFile = NULL;
@@ -72,17 +73,41 @@ static uint8_t *_ReadFile(const char *name,uint32_t *size) {
     return data;
 }
 
-/**
- * @brief      The storage's Kickstart instead of the one built in, if it has one.
- */
-static void _StorageROM(void) {
-    const int32_t h = FSOpenMode("/amiga/kick.rom",FSMODE_READ);
-    if (h < 0) return;
+static bool _FileROM(const char *name) {                                            // One from the PC
+    uint32_t size;
+    uint8_t *rom = _ReadFile(name,&size);
+    const bool ok = rom != NULL && AMISetROM(rom,size);
+    free(rom);
+    return ok;
+}
+
+static bool _OtherROM(void) {
+    const int32_t h = STGIsAvailable() ? FSOpenMode(OTHER_ROM,FSMODE_READ) : -1;
+    if (h < 0) return false;
     const int32_t size = FSSize(h);
     uint8_t *rom = (size == AMI_ROM_SIZE || size == AMI_ROM_SIZE / 2) ? malloc(size) : NULL;
-    if (rom != NULL && FSRead(h,rom,size) == size && AMISetROM(rom,size)) LOG("Kickstart is /amiga/kick.rom");
+    const bool ok = rom != NULL && FSRead(h,rom,size) == size && AMISetROM(rom,size);
+    LOG("%s %s",OTHER_ROM,ok ? "is used" : "can't be used");
     free(rom);
     FSClose(h);
+    return ok;
+}
+
+/**
+ * @brief      Kickstart : -rom's, or the storage's other one, or the usual, which is waited for if it isn't there.
+ *
+ * @return     false if there is none, and nobody to put it there
+ */
+static bool _LoadROM(void) {
+    for (int i = 0;i < COMArgumentCount();i++) {
+        if (strcmp(COMArgument(i),"-rom") == 0 && COMArgument(i + 1) != NULL && _FileROM(COMArgument(i + 1))) return true;
+    }
+    if (_OtherROM()) return true;
+    CTLSetWaiting(true);
+    if (!ROMLoad("amiga",roms,CTLUpdate) || !AMISetROM(roms[0].data,roms[0].size)) return false;
+    ROMFree(&roms[0]);
+    CTLSetWaiting(false);
+    return true;
 }
 
 static void _InsertFile(int drive,const char *name) {                               // (Never written back : it isn't the storage's)
@@ -105,11 +130,6 @@ static void _Options(void) {
         if (strncmp(option,"-df",3) == 0 && option[3] >= '0' && option[3] < '4' && !FLPInsert(option[3] - '0',value)) LOG("%s can't be used as a disk",value);
         if ((strcmp(option,"-hd0") == 0 || strcmp(option,"-hd1") == 0) && !HDFInsert(option[3] - '0',value)) LOG("%s can't be used as a hard drive",value);
         if (strncmp(option,"-adf",4) == 0 && option[4] >= '0' && option[4] < '4') _InsertFile(option[4] - '0',value);
-        if (strcmp(option,"-rom") == 0) {
-            uint32_t size;
-            uint8_t *rom = _ReadFile(value,&size);
-            if (rom != NULL) { AMISetROM(rom,size);free(rom); }
-        }
         if (strcmp(option,"-fast") == 0) AMISetFast(atoi(value) << 20);
         if (strcmp(option,"-speed") == 0) AMISetSpeed(atoi(value));
         if (strcmp(option,"-turbo") == 0) AMISetTurbo(atoi(value));
@@ -142,7 +162,7 @@ static bool _SavePicture(const char *name) {
 static bool _SaveMemory(void) {
     FILE *f = fopen(dumpFile,"wb");
     if (f == NULL) { LOG("Can't write %s",dumpFile);return false; }
-    for (int i = 0;i < AMI_CHIP_SIZE;i++) fputc(amiga.chip[i ^ 1],f);
+    for (int i = 0;i < BUS_CHIP_SIZE;i++) fputc(bus.chip[i ^ 1],f);
     return fclose(f) == 0;
 }
 
@@ -192,9 +212,9 @@ static void _SaveSound(bool isEnd) {                                            
         fseek(f,44,SEEK_SET);
     }
     static int16_t samples[2048];
-    carry += 48000 * (alice.lines) * AMI_LINE / 1000;
-    const int count = carry / (AMI_CLOCK / 1000);
-    carry %= AMI_CLOCK / 1000;
+    carry += 48000 * (alice.lines) * BUS_LINE / 1000;
+    const int count = carry / (BUS_CLOCK / 1000);
+    carry %= BUS_CLOCK / 1000;
     AUDFill(samples,count);
     bytes += fwrite(samples,1,count * 4,f);
     if (!isEnd) return;
@@ -215,8 +235,8 @@ int MAINPROGRAM(void) {
     DSPInitialise();
     HIDInitialise();
     SNDInitialise();
-    if (!AMIInitialise(amiga_rom,amiga_rom_size)) { LOG("Not enough memory");return 1; }
-    _StorageROM();
+    if (!AMIInitialise()) { LOG("Not enough memory");return 1; }                    // (Before it waits, and others take it)
+    if (!_LoadROM()) return 1;
     SETSetVolume(SETGetVolume());
     SETLoad();
     _Options();

@@ -10,6 +10,7 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 - **NTSC.** It is always a PAL Amiga.
 - **DMS and IPF disks, and RP2 files.** 45 DMS and 6 IPF are in the collection. ADF, ADZ, ZIPs of them, and extended ADFs (read only) are what it knows.
 - **LHA files**, or games as loose files.
+- **Encoded ROMs**, as some editions of Amiga Forever have (`roms.md`).
 
 ## Where it differs from a real A1200
 
@@ -22,6 +23,8 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 - **The board's sound socket is mono.**
 
 ## Games on the board
+
+These were measured before the chips' shared header and the ROM as a file (25th December 2026). Neither should change the speed, but it hasn't been measured since, as the board can't be used at present.
 
 At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Core 0 is the Amiga, and core 1 the picture. Frames are those the Amiga did, and those that were shown.
 

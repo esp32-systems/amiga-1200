@@ -1,0 +1,34 @@
+# Changes
+
+What has changed, newest first. Commits have the detail.
+
+## 25th December 2026
+
+### It fits the reference design
+
+`/aux/systems/common/reference.md`, which is about how all of these emulators are built.
+
+- **Kickstart isn't built in.** It is a file, `/roms/amiga/amiga-os-310-a1200.rom` on the SD card. If it isn't there the display says so, and it starts when it is. `control.py roms` sends it, and `getroms.py` finds it on the PC.
+- `/amiga/kick.rom`, for another one, is now `/roms/amiga/kick.rom`.
+- **No ROM or Workbench is in the repository**, or in any older commit.
+- No chip includes the machine's header. What they share is `components/chipset`.
+- The framework is the C128's newest.
+- A Windows version, `--help` with all of the options, a build for GitHub, `LICENSE` and `NOTICE`.
+- More documents : `install.md`, `roms.md`, `todo.md`, and in `development` all but `plans.md`.
+- The CPU's test fetches the 68000's tests itself. It had used another project's.
+
+### Games
+
+- Starglider 2 : what the copper did after it was stopped is forgotten.
+- Brides of Dracula : a disk is not where it was when its motor starts again.
+- A drive for each disk, and one at least. Old loaders want the chip RAM that the others took.
+- Extended ADFs.
+
+### Speed
+
+- Playfields, fine lines, HAM and sprites are drawn quicker. Seventeen games keep 50 frames a second on the board, and show every one but for Roadkill's HAM pictures.
+- Turbo.
+
+### Everything else
+
+The machine itself, in the order of `plans.md` : the 68020, the chips, floppies, the menu, sound, and hard drives.

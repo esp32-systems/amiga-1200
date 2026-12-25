@@ -9,9 +9,12 @@ In `source/amiga` :
 | | |
 | --- | --- |
 | `make emulator` | The PC version, `build/amiga` |
+| `make run ARGS="..."` | The same, then run it in `source/runtime/storage` |
+| `make windows` | The Windows version, `build/windows/amiga.exe` |
+| `make compile` | Build it for the board, without touching the board |
 | `make upload` | Build it for the board, and send it |
 
-It needs `firmware/kick31-a1200.rom`. The ROMs are Commodore's, so this repository must stay private.
+**Kickstart isn't included.** `roms.md` says which it is, and where it goes : `/roms/amiga` on the SD card. `install.md` has how to install a ready made version, step by step.
 
 ## The board
 
@@ -19,14 +22,14 @@ Put disks on the SD card, anywhere. The menu lists `/amiga` first. Its settings 
 
 ## The PC version
 
-Run `build/amiga` in the directory that is to be its storage : names given to `-df0`, `-hd0` and the menu are inside it, and begin with `/`.
+Run `build/amiga` in the directory that is to be its storage, or give it with `-storage`. Names given to `-df0`, `-hd0` and the menu are inside it, and begin with `/`.
 
 | Option | |
 | --- | --- |
 | `-df0` to `-df3 <file>` | A disk, on the storage : ADF, ADZ, or a ZIP of them |
 | `-adf0` to `-adf3 <file>` | A disk, from anywhere on the PC |
 | `-hd0` `-hd1 <file>` | A hard drive (HDF), on the storage |
-| `-rom <file>` | Another Kickstart |
+| `-rom <file>` | Another Kickstart, from anywhere on the PC |
 | `-fast <n>` | Megabytes of fast RAM : 0, 1, 2, 4 or 8 |
 | `-turbo <n>` | The CPU's speed only, 1 to 8 times |
 | `-speed <n>` | All of it, 1 to 16 times, or 0 for flat out |
@@ -36,13 +39,15 @@ Run `build/amiga` in the directory that is to be its storage : names given to `-
 | `-type <text>` | Type this once Workbench is likely to be ready. `\n` is RETURN |
 | `-do <list>` | Press things at given frames. `source/amiga/main.c` lists them |
 | `-debug` | Start stopped, in the debugger |
-| `-control` | Let `control.py -r` control it |
+| `-control [port]` | Let `control.py -r` control it |
+| `-storage <dir>` `-headless` | Where its storage is, and no window or sound |
+| `--help` | All of them |
 
 ## Keys that aren't the Amiga's
 
 | | |
 | --- | --- |
-| F12 or Print Screen | The menu |
+| Print Screen, or F12 | The menu |
 | F11, Ctrl-F11 | The game's next disk, in DF0 or DF1 |
 | Ctrl-F12 | Turbo : 4 times, or off |
 | Ctrl-Escape | Restart |

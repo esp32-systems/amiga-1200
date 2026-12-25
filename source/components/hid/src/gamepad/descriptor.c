@@ -97,7 +97,7 @@ bool HIDParseDescriptor(const uint8_t *d,int len,HIDLAYOUT *layout) {
         int32_t s = (size == 1) ? (int8_t)u : (size == 2) ? (int16_t)u : (int32_t)u;
         i += size;
         int type = (prefix >> 2) & 3,tag = prefix >> 4;
-        uint32_t full = (size == 4) ? u : ((uint32_t)g.page << 16) | u;              // A usage, with its page.
+        uint32_t full = (size == 4) ? u : ((uint32_t)g.page << 16) | u;             // A usage, with its page.
 
         if (type == 1) {                                                            // Global items
             switch(tag) {

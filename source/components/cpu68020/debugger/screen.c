@@ -63,7 +63,7 @@ static __attribute__((noinline)) void Text(int col,int row,const char *text,int 
 /**
  * @brief      Put a hex number in the grid.
  */
-static void Hex(int col,int row,uint32_t value,int digits,int colour,int background) {
+static void _Hex(int col,int row,uint32_t value,int digits,int colour,int background) {
     char buffer[12];
     snprintf(buffer,sizeof(buffer),"%0*X",digits,(unsigned)value);
     Text(col,row,buffer,colour,background);
@@ -72,9 +72,9 @@ static void Hex(int col,int row,uint32_t value,int digits,int colour,int backgro
 /**
  * @brief      A register : its name, then its value.
  */
-static void Register(int col,int row,const char *name,uint32_t value,int digits) {
+static void _Register(int col,int row,const char *name,uint32_t value,int digits) {
     Text(col,row,name,DBG_ADDRESS,DBG_BACKGROUND);
-    Hex(col + strlen(name) + 1,row,value,digits,DBG_DATA,DBG_BACKGROUND);
+    _Hex(col + strlen(name) + 1,row,value,digits,DBG_DATA,DBG_BACKGROUND);
 }
 
 /**
@@ -93,7 +93,7 @@ void DBGDrawScreen(void) {
     uint32_t a = dbg.codeAddress;                                                   // Disassembly
     for (int row = 0;row < CODE_LINES;row++) {
         bool isPC = (a == CPUGetPC());
-        Hex(0,row,a,6,isPC ? DBG_HIGHLIGHT : DBG_ADDRESS,((int32_t)a == dbg.breakpoint) ? DBG_BREAKPOINT : DBG_BACKGROUND);
+        _Hex(0,row,a,6,isPC ? DBG_HIGHLIGHT : DBG_ADDRESS,((int32_t)a == dbg.breakpoint) ? DBG_BREAKPOINT : DBG_BACKGROUND);
         int size = DBGDisassemble(a,buffer);
         buffer[CODE_WIDTH] = '\0';
         Text(8,row,buffer,isPC ? DBG_HIGHLIGHT : DBG_DATA,DBG_BACKGROUND);
@@ -102,36 +102,36 @@ void DBGDrawScreen(void) {
 
     for (int i = 0;i < 8;i++) {                                                     // D0-D7, A0-A7
         char name[3] = { 'D',(char)('0' + i),'\0' };
-        Register(REGISTERS,i,name,cpu.r[i],8);
+        _Register(REGISTERS,i,name,cpu.r[i],8);
         name[0] = 'A';
-        Register(REGISTERS + 12,i,name,cpu.r[8 + i],8);
+        _Register(REGISTERS + 12,i,name,cpu.r[8 + i],8);
     }
-    Register(REGISTERS,9,"PC",CPUGetPC(),6);
-    Register(REGISTERS + 12,9,"SR",CPUGetSR(),4);
+    _Register(REGISTERS,9,"PC",CPUGetPC(),6);
+    _Register(REGISTERS + 12,9,"SR",CPUGetSR(),4);
     const bool isMaster = cpu.s && cpu.m;                                           // (The one in use is A7.)
-    Register(REGISTERS,10,"USP",cpu.s ? cpu.usp : cpu.r[15],8);
-    Register(REGISTERS + 12,10,"VB",cpu.vbr,8);
-    Register(REGISTERS,11,"ISP",(cpu.s && !cpu.m) ? cpu.r[15] : cpu.isp,8);
-    Register(REGISTERS + 12,11,"MS",isMaster ? cpu.r[15] : cpu.msp,8);
+    _Register(REGISTERS,10,"USP",cpu.s ? cpu.usp : cpu.r[15],8);
+    _Register(REGISTERS + 12,10,"VB",cpu.vbr,8);
+    _Register(REGISTERS,11,"ISP",(cpu.s && !cpu.m) ? cpu.r[15] : cpu.isp,8);
+    _Register(REGISTERS + 12,11,"MS",isMaster ? cpu.r[15] : cpu.msp,8);
     uint32_t sr = CPUGetSR();                                                       // The flags : a letter if set.
     snprintf(buffer,sizeof(buffer),"%c %c I%d %c %c %c %c %c",(sr & (CPU_SR_T1 | CPU_SR_T0)) ? 'T' : '-',(sr & CPU_SR_S) ? 'S' : '-',
              (int)((sr >> 8) & 7),(sr & 0x10) ? 'X' : '-',(sr & 8) ? 'N' : '-',(sr & 4) ? 'Z' : '-',
              (sr & 2) ? 'V' : '-',(sr & 1) ? 'C' : '-');
     Text(REGISTERS,12,"F",DBG_ADDRESS,DBG_BACKGROUND);
     Text(REGISTERS + 3,12,buffer,DBG_DATA,DBG_BACKGROUND);
-    Register(REGISTERS,13,"CY",(uint32_t)cpu.totalCycles,8);
+    _Register(REGISTERS,13,"CY",(uint32_t)cpu.totalCycles,8);
     Text(REGISTERS + 12,13,"BP",DBG_ADDRESS,DBG_BACKGROUND);                        // The breakpoint, if there is one.
-    if (dbg.breakpoint >= 0) Hex(REGISTERS + 15,13,dbg.breakpoint,6,DBG_DATA,DBG_BACKGROUND);
+    if (dbg.breakpoint >= 0) _Hex(REGISTERS + 15,13,dbg.breakpoint,6,DBG_DATA,DBG_BACKGROUND);
     else Text(REGISTERS + 15,13,"------",DBG_DATA,DBG_BACKGROUND);
     if (cpu.halted) Text(REGISTERS,14,"HALTED",DBG_BREAKPOINT,DBG_BACKGROUND);
     else if (cpu.stopped) Text(REGISTERS,14,"STOP",DBG_HIGHLIGHT,DBG_BACKGROUND);
 
     a = dbg.dataAddress;                                                            // Memory : 8 words, then as text.
     for (int row = MEMORY_TOP;row < MEMORY_TOP + MEMORY_LINES;row++) {
-        Hex(0,row,a,6,DBG_ADDRESS,DBG_BACKGROUND);
+        _Hex(0,row,a,6,DBG_ADDRESS,DBG_BACKGROUND);
         for (int i = 0;i < 16;i++) {
             uint8_t c = CPUPeek16(a + i) >> (((a + i) & 1) ? 0 : 8);
-            Hex(8 + (i >> 1) * 5 + (i & 1) * 2,row,c,2,DBG_DATA,DBG_BACKGROUND);
+            _Hex(8 + (i >> 1) * 5 + (i & 1) * 2,row,c,2,DBG_DATA,DBG_BACKGROUND);
             char ch[2] = { (char)((c >= 0x20 && c < 0x7F) ? c : '.'),'\0' };
             Text(49 + i,row,ch,DBG_DATA,DBG_BACKGROUND);
         }

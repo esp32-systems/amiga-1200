@@ -30,7 +30,7 @@ typedef uint16_t __attribute__((may_alias)) WORD16;
 
 #define DREG(n)             c->r[n]
 #define AREG(n)             c->r[8+(n)]
-#define DREG8(n)            (*(BYTE8 *)&c->r[n])                                  // (Both hosts are little endian.)
+#define DREG8(n)            (*(BYTE8 *)&c->r[n])                                    // (Both hosts are little endian.)
 #define DREG16(n)           (*(WORD16 *)&c->r[n])
 
 #define PCOF(p)             ((uint32_t)((uintptr_t)(p) - c->pcBase))                // The 68020's address of it

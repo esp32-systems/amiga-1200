@@ -44,23 +44,16 @@ __pycache__/
 .DS_Store
 Thumbs.db
 #
-#       Made from the files in documents/reference by the Makefile.
-#
-#
 #       The PC version's SD card.
 #
 source/runtime/storage/
 #
-#       Games and other disks : not free to publish. Kickstart and Workbench, in firmware, are in the local
-#       repository, as the owner said (24th December 2026) : so it isn't to be pushed anywhere others can see.
+#       Games, Workbench and Kickstart : not free to publish, so never in the repository. The ROMs are kept in roms/, which
+#       getroms.py copies them from.
 #
 disks/
+/roms/
 *.adf
+*.adz
 *.hdf
 *.rom
-!firmware/*.rom
-!firmware/*.adf
-#
-#       Made from Kickstart, in firmware.
-#
-source/amiga/rom.c

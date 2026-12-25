@@ -121,7 +121,7 @@ int32_t FSAllocateRecord(bool isDirectory) {
             return i;
         }
     }
-    return FSERR_TOOMANY;                                                                      // Failed to allocate.
+    return FSERR_TOOMANY;                                                           // Failed to allocate.
 }
 
 /**

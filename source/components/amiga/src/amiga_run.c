@@ -28,24 +28,24 @@
 
 static int turbo = 1,spare = 0;                                                     // spare : of the CPU's cycles, less than a real one
 
-int64_t KEEPINRAM(AMITime)(void) {
+int64_t KEEPINRAM(BUSTime)(void) {
     if (amiga.runsTo == 0) return amiga.cpuTime / AMI_CPU_CYCLES;
     return (amiga.cpuTime + ((turbo == 1) ? cpu.given - CPUCyclesLeft() : (cpu.given - CPUCyclesLeft()) / turbo)) / AMI_CPU_CYCLES;
 }
 
-int KEEPINRAM(AMIBeam)(void) {                                                       // (A game waiting for a line asks all the time.)
+int KEEPINRAM(BUSBeam)(void) {                                                      // (A game waiting for a line asks all the time.)
     int used = (amiga.runsTo == 0) ? 0 : cpu.given - cpu.cyc - cpu.saved;
     if (turbo != 1) used /= turbo;
-    const int at = (int32_t)((uint32_t)amiga.cpuTime + used - (uint32_t)amiga.lineStart * AMI_CPU_CYCLES) / AMI_CPU_CYCLES;
-    return (at >= AMI_LINE) ? AMI_LINE - 1 : (at < 0) ? 0 : at;                     // (The CPU can be an instruction ahead.)
+    const int at = (int32_t)((uint32_t)amiga.cpuTime + used - (uint32_t)bus.lineStart * AMI_CPU_CYCLES) / AMI_CPU_CYCLES;
+    return (at >= BUS_LINE) ? BUS_LINE - 1 : (at < 0) ? 0 : at;                     // (The CPU can be an instruction ahead.)
 }
 
 /**
  * @brief      When something is to be done. The CIAs' are in their own clocks, 5 colour clocks each.
  */
-void KEEPINRAM(AMISchedule)(AMIEVENT event,int64_t at) {
-    if (event == EVENT_CIA) at = (at == CIA_NEVER) ? AMI_NEVER : at * 5;
-    amiga.due[event] = at;
+void KEEPINRAM(BUSSchedule)(BUSEVENT event,int64_t at) {
+    if (event == EVENT_CIA) at = (at == CIA_NEVER) ? BUS_NEVER : at * 5;
+    bus.due[event] = at;
     if (at < amiga.runsTo) CPUEndSoon();
 }
 
@@ -57,13 +57,13 @@ void KEEPINRAM(AMISchedule)(AMIEVENT event,int64_t at) {
 #define WRITE_CYCLES        (9)                                                     // to write to it : the CPU goes on before it is done,
 #define FETCH_CYCLES        (4)                                                     // and for a word of code, 2 more
 
-void KEEPINRAM(AMISetBus)(void) {
+void KEEPINRAM(BUSSetCosts)(void) {
     int scale = 16;                                                                 // Sixteenths
     if (alice.inWindow && ALCDMA(DMA_BITPLANES)) {
         const int region = alice.ddfStop - alice.ddfStart + 8,taken = ALCTakenClocks() - (ALCDMA(DMA_SPRITES) ? 16 : 0),left = region - taken;
         if (region > 0 && left < region / 2) {
-            const int all = AMI_LINE - region + ((left > 0) ? left * 2 : 0);
-            scale = AMI_LINE * 16 / ((all < 40) ? 40 : all);
+            const int all = BUS_LINE - region + ((left > 0) ? left * 2 : 0);
+            scale = BUS_LINE * 16 / ((all < 40) ? 40 : all);
         }
     }
     if (alice.blit.busy && !alice.blit.isWaiting) scale = (alice.dmacon & DMA_BLITTERFIRST) ? scale * 6 : scale * 9 / 4;
@@ -73,7 +73,9 @@ void KEEPINRAM(AMISetBus)(void) {
     CPUSetCosts(CHIP_CYCLES * scale / 16 - 5,WRITE_CYCLES * scale / 16 - 5,FETCH_CYCLES * scale / 16 - 2,2);
 }
 
-static void KEEPINRAM(_Do)(AMIEVENT event) {
+void KEEPINRAM(BUSSetIRQ)(int level) { CPUSetIRQ(level); }
+
+static void KEEPINRAM(_Do)(BUSEVENT event) {
     const int64_t now = amiga.cpuTime / AMI_CPU_CYCLES;
     switch (event) {
         case EVENT_COPPER:      ALCCopperEvent();break;
@@ -81,7 +83,7 @@ static void KEEPINRAM(_Do)(AMIEVENT event) {
         case EVENT_KEYBOARD:    KEYEvent();break;
         case EVENT_DRIVE:       GAYEvent();break;
         case EVENT_INTERRUPT:   PAUInterruptEvent();break;
-        case EVENT_CIA:         CIARun(now / 5);AMISchedule(EVENT_CIA,CIANext());break;
+        case EVENT_CIA:         CIARun(now / 5);BUSSchedule(EVENT_CIA,CIANext());break;
         default:                break;
     }
 }
@@ -90,15 +92,15 @@ static void KEEPINRAM(_Do)(AMIEVENT event) {
  * @brief      Run a line : everything due in it, in order, with the CPU in between.
  */
 static void KEEPINRAM(_RunLine)(void) {
-    amiga.due[EVENT_LINE] = amiga.lineStart + AMI_LINE;
+    bus.due[EVENT_LINE] = bus.lineStart + BUS_LINE;
     ALCStartLine();
-    AMISetBus();
+    BUSSetCosts();
     while (true) {
-        AMIEVENT next = EVENT_LINE;
-        for (int i = 1;i < EVENT_COUNT;i++) if (amiga.due[i] < amiga.due[next]) next = i;
-        const int64_t gap = amiga.due[next] * AMI_CPU_CYCLES - amiga.cpuTime;
+        BUSEVENT next = EVENT_LINE;
+        for (int i = 1;i < EVENT_COUNT;i++) if (bus.due[i] < bus.due[next]) next = i;
+        const int64_t gap = bus.due[next] * AMI_CPU_CYCLES - amiga.cpuTime;
         if (gap > 0) {
-            amiga.runsTo = amiga.due[next];
+            amiga.runsTo = bus.due[next];
             const int done = CPUExecute((int)gap * turbo);
             amiga.runsTo = 0;
             if (turbo == 1) amiga.cpuTime += done;
@@ -111,7 +113,7 @@ static void KEEPINRAM(_RunLine)(void) {
     ALCEndLine();
     PAULine();
     CIATick(&cia2);
-    amiga.lineStart += AMI_LINE;
+    bus.lineStart += BUS_LINE;
 }
 
 /**
@@ -134,7 +136,7 @@ void KEEPINRAM(AMIRunFrame)(bool draw) {
 //
 // *******************************************************************************************
 
-#define FRAME_CLOCKS    ((uint64_t)AMI_LINE * AMI_LINES)
+#define FRAME_CLOCKS    ((uint64_t)BUS_LINE * BUS_LINES)
 #define SEEN_US         (16000)                                                     // Faster than real : drawn this often,
 #define LATE_US         (40000)                                                     // and when late, this often
 
@@ -196,8 +198,8 @@ bool AMIUpdate(void) {
     const uint64_t now = COMClockMicroseconds();
     bool draw = true;
     if (speed != 0) {
-        const uint64_t frameTime = FRAME_CLOCKS * 1000000 / AMI_CLOCK;
-        uint64_t due = startTime + framesSince * FRAME_CLOCKS * 1000000 / AMI_CLOCK / speed;
+        const uint64_t frameTime = FRAME_CLOCKS * 1000000 / BUS_CLOCK;
+        uint64_t due = startTime + framesSince * FRAME_CLOCKS * 1000000 / BUS_CLOCK / speed;
         if (now < due) return false;
         if (now - due > frameTime * 10) { _StartAgain();due = now; }                // Far too late : start again from here.
         _KeepInStep(due,frameTime);

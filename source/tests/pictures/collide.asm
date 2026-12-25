@@ -1,3 +1,11 @@
+; *******************************************************************************************
+;
+;       Name :      collide.asm
+;       Purpose :   Collisions, read by the CPU (pictures.py collide).
+;       Date :      25th December 2026
+;       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+;
+; *******************************************************************************************
 ;
 ;       Collisions, read by the CPU : each case puts sprites and planes in place, waits for a frame, and keeps CLXDAT at $400.
 ;

@@ -83,7 +83,7 @@ void SNDSetVolume(int volume) {
  *
  * @param      arg   Not used
  */
-static void SoundTask(void *arg) {
+static void _SoundTask(void *arg) {
     static int16_t block[SOUND_BLOCK * 2];
     while (true) {
         SNDSOURCEFUNCTION source = soundSource;
@@ -155,7 +155,7 @@ void SNDInitialise(void) {
     if (esp_codec_dev_open(codec,&info) != ESP_CODEC_DEV_OK) { ERROR("ES8311 open");return; }
     SNDSetVolume(SOUND_VOLUME);
 
-    xTaskCreatePinnedToCore(SoundTask,"sound",4096,NULL,SOUND_TASK_PRIORITY,NULL,SOUND_TASK_CORE);
+    xTaskCreatePinnedToCore(_SoundTask,"sound",4096,NULL,SOUND_TASK_PRIORITY,NULL,SOUND_TASK_CORE);
 }
 
 #endif

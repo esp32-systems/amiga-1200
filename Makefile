@@ -16,7 +16,7 @@
 #
 # *******************************************************************************************
 
-APPS := $(patsubst %/Makefile,%,$(wildcard source/amiga/Makefile) $(wildcard source/tests/*/Makefile))
+APPS := $(patsubst %/Makefile,%,source/amiga/Makefile $(wildcard source/tests/*/Makefile))
 
 .PHONY: build compile clean list emulators
 

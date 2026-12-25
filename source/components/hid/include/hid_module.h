@@ -49,4 +49,4 @@ APIX int32_t HIDGetMouseWheel(void);
 bool HIDGetMouseMovement(int32_t *px,int32_t *py);                                  // Ever, false if there's no mouse yet
 void HIDSetPointer(int x,int y);                                                    // The PC's, on the display
 bool HIDGetPointer(int *x,int *y);                                                  // false on the board
-APIX HIDGAMEPAD *HIDReadGamepad(uint32_t player);                                  // NULL if no pad (player 0 : the keyboard)
+APIX HIDGAMEPAD *HIDReadGamepad(uint32_t player);                                   // NULL if no pad (player 0 : the keyboard)

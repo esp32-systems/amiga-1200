@@ -118,9 +118,9 @@ int32_t FSSeek(int32_t handle,uint32_t position) {
 int32_t FSTell(int32_t handle) {
     CHECKFSAVAILABLE();                                                             // Storage available ?
     FIL *pFile;
-    uint32_t err = FSGetValidateHandle(handle,false,(void **)&pFile);                // Validate the handle and get the file object.
+    uint32_t err = FSGetValidateHandle(handle,false,(void **)&pFile);               // Validate the handle and get the file object.
     if (err != 0) return err;
-    uint32_t pos = f_tell(pFile);                                                    // Return the position or error
+    uint32_t pos = f_tell(pFile);                                                   // Return the position or error
     return (pos < 0) ? FSMapErrorCode(pos) : pos;
 }
 

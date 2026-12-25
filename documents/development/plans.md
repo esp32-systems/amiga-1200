@@ -2,7 +2,7 @@
 
 **Status : started 24th December 2026.** The owner said to go through all the phases, then test and debug games, without stopping to ask. **Each box is ticked the moment it is done.**
 
-An emulator of the Commodore Amiga 1200, built as `/aux/claude/c128` is : one set of library code, which runs in two places.
+An emulator of the Commodore Amiga 1200, built as the C128's (`/aux/systems/commodore-128`, or `c128` here) is : one set of library code, which runs in two places.
 
 - **On the board** : the Olimex ESP32-P4-PC, with HDMI, a USB keyboard, mouse and gamepads, and the SD card.
 - **On the PC** : the same code in an SDL3 window, the SD card being a directory. Only the hardware layer differs.
@@ -48,11 +48,11 @@ A frame that isn't drawn is allowed on the board under load, but is counted and 
 - **Code is only copied from `/aux/claude`**, keeping its notices, and is listed in "What is reused". Nothing in the other projects is changed.
 - **MAME, UAE and its relations are read for facts, and run to compare with. None of their code is copied**, nor put into other words line by line. Facts come first from Commodore's *Hardware Reference Manual* and Motorola's *68020 User's Manual*.
 - Test programs that are downloaded (Musashi, as the QL's tests use) are only for tests. They are never in the emulator.
-- **Kickstart and Workbench are in the local repository** (the owner, 24th December 2026), so it is never pushed anywhere others can see. **The games are never committed.**
+- **No ROM, Workbench or game is in the repository**, or any older commit (the reference design, 25th December 2026). Kickstart and Workbench had been, by the owner's leave of the 24th : phase 13 took them out.
 - **The games directory is only read.** It is on a network drive : what is tried is first copied to `disks/`, which git ignores.
 - **Licence** : MIT, as the QL core is, if possible. `c128`'s VIC came from xemu (GPL), and isn't used. A search found no mention of xemu or the GPL in the framework, the CIA, or the QL's processor and debugger. Each file's notices are checked again as it is copied.
 - **Style** : as `c128` : the boxed header, `/** @brief */`, comments after code in column 85, one component for each chip, documents in short plain sentences.
-- Each box is ticked the moment that part is done. A local commit at the end of each phase, and no push unless asked.
+- Each box is ticked the moment that part is done. A commit at the end of each phase. There is no remote yet : where it goes is the owner's choice.
 
 ## What is being emulated
 
@@ -98,7 +98,7 @@ Made here, and easy to change :
 | --- | --- | --- |
 | Build system, SDL3 runtime, layout, `common`, `display`, `usb`, `hid`, `keyboard`, `sound`, `storage`, `network`, `control`, menu, settings | `c128` | Names, and the machine's commands and menus |
 | The 50Hz display and mixed line heights | `flare`, the steadier of the two | None planned |
-| 68000 core, its generator, disassembler, debugger and tests | `old/sinclair-ql` : `cpu68k` | Much : see phase 2 |
+| 68000 core, its generator, disassembler, debugger and tests | `sinclair-ql` (now in `/aux/systems/waiting`) : `cpu68k` | Much : see phase 2 |
 | CIA | `c128` : `cia`, compared there with VICE | The 8520 : a 24 bit counter for the time of day, and its keyboard port |
 | Mouse | `c128` | The Amiga's counters, not a 1351 |
 | Comparing pictures, `control.py` | `c128` : `source/tests/timing`, `source/scripts` | A new machine |
@@ -114,6 +114,8 @@ Makefile                      top level : build, clean, emulators
 source/amiga/                 the application : main.c, menu, settings, Makefile
 source/components/
     common display usb hid keyboard sound storage network control      from c128
+    roms/                     loading Kickstart from the storage, from c128
+    chipset/                  a header : what the chips share
     cpu68020/                 the processor, generator, debugger, tests
     alice/                    beam, DMA, copper, blitter
     lisa/                     bitplanes, colours, sprites, drawing
@@ -277,6 +279,24 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 - [x] How to use it, its limits, what it has that a stock A1200 hasn't, and a page for each component. (`usage.md`, `limits.md`, `enhancements.md` and `components/`.)
 
+### 13. The reference design
+
+The owner, 25th December 2026 : "make this fit the standards in /aux/systems/common/reference.md". On the PC only, as the board can't be used at present.
+
+- [x] The framework is the C128's newest, with nothing changed that needn't be. (`render.c` keeps its check for lost display rows.)
+- [x] No chip includes the machine's header : `components/chipset`. (Twelve programs give the same picture, chip RAM and sound as before, byte for byte.)
+- [x] Kickstart is a file in `/roms/amiga`, and is waited for. `control.py roms` and `getroms.py`. (Tried on the PC : the display lists it, and it starts when it is sent.)
+- [x] `--help` has all the options, from `help.txt`.
+- [x] The style : headings, column 85, underscores on private functions.
+- [x] The Windows version. (Under Wine it draws the same Workbench as Linux's.)
+- [x] `LICENSE` (MIT), `NOTICE`, and GitHub's build. (Never run by GitHub, as there is no remote.)
+- [x] The CPU's test stands alone, and doesn't use another project's directory.
+- [x] The components compared with the other systems' : `sources.md`.
+- [x] The documents : `roms.md`, `install.md`, `todo.md`, and here `aistatus.md`, `hardware.md`, `sources.md`, `changes.md`, `tests.md` and `github.md`.
+- [ ] It builds, and its tests pass, from a clone with nothing else.
+- [ ] No ROM or Workbench in any commit.
+- [ ] **When the board can be used** : its ROM on the SD card, the same games at the same speed, and the screen that asks for the ROM.
+
 ## The games
 
 1,955 files, 1.9GB (counted on 24th December 2026) : 1,905 ZIP, 32 ADF, 4 ADZ and 8 RP2, and a few texts. Eight ZIPs were looked in : five hold ADFs, two an HDF, and one loose files (Doom). Names below are from the directory's list. **None has been run.**
@@ -328,7 +348,7 @@ RP2 files and loose files are left till later. Many disks are "cracked" copies w
 
 All on 24th December 2026. Nothing is waiting for an answer.
 
-1. **Kickstart.** *Answered, 24th December 2026* : 3.1, 3.0 and 1.3 are in `firmware/`, with their Workbench disks. Its `README.md` says which copies, and why. Both A1200 ones match MAME's CRCs. The Storage disks, and 3.1's Locale, are still missing : an install to a hard drive may ask for them.
+1. **Kickstart.** *Answered, 24th December 2026* : 3.1, 3.0 and 1.3 are in `roms/`, and their Workbench disks in `disks/workbench` (they were in `firmware/`). `../roms.md` says which copies, and why. Both A1200 ones match MAME's CRCs. The Storage disks, and 3.1's Locale, are still missing : an install to a hard drive may ask for them.
 2. **The board version is wanted**, as well as the PC's. The PC is first at each step.
 3. **If the board falls short, frames are skipped.** The Amiga keeps its right speed, and fewer frames are drawn.
 4. **FS-UAE** is installed, to compare with.

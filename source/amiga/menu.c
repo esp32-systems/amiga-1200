@@ -323,7 +323,7 @@ static void _Browse(int what) {
     if (directory[0] != '\0') strcpy(last,directory);
     else if (FSStatus("/amiga",&info) == 0) strcpy(last,"/amiga");
     browsingFor = what;
-    if (_Where(what)[0] == '/' && strlen(_Where(what)) < sizeof(last)) {        // It starts where the disk is
+    if (_Where(what)[0] == '/' && strlen(_Where(what)) < sizeof(last)) {            // It starts where the disk is
         strcpy(last,_Where(what));
         char *slash = strrchr(last,'/');
         slash[(slash == last) ? 1 : 0] = '\0';

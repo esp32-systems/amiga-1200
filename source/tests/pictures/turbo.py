@@ -13,7 +13,7 @@
 import os,subprocess,sys
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-ROM = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../../firmware/kick31-a1200.rom")
+ROM = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../../build/roms/amiga/amiga-os-310-a1200.rom")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),"build")
 NAMES = "nothing,1000 dbra,1000 nop,1000 word reads,1000 word writes,500 words copied,500 longs copied,500 custom reads,200 multiplies,200 divides,500 shift and add,200 calls with movem,100 CIA reads,200 absolute,blit : clear,blit : copy,blit : cookie cut,blit : line of 500,a blit and copying,300 indexed,300 branches".split(",")
 def Run(t):

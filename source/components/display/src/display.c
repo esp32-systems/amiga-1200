@@ -45,7 +45,7 @@ static uint8_t *frameBuffer = NULL;
 
 #define ROW_BUFFERS         (6)                                                     // Rows that can be waiting
 #define ROW_LINES           (3)                                                     // Up to 3 display lines each
-#define ROW_ALIGN           (128)                                                    // What the DMA copies is a multiple
+#define ROW_ALIGN           (128)                                                   // What the DMA copies is a multiple
                                                                                     // of this, and starts at one.
 
 //
@@ -233,7 +233,7 @@ static void _LineUpFrameBuffer(void) {
  *
  * @return     The interface.
  */
-static esp_lcd_panel_io_handle_t CreateIO(int address) {
+static esp_lcd_panel_io_handle_t _CreateIO(int address) {
     esp_lcd_panel_io_handle_t io = NULL;
     esp_lcd_panel_io_i2c_config_t config = LT8912B_IO_CFG(LT8912B_I2C_HZ,address);
     if (esp_lcd_new_panel_io_i2c((i2c_master_bus_handle_t)COMGetI2CBus(),&config,&io) != ESP_OK) ERROR("LT8912B I2C");
@@ -283,9 +283,9 @@ void DSPInitialise(void) {                                                      
     if (esp_lcd_new_dsi_bus(&busConfig,&dsiBus) != ESP_OK) ERROR("DSI bus");
 
     esp_lcd_panel_lt8912b_io_t io = {                                               // The bridge's registers.
-        .main = CreateIO(LT8912B_IO_I2C_MAIN_ADDRESS),
-        .cec_dsi = CreateIO(LT8912B_IO_I2C_CEC_ADDRESS),
-        .avi = CreateIO(LT8912B_IO_I2C_AVI_ADDRESS),
+        .main = _CreateIO(LT8912B_IO_I2C_MAIN_ADDRESS),
+        .cec_dsi = _CreateIO(LT8912B_IO_I2C_CEC_ADDRESS),
+        .avi = _CreateIO(LT8912B_IO_I2C_AVI_ADDRESS),
     };
 
     esp_lcd_dpi_panel_config_t dpiConfig = LT8912B_1280x720_PANEL_60HZ_DPI_CONFIG_WITH_FBS(1);
@@ -328,7 +328,7 @@ void DSPInitialise(void) {                                                      
  */
 uint8_t *DSPGetFrameBuffer(void) {
     if (waitForRows != NULL) waitForRows();                                         // Those not given to the DMA yet.
-    while (__atomic_load_n(&rowsWaiting,__ATOMIC_SEQ_CST) != 0) vTaskDelay(1);        // Rows first : they would draw over.
+    while (__atomic_load_n(&rowsWaiting,__ATOMIC_SEQ_CST) != 0) vTaskDelay(1);      // Rows first : they would draw over.
     if (cacheStale) {                                                               // The DMA wrote : what the cache has
         cacheStale = false;                                                         // of it is old.
         esp_cache_msync(frameBuffer,DSP_STRIDE * DSP_HEIGHT,ESP_CACHE_MSYNC_FLAG_DIR_M2C);

@@ -23,6 +23,8 @@ static uint16_t _Set(uint16_t old,uint16_t d) { return (d & 0x8000) ? old | (d &
 //
 #define INTERRUPT_DELAY     (4)                                                     // Colour clocks
 
+static int given = 0;                                                               // What the CPU has been told
+
 static int KEEPINRAM(_Level)(void) {
     static const uint8_t levels[14] = { 1,1,1,2,3,3,3,4,4,4,4,5,5,6 };
     int level = 0;
@@ -31,13 +33,15 @@ static int KEEPINRAM(_Level)(void) {
     return level;
 }
 
+static void KEEPINRAM(_Give)(int level) { given = level;BUSSetIRQ(level); }
+
 static void KEEPINRAM(_Changed)(void) {
     const int level = _Level();
-    if (level <= (int)cpu.irqLevel) { CPUSetIRQ(level);if (level == 0) amiga.due[EVENT_INTERRUPT] = AMI_NEVER; }
-    else if (amiga.due[EVENT_INTERRUPT] == AMI_NEVER) AMISchedule(EVENT_INTERRUPT,AMITime() + INTERRUPT_DELAY);
+    if (level <= given) { _Give(level);if (level == 0) bus.due[EVENT_INTERRUPT] = BUS_NEVER; }
+    else if (bus.due[EVENT_INTERRUPT] == BUS_NEVER) BUSSchedule(EVENT_INTERRUPT,BUSTime() + INTERRUPT_DELAY);
 }
 
-void KEEPINRAM(PAUInterruptEvent)(void) { amiga.due[EVENT_INTERRUPT] = AMI_NEVER;CPUSetIRQ(_Level()); }
+void KEEPINRAM(PAUInterruptEvent)(void) { bus.due[EVENT_INTERRUPT] = BUS_NEVER;_Give(_Level()); }
 
 void KEEPINRAM(PAUSetRequest)(int interrupt) { paula.intreq |= 1 << interrupt;_Changed(); }
 
@@ -55,11 +59,11 @@ uint16_t KEEPINRAM(PAURead)(int reg) {
         case 0x012: case 0x014: return 0;                                           // Paddles
         case 0x016: return CTRReadPot();
         case 0x018: {                                                               // SERDATR : nothing comes in
-            const bool isBusy = AMITime() < paula.serialAt;
+            const bool isBusy = BUSTime() < paula.serialAt;
             return (isBusy ? 0 : 0x3000) | 0x0800 | ((paula.intreq & 0x0800) ? 0x4000 : 0);
         }
         case 0x01A: {                                                               // DSKBYTR
-            FLPRun(AMITime());
+            FLPRun(BUSTime());
             const uint16_t d = (paula.disk.isByte ? 0x8000 : 0) | ((paula.disk.isOn && ALCDMA(DMA_DISK)) ? 0x4000 : 0) |
                                ((paula.disk.length & 0x4000) ? 0x2000 : 0) | ((paula.disk.word == paula.disk.sync) ? 0x1000 : 0) | paula.disk.byte;
             paula.disk.isByte = false;
@@ -78,7 +82,7 @@ void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
         case 0x022: paula.disk.pointer = (paula.disk.pointer & 0xFFFF0000) | (d & 0xFFFE);break;
         case 0x024:                                                                 // DSKLEN : it takes two the same to start
             if ((d & 0x8000) && (paula.disk.lastLength & 0x8000)) {
-                FLPRun(AMITime());                                                  // (What went by before isn't its)
+                FLPRun(BUSTime());                                                  // (What went by before isn't its)
                 paula.disk.isOn = (d & 0x3FFF) != 0;paula.disk.isWriting = (d & 0x4000) != 0;
                 paula.disk.length = d;
                 paula.disk.isSynced = paula.disk.isWriting || !(paula.adkcon & 0x0400);
@@ -93,7 +97,7 @@ void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
             break;
         case 0x026: break;
         case 0x030:                                                                 // SERDAT : sent, to nowhere
-            paula.serialAt = AMITime() + (int64_t)((paula.serialPeriod & 0x7FFF) + 1) * 10;
+            paula.serialAt = BUSTime() + (int64_t)((paula.serialPeriod & 0x7FFF) + 1) * 10;
             break;
         case 0x032: paula.serialPeriod = d;break;
         case 0x034: CTRWritePot(d);break;
@@ -106,8 +110,8 @@ void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
 }
 
 uint16_t PAUDiskWriteWord(void) {
-    const uint16_t d = AMIChip16(paula.disk.pointer);
-    paula.disk.pointer = (paula.disk.pointer + 2) & (AMI_CHIP_SIZE - 2);
+    const uint16_t d = BUSChip16(paula.disk.pointer);
+    paula.disk.pointer = (paula.disk.pointer + 2) & (BUS_CHIP_SIZE - 2);
     paula.disk.length = (paula.disk.length & 0xC000) | ((paula.disk.length - 1) & 0x3FFF);
     if ((paula.disk.length & 0x3FFF) == 0) paula.disk.isOn = false;
     return d;
@@ -118,8 +122,8 @@ uint16_t PAUDiskWriteWord(void) {
  */
 bool PAUDiskWord(uint16_t d) {
     if (!paula.disk.isOn || paula.disk.isWriting || !paula.disk.isSynced || !ALCDMA(DMA_DISK)) return false;
-    AMISetChip16(paula.disk.pointer,d);
-    paula.disk.pointer = (paula.disk.pointer + 2) & (AMI_CHIP_SIZE - 2);
+    BUSSetChip16(paula.disk.pointer,d);
+    paula.disk.pointer = (paula.disk.pointer + 2) & (BUS_CHIP_SIZE - 2);
     paula.disk.length = (paula.disk.length & 0xC000) | ((paula.disk.length - 1) & 0x3FFF);
     if ((paula.disk.length & 0x3FFF) == 0) { paula.disk.isOn = false;PAUSetRequest(INT_DSKBLK); }
     return true;
@@ -129,7 +133,7 @@ void PAUChangedDMA(uint16_t was) { AUDChangedDMA(was); }
 void PAUSetFilter(bool on) { AUDSetFilter(on); }
 
 void KEEPINRAM(PAULine)(void) {
-    if (paula.serialAt != 0 && amiga.lineStart >= paula.serialAt) { paula.serialAt = 0;PAUSetRequest(INT_TBE); }
+    if (paula.serialAt != 0 && bus.lineStart >= paula.serialAt) { paula.serialAt = 0;PAUSetRequest(INT_TBE); }
     FLPLine();
     AUDLine();
 }
@@ -137,5 +141,5 @@ void KEEPINRAM(PAULine)(void) {
 void PAUReset(void) {
     memset(&paula,0,sizeof(paula));
     AUDReset();
-    CPUSetIRQ(0);
+    _Give(0);
 }

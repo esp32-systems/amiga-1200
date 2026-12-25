@@ -17,8 +17,9 @@
 //      Words are the other way round from a PC's, so the first byte on the disk is the high byte.
 //
 
+#include <string.h>
 #include "gayle_module.h"
-#include "amiga_module.h"
+#include "chipset_module.h"
 
 enum { BUSY = 0x80,READY = 0x40,FAULT = 0x20,SEEKED = 0x10,WANTS = 0x08,FAILED = 0x01 }; // The status register's bits
 enum { NOT_FOUND = 0x10,ABORTED = 0x04 };                                           // and the error register's
@@ -53,7 +54,7 @@ static bool _Any(void) { return hardFiles[0].isThere || hardFiles[1].isThere; }
 bool GAYIsInterrupting(void) { return (ide.changed & ide.enabled & 0x80) != 0; }
 
 static void _Interrupt(bool on) {
-    if (on && !ide.isInterrupting && !(ide.control & 2)) { ide.changed |= 0x80;AMIPortsChanged(); }
+    if (on && !ide.isInterrupting && !(ide.control & 2)) { ide.changed |= 0x80;BUSPortsChanged(); }
     ide.isInterrupting = on;
 }
 
@@ -124,7 +125,7 @@ static void _Ask(void) {
  */
 void GAYEvent(void) {
     HARDFILE *h = _Selected();
-    AMISchedule(EVENT_DRIVE,AMI_NEVER);
+    BUSSchedule(EVENT_DRIVE,BUS_NEVER);
     switch (ide.doing) {
         case DOING_READ:
             _Ask();
@@ -149,7 +150,7 @@ void GAYEvent(void) {
     }
 }
 
-static void _Start(DOING what,int time) { ide.doing = what;ide.status = BUSY;AMISchedule(EVENT_DRIVE,AMITime() + time); }
+static void _Start(DOING what,int time) { ide.doing = what;ide.status = BUSY;BUSSchedule(EVENT_DRIVE,BUSTime() + time); }
 
 static void _Command(uint8_t c) {
     _Interrupt(false);
@@ -184,7 +185,7 @@ static void _ResetDrives(void) {
     ide.status = READY | SEEKED;
     ide.doing = DOING_NOTHING;ide.multiple = 0;ide.byte = ide.size = 0;
     ide.isInterrupting = false;
-    AMISchedule(EVENT_DRIVE,AMI_NEVER);
+    BUSSchedule(EVENT_DRIVE,BUS_NEVER);
 }
 
 /**
@@ -222,7 +223,7 @@ void GAYReset(void) {
     identityBit = 0;
     ide.changed = ide.enabled = ide.config = ide.control = 0;
     _ResetDrives();
-    AMIPortsChanged();
+    BUSPortsChanged();
 }
 
 void GAYUpdate(void) { for (int i = 0;i < HDF_DRIVES;i++) if (hardFiles[i].unsaved > 1) hardFiles[i].unsaved--; else HDFSync(&hardFiles[i]); }
@@ -266,7 +267,7 @@ void GAYWrite(uint32_t a,uint32_t d,int size) {
             case 2:     ide.enabled = d;break;
             case 3:     ide.config = d & 15;break;
         }
-        AMIPortsChanged();
+        BUSPortsChanged();
         return;
     }
     if ((a & 0x4000) || !_Any()) return;

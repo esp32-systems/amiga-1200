@@ -13,7 +13,7 @@
 
 #define HID_MAX_FIELDS      (32)                                                    // Fields kept from a report descriptor.
 
-enum { HF_X,HF_Y,HF_HAT,HF_UP,HF_DOWN,HF_RIGHT,HF_LEFT,HF_BUTTON,                  // Kinds of field.
+enum { HF_X,HF_Y,HF_HAT,HF_UP,HF_DOWN,HF_RIGHT,HF_LEFT,HF_BUTTON,                   // Kinds of field.
        HF_Z,HF_RX,HF_RY,HF_RZ,HF_BRAKE,HF_ACCELERATOR,HF_KINDS };
 
 typedef struct _HIDField {                                                          // A field in an input report.

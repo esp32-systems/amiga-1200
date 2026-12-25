@@ -9,51 +9,35 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Time is in colour clocks (cck), 3.546895MHz, since it started. The 68020 does 4 cycles in each.
+//      The chips, time and events are joined by chipset_module.h. The 68020 does 4 cycles in each colour clock.
 //
 
 #pragma once
 #include "common_module.h"
+#include "chipset_module.h"
 #include "cpu_module.h"
 
-#define AMI_CLOCK           (3546895)                                               // Colour clocks a second (PAL)
 #define AMI_CPU_CYCLES      (4)                                                     // 68020 cycles in one
-#define AMI_LINE            (227)                                                   // One line
-#define AMI_LINES           (313)                                                   // A long frame's
-#define AMI_CHIP_SIZE       (0x200000)
 #define AMI_ROM_SIZE        (0x80000)
-#define AMI_NEVER           (INT64_MAX)
-
-typedef enum { EVENT_LINE,EVENT_COPPER,EVENT_BLITTER,EVENT_CIA,EVENT_KEYBOARD,EVENT_INTERRUPT,EVENT_DRIVE,EVENT_COUNT } AMIEVENT;
 
 typedef struct {
-    uint8_t *chip,*rom,*fast;                                                       // Words in the host's order
+    uint8_t *rom,*fast;                                                             // Words in the host's order
     uint32_t fastSize;                                                              // 0, or up to 8MB
     int64_t cpuTime;                                                                // In CPU cycles : before the run it is in
-    int64_t due[EVENT_COUNT];                                                       // When each is next to be done
     int64_t runsTo;                                                                 // The CPU is running, up to here (or 0)
-    int64_t lineStart;                                                              // When the present line began
     uint32_t frames;
     bool overlay;                                                                   // The ROM is at 0
 } AMIMACHINE;
 
 extern AMIMACHINE amiga;
 
-bool AMIInitialise(const uint8_t *rom,uint32_t romSize);                            // The ROM's bytes, as they are in its file
-bool AMISetROM(const uint8_t *rom,uint32_t romSize);                                // 512K or 256K. false : it isn't one
+bool AMIInitialise(void);                                                           // Take its memory. false : there isn't enough
+bool AMISetROM(const uint8_t *rom,uint32_t romSize);                                // As in its file : 512K or 256K. false : it isn't one. Then reset
 uint32_t AMIGetFast(void);                                                          // What it is to be
 bool AMISetFast(uint32_t size);                                                     // From the next reset
 void AMIReset(bool isCold);
 void AMIRunFrame(bool draw);
-void AMISchedule(AMIEVENT event,int64_t at);
-int64_t AMITime(void);                                                              // Now
-int AMIBeam(void);                                                                  // Colour clocks into the line, 0 to 226
-void AMISetBus(void);                                                               // How busy chip RAM is has changed
 void AMISetOverlay(bool on);
-void AMIPortsChanged(void);                                                         // INT2 : the CIA, or Gayle
-
-static inline uint16_t AMIChip16(uint32_t a) { return *(uint16_t *)(amiga.chip + (a & (AMI_CHIP_SIZE - 2))); }
-static inline void AMISetChip16(uint32_t a,uint16_t d) { *(uint16_t *)(amiga.chip + (a & (AMI_CHIP_SIZE - 2))) = d; }
 
 //
 //      The keyboard and controls.
@@ -69,10 +53,6 @@ void CTRFrame(void);
 void CTRMoveMouse(int dx,int dy);
 void CTRSetButtons(int port,int buttons);                                           // 1 left or fire, 2 right, 4 middle
 void CTRSetJoystick(int port,int bits);                                             // 1 up 2 down 4 left 8 right 16 fire 32 second
-uint16_t CTRReadPort(int port);                                                     // JOYxDAT
-uint16_t CTRReadPot(void);                                                          // POTGOR
-void CTRWritePot(uint16_t d);
-void CTRTestCounters(uint16_t d);                                                   // JOYTEST
 uint8_t CTRFire(void);                                                              // Bits 6 and 7 of the CIA's port A
 
 //

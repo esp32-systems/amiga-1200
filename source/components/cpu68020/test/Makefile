@@ -62,10 +62,25 @@ $(BUILD)/exceptions : exceptions.c $(CORE)
 $(BUILD)/single : single.c $(CORE)
 	$(CC) $(CFLAGS) -o $@ single.c $(CORE)
 #
-#       SingleStepTests' 68000 tests (from an emulator, Clock Signal), already converted for the QL. They are only read.
+#       SingleStepTests' 68000 tests (from an emulator, Clock Signal) : 200MB, downloaded once, and made into 520MB of text.
 #
-SINGLE = /aux/claude/old/sinclair-ql/source/components/cpu68k/test/build/tests
-single: $(BUILD)/single
+SINGLE_VERSION = e0d5ece9670205cc84a0101081837deb446f86a3
+DOWNLOAD = $(BUILD)/680x0-$(SINGLE_VERSION)
+SINGLE = $(BUILD)/tests
+
+$(DOWNLOAD):
+	mkdir -p $(BUILD)
+	rm -rf $@.download
+	git init -q $@.download
+	git -C $@.download remote add origin https://github.com/SingleStepTests/680x0.git
+	git -C $@.download fetch -q --depth 1 origin $(SINGLE_VERSION)
+	git -C $@.download -c advice.detachedHead=false checkout -q FETCH_HEAD
+	mv $@.download $@
+
+$(SINGLE)/map.txt: | $(DOWNLOAD)
+	$(PYTHON) convert.py $(DOWNLOAD)/68000/v1 $(DOWNLOAD)/map/68000.official.json $(SINGLE)
+
+single: $(BUILD)/single $(SINGLE)/map.txt
 	ls $(SINGLE)/*.txt | grep -v map.txt | xargs -P 8 -n 4 $(BUILD)/single >$(BUILD)/single.txt ; true
 	@awk '/tests/ { t += $$2;f += $$4;e += $$6;k += $$8 } /tests/ && $$4 > 0 { print } END { print t,"tests,",f,"failures,",e,"exceptions,",k,"skipped";exit f != 0 }' $(BUILD)/single.txt
 

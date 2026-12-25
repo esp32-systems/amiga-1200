@@ -60,8 +60,8 @@ typedef struct _link {
 #define SEND_FLAGS  0
 #endif
 
-static LINK control = { NOSOCKET,NOSOCKET };                                       // -control : the serial link
-static LINK uart = { NOSOCKET,NOSOCKET };                                          // -uart : the UART
+static LINK control = { NOSOCKET,NOSOCKET };                                        // -control : the serial link
+static LINK uart = { NOSOCKET,NOSOCKET };                                           // -uart : the UART
 
 static void _NonBlocking(SOCKETHANDLE s) {
     #ifdef _WIN32
@@ -118,12 +118,12 @@ static void _Drop(LINK *link) {
 static int _Send(LINK *link,const uint8_t *data,int count) {
     _Accept(link);
     if (link->client == NOSOCKET) return 0;
-    int sent = send(link->client,(const char *)data,count,SEND_FLAGS);            // (Not SIGPIPE if it has gone.)
+    int sent = send(link->client,(const char *)data,count,SEND_FLAGS);              // (Not SIGPIPE if it has gone.)
     if (sent > 0) return sent;
     #ifdef _WIN32
     if (WSAGetLastError() != WSAEWOULDBLOCK) _Drop(link);
     #else
-    if (sent == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) _Drop(link);       // (Gone : not just full.)
+    if (sent == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) _Drop(link);        // (Gone : not just full.)
     #endif
     return 0;
 }
@@ -187,7 +187,7 @@ void COMSerialWriteBlock(const uint8_t *data,int count) {
     _Accept(&control);
     while (count > 0 && control.client != NOSOCKET && COMClock() - start < 1000) {
         int sent = _Send(&control,data,count);
-        if (sent > 0) { data += sent;count -= sent; } else SDL_Delay(1);           // (Full : wait for room.)
+        if (sent > 0) { data += sent;count -= sent; } else SDL_Delay(1);            // (Full : wait for room.)
     }
 }
 

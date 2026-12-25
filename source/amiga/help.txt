@@ -1,0 +1,17 @@
+  -df0 -df1 -df2 -df3 <file>  a disk, on the storage : ADF, ADZ, or a ZIP of them (name.zip#2 is its second)
+  -adf0 ... -adf3 <file>  a disk, from the PC, not the storage
+  -hd0 -hd1 <file>   a hard drive (HDF), on the storage
+  -rom <file>        another Kickstart (from the PC, not the storage)
+  -fast <n>          megabytes of fast RAM : 0, 1, 2, 4 or 8
+  -turbo <n>         the CPU's speed only, 1 to 8 times
+  -speed <n>         run at n times the speed, 1-16 ; 0 is flat out
+  -frames <n>        run for n frames, then close
+  -screenshot <file> save the display (a PPM file on the PC) when it closes
+  -every <n>         and every n frames, with the frame's number after its name
+  -dump <file>       save the chip RAM when it closes
+  -wav <file>        save the sound, instead of playing it
+  -debug             start stopped, in the debugger (Scroll Lock)
+  -type <text>       type this once Workbench is likely to be ready. \n is RETURN
+  -do <list>         what to press, and when : <frame>:<what>, with commas between. main.c lists them
+
+Example : amiga -storage mycard -df0 /game.adf

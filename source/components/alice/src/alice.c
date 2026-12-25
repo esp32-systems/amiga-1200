@@ -77,11 +77,11 @@ static void KEEPINRAM(_FetchSome)(int beam,int planes) {
         int spare;
         uint8_t *to = LSAAddFetch(&fetch.block,fetch.next,_Resolution(),alice.fmode & 3,planes,bytes,&spare);
         for (int p = 0;p < planes;p++) {
-            uint32_t from = alice.planePointer[p] & (AMI_CHIP_SIZE - 2);
+            uint32_t from = alice.planePointer[p] & (BUS_CHIP_SIZE - 2);
             alice.planePointer[p] = from + bytes;
             if (to == NULL) continue;                                               // (Too much in the line : Lisa has no room.)
-            if (from + bytes <= AMI_CHIP_SIZE) memcpy(to + p * spare,amiga.chip + from,bytes);
-            else for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = AMIChip16(from + i);
+            if (from + bytes <= BUS_CHIP_SIZE) memcpy(to + p * spare,bus.chip + from,bytes);
+            else for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = BUSChip16(from + i);
         }
     }
     fetch.next += units * access;
@@ -139,8 +139,8 @@ static void KEEPINRAM(_FetchSprites)(void) {
         uint32_t p = alice.spritePointer[n];
         const int beam = SPRITE_FETCH + n * 4;
         if (alice.line == alice.sprite[n].bottom || alice.line == BLANK_END) {      // A new position
-            const uint16_t position = AMIChip16(p),control = AMIChip16(p + words * 2);
-            alice.spritePointer[n] = (p + words * 4) & (AMI_CHIP_SIZE - 2);
+            const uint16_t position = BUSChip16(p),control = BUSChip16(p + words * 2);
+            alice.spritePointer[n] = (p + words * 4) & (BUS_CHIP_SIZE - 2);
             alice.sprite[n].on = false;
             ALCWrite(0x140 + n * 8,position,beam);ALCWrite(0x142 + n * 8,control,beam);
             continue;
@@ -148,9 +148,9 @@ static void KEEPINRAM(_FetchSprites)(void) {
         if (alice.line == alice.sprite[n].top) alice.sprite[n].on = true;
         if (!alice.sprite[n].on) continue;
         uint16_t a[4] = { 0,0,0,0 },b[4] = { 0,0,0,0 };
-        for (int i = 0;i < words;i++) { a[i] = AMIChip16(p + i * 2);b[i] = AMIChip16(p + (words + i) * 2); }
+        for (int i = 0;i < words;i++) { a[i] = BUSChip16(p + i * 2);b[i] = BUSChip16(p + (words + i) * 2); }
         const bool isTwice = (alice.fmode & 0x8000) && alice.sprite[n].isTwice && !((alice.line ^ alice.sprite[n].top) & 1);
-        if (!isTwice) alice.spritePointer[n] = (p + words * 4) & (AMI_CHIP_SIZE - 2);
+        if (!isTwice) alice.spritePointer[n] = (p + words * 4) & (BUS_CHIP_SIZE - 2);
         LSASprite(n,beam,a,b);
     }
 }
@@ -175,7 +175,7 @@ static void _Window(void) {
 
 int ALCStartFrame(void) {
     alice.isLong = (alice.bplcon0 & 4) ? !alice.isLong : true;                      // Interlaced : long and short in turn
-    alice.lines = alice.isLong ? AMI_LINES : AMI_LINES - 1;
+    alice.lines = alice.isLong ? BUS_LINES : BUS_LINES - 1;
     alice.line = -1;alice.inWindow = false;
     ALCCopperJump(0);
     return alice.lines;
@@ -192,7 +192,7 @@ void KEEPINRAM(ALCStartLine)(void) {
 }
 
 void KEEPINRAM(ALCEndLine)(void) {
-    _FetchTo(AMI_LINE + 64);
+    _FetchTo(BUS_LINE + 64);
     LSAEndLine();
 }
 
@@ -210,7 +210,7 @@ uint16_t KEEPINRAM(ALCRead)(int reg) {
         case 0x004: {                                                               // VPOSR : an A1200's Alice, PAL
             return (alice.isLong ? 0x8000 : 0) | 0x2300 | ((alice.line >> 8) & 7);
         }
-        case 0x006: return ((alice.line & 0xFF) << 8) | AMIBeam();
+        case 0x006: return ((alice.line & 0xFF) << 8) | BUSBeam();
         case 0x00A: return CTRReadPort(0);
         case 0x00C: return CTRReadPort(1);
         case 0x00E: return LSAReadCollisions();
@@ -285,10 +285,10 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
 
 void ALCReset(void) {
     memset(&alice,0,sizeof(alice));
-    alice.line = 0;alice.lines = AMI_LINES;alice.isLong = true;
+    alice.line = 0;alice.lines = BUS_LINES;alice.isLong = true;
     alice.diwStop = 0;_Window();
     for (int i = 0;i < 8;i++) alice.sprite[i].top = alice.sprite[i].bottom = -1;
-    AMISchedule(EVENT_COPPER,AMI_NEVER);AMISchedule(EVENT_BLITTER,AMI_NEVER);
+    BUSSchedule(EVENT_COPPER,BUS_NEVER);BUSSchedule(EVENT_BLITTER,BUS_NEVER);
     LSAReset();
 }
 

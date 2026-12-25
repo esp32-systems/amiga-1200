@@ -37,7 +37,7 @@
 CIA cia1,cia2;
 
 static void KEEPINRAM(_CheckAt)(CIA *c,bool early) {
-    const bool on = (c->flags & 0x80) || (c->mask & c->flags & 31) != 0;                 // (Only reading it takes one back,
+    const bool on = (c->flags & 0x80) || (c->mask & c->flags & 31) != 0;            // (Only reading it takes one back,
     if (on) c->flags |= 0x80;                                                       // not the mask.)
     if (on != c->interrupt) { c->interrupt = on;c->setInterrupt(on,early); }
 }

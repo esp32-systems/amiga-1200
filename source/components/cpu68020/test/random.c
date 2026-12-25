@@ -114,7 +114,7 @@ static uint32_t _Undefined(const char *name,uint32_t sr,uint32_t was) {
  */
 static bool _BadDigits(uint32_t v) { return (v & 15) > 9 || ((v >> 4) & 15) > 9; }
 
-static uint32_t b32(const MUSSTATE *b,uint16_t op) { return b->r[(op >> 9) & 7]; }   // Dx
+static uint32_t b32(const MUSSTATE *b,uint16_t op) { return b->r[(op >> 9) & 7]; }  // Dx
 
 static bool _BadBCD(const char *name,uint16_t op,const MUSSTATE *b) {
     if (_Is(name,"NBCD")) return true;                                              // (Tried in full by _TryBCD.)
@@ -205,7 +205,7 @@ int main(int argc,char *argv[]) {
             //
             uint16_t frame[8];
             for (int i = 0;i < 8;i++) frame[i] = CPUPeek16(before.r[15] + i * 2);
-            const int kind = ours[((before.r[15] + 6) & 0xFFFF) ^ 1] >> 4;                  // (A7 can be odd.)
+            const int kind = ours[((before.r[15] + 6) & 0xFFFF) ^ 1] >> 4;          // (A7 can be odd.)
             const bool isLong = kind == 1 || kind == 9 || kind == 10 || kind == 11;
             const int irq = _Chance(2) ? 1 + _Random() % 6 : 0;
             cpu.irqLevel = irq;

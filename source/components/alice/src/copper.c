@@ -59,15 +59,15 @@ static void KEEPINRAM(_Run)(void) {
         if (alice.copper == COPPER_WAITING) {
             int at = alice.copperAt;
             if ((alice.copperMask & 0xFE) == 0xFE && at < (alice.copperWait & 0xFE) && !_Reached(at)) at = alice.copperWait & 0xFE;
-            while (at < AMI_LINE && !_Reached(at)) at += 2;
-            if (at >= AMI_LINE) return;                                             // Not in this line
+            while (at < BUS_LINE && !_Reached(at)) at += 2;
+            if (at >= BUS_LINE) return;                                             // Not in this line
             alice.copperAt = at;
             alice.copper = COPPER_RUNNING;
             if (!(alice.copperMask & 0x8000) && alice.blit.busy) { alice.copper = COPPER_BLITTER;return; }
         }
         const int first = _Slot(alice.copperAt),second = _Slot(first + 2);
-        if (second >= AMI_LINE - 1) { alice.copperAt = AMI_LINE;return; }           // The rest is in the next line
-        const uint16_t a = AMIChip16(alice.copperPC),b = AMIChip16(alice.copperPC + 2);
+        if (second >= BUS_LINE - 1) { alice.copperAt = BUS_LINE;return; }           // The rest is in the next line
+        const uint16_t a = BUSChip16(alice.copperPC),b = BUSChip16(alice.copperPC + 2);
         alice.copperPC += 4;alice.copperAt = second + 2;
         if (!(a & 1)) {                                                             // MOVE
             const int reg = a & 0x1FE;
@@ -75,7 +75,7 @@ static void KEEPINRAM(_Run)(void) {
             if (alice.copperSkip) { alice.copperSkip = false;continue; }
             if (_IsAhead(reg)) { ALCWrite(reg,b,second);continue; }
             alice.copperPending = true;alice.copperRegister = reg;alice.copperData = b;
-            AMISchedule(EVENT_COPPER,amiga.lineStart + second);
+            BUSSchedule(EVENT_COPPER,bus.lineStart + second);
             return;
         }
         alice.copperWait = a;alice.copperMask = b;
@@ -97,17 +97,17 @@ void KEEPINRAM(ALCCopperStartLine)(void) { alice.copperAt = 0;_Run(); }
  */
 void KEEPINRAM(ALCCopperLine)(void) {
     if (alice.copperPending) return;
-    const int beam = AMIBeam();
-    if (alice.copperAt >= AMI_LINE || alice.copperAt < beam) alice.copperAt = beam;
+    const int beam = BUSBeam();
+    if (alice.copperAt >= BUS_LINE || alice.copperAt < beam) alice.copperAt = beam;
     _Run();
 }
 
 void KEEPINRAM(ALCCopperEvent)(void) {
-    AMISchedule(EVENT_COPPER,AMI_NEVER);
+    BUSSchedule(EVENT_COPPER,BUS_NEVER);
     if (!alice.copperPending) return;
     alice.copperPending = false;
     const int at = alice.copperAt;
-    ALCWrite(alice.copperRegister,alice.copperData,AMIBeam());
+    ALCWrite(alice.copperRegister,alice.copperData,BUSBeam());
     if (alice.copperPending) return;                                                // (That was a jump, and it has run.)
     if (alice.copperAt == at) _Run();
 }
@@ -120,7 +120,7 @@ void ALCCopperJump(int list) {
     alice.copperPC = alice.copperList[list];alice.copperJump = ALCCopperCanRun() ? 0 : list + 1;
     alice.copper = COPPER_RUNNING;
     alice.copperSkip = alice.copperPending = false;
-    AMISchedule(EVENT_COPPER,AMI_NEVER);
-    alice.copperAt = (alice.line < 0) ? 0 : AMIBeam() + 2;
+    BUSSchedule(EVENT_COPPER,BUS_NEVER);
+    alice.copperAt = (alice.line < 0) ? 0 : BUSBeam() + 2;
     if (alice.line >= 0) _Run();
 }

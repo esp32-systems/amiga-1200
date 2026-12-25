@@ -1,3 +1,11 @@
+; *******************************************************************************************
+;
+;       Name :      notes.asm
+;       Purpose :   Plays a table of notes (notes.py).
+;       Date :      25th December 2026
+;       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+;
+; *******************************************************************************************
 ;
 ;       Plays the notes in the table at $F81000, made by notes.py. Each is 8 words : channel, period, volume, length in words, where
 ;       it is, ADKCON, what is odd about it, 0. Odd : 1 the filter is on, 2 fed by the CPU, 4 the channel before it changes it.

@@ -1,3 +1,11 @@
+; *******************************************************************************************
+;
+;       Name :      loader.asm
+;       Purpose :   The start of each test picture's ROM (pictures.py).
+;       Date :      25th December 2026
+;       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+;
+; *******************************************************************************************
 ;
 ;       The start of each test's ROM : copies the picture and its copper list from the ROM to chip RAM, and shows it. The rest
 ;       of the ROM, from $1000, is : size (long), DMACON, BPLCON0 before it starts, then what goes at $1000 in chip RAM. The

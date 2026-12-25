@@ -26,9 +26,9 @@
 #define FILL_XOR            (0x0010)
 #define LINE_MODE           (0x0001)
 
-#define ADDRESS(x)          ((x) & (AMI_CHIP_SIZE - 2))
+#define ADDRESS(x)          ((x) & (BUS_CHIP_SIZE - 2))
 typedef uint16_t __attribute__((may_alias)) WORD16;
-#define CHIP(a)             (*(WORD16 *)(amiga.chip + ADDRESS(a)))
+#define CHIP(a)             (*(WORD16 *)(bus.chip + ADDRESS(a)))
 
 /**
  * @brief      The logic function : bit n of it is the answer when A, B and C are n's bits.
@@ -62,10 +62,10 @@ static inline __attribute__((always_inline)) uint32_t _Area(int width,int height
     const int modA = isDown ? -alice.blit.modA : alice.blit.modA,modB = isDown ? -alice.blit.modB : alice.blit.modB;
     const int modC = isDown ? -alice.blit.modC : alice.blit.modC,modD = isDown ? -alice.blit.modD : alice.blit.modD;
     const uint32_t con1 = alice.blit.con1,first = alice.blit.firstMask,last = alice.blit.lastMask;
-    uint8_t *const chip = amiga.chip;
+    uint8_t *const chip = bus.chip;
     uint32_t a = alice.blit.a,b = alice.blit.b,c = alice.blit.c,oldA = 0,oldB = 0,inB = alice.blit.bShifted,any = 0,d = 0;
     uint32_t pa = alice.blit.pointA,pb = alice.blit.pointB,pc = alice.blit.pointC,pd = alice.blit.pointD,to = 0;
-    #define WORD(p)     (*(WORD16 *)(chip + ((p) & (AMI_CHIP_SIZE - 2))))
+    #define WORD(p)     (*(WORD16 *)(chip + ((p) & (BUS_CHIP_SIZE - 2))))
     bool isWaiting = false;                                                         // d is still to be written, at to
     for (int y = height;y > 0;y--) {
         uint32_t carry = (con1 & FILL_CARRY) ? 1 : 0,mask = first;
@@ -126,7 +126,7 @@ static uint32_t KEEPINRAM(_Set)(int width,int height,uint32_t d) {
 
 static bool _FitsUp(uint32_t p,int width,int height,int mod) {                      // It doesn't go round the end of memory
     const int64_t from = ADDRESS(p),to = from + (int64_t)(width * 2 + mod) * height;
-    return from + width * 2 <= AMI_CHIP_SIZE && to >= 0 && to + width * 2 <= AMI_CHIP_SIZE;
+    return from + width * 2 <= BUS_CHIP_SIZE && to >= 0 && to + width * 2 <= BUS_CHIP_SIZE;
 }
 
 /**
@@ -211,14 +211,14 @@ void ALCBlitLine(int length) {
  * @brief      How long it takes, as it has only the clocks that the picture, sprites and memory's refresh leave it.
  */
 static int64_t _TimeFor(int clocks) {
-    const int lost = ALCTakenClocks(),free = AMI_LINE - 4 - lost;                   // In a line of the picture
-    int line = alice.line,beam = AMIBeam();
+    const int lost = ALCTakenClocks(),free = BUS_LINE - 4 - lost;                   // In a line of the picture
+    int line = alice.line,beam = BUSBeam();
     int64_t time = 0;
     while (clocks > 0) {
         const bool isPicture = line >= alice.windowTop && line < alice.windowBottom;
-        const int all = isPicture ? free : AMI_LINE - 4,here = all * (AMI_LINE - beam) / AMI_LINE;
-        if (here >= clocks) { time += (int64_t)clocks * AMI_LINE / all;break; }
-        clocks -= here;time += AMI_LINE - beam;
+        const int all = isPicture ? free : BUS_LINE - 4,here = all * (BUS_LINE - beam) / BUS_LINE;
+        if (here >= clocks) { time += (int64_t)clocks * BUS_LINE / all;break; }
+        clocks -= here;time += BUS_LINE - beam;
         beam = 0;
         if (++line >= alice.lines) line = 0;
     }
@@ -242,8 +242,8 @@ static void KEEPINRAM(_Do)(void) {
     int all = each * ((alice.blit.con1 & LINE_MODE) ? height : width * height);
     static const uint8_t isFull[16] = { 0,0,0,0,1,1,1,1,0,1,1,1,1,1,1,1 };          // It leaves the CPU nothing, so when they share
     if (!(alice.dmacon & DMA_BLITTERFIRST) && !(alice.blit.con1 & LINE_MODE) && isFull[(alice.blit.con0 >> 8) & 15]) all += all / 4; // it takes longer
-    AMISchedule(EVENT_BLITTER,AMITime() + 3 + _TimeFor(all));
-    AMISetBus();
+    BUSSchedule(EVENT_BLITTER,BUSTime() + 3 + _TimeFor(all));
+    BUSSetCosts();
 }
 
 static void _Start(int width,int height) {
@@ -259,10 +259,10 @@ static void _Start(int width,int height) {
 void ALCBlitterCanRun(void) { if (alice.blit.isWaiting && ALCDMA(DMA_BLITTER)) _Do(); }
 
 void ALCBlitterEvent(void) {
-    AMISchedule(EVENT_BLITTER,AMI_NEVER);
+    BUSSchedule(EVENT_BLITTER,BUS_NEVER);
     if (!alice.blit.busy || alice.blit.isWaiting) return;
     alice.blit.busy = false;
-    AMISetBus();
+    BUSSetCosts();
     PAUSetRequest(INT_BLIT);
     if (alice.copper == COPPER_BLITTER) ALCCopperLine();
 }

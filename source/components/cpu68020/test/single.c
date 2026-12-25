@@ -53,7 +53,7 @@ static bool _IsNewIndex(const char *name,uint32_t pc) {
     const char *p = strchr(name,'[');
     if (p == NULL) return false;
     const bool isLong = strstr(name,".l ") != NULL;
-    int at = (strstr(name,"[MOVEM") != NULL && strstr(name,", #]") != NULL) ? 2 : 1;   // (The list is first, if named last.)
+    int at = (strstr(name,"[MOVEM") != NULL && strstr(name,", #]") != NULL) ? 2 : 1; // (The list is first, if named last.)
     for (;*p != '\0' && *p != ']';p++) {
         if (*p == '#') at += isLong && strncmp(name + 6,"MOVEM",5) != 0 ? 2 : 1;
         if (strncmp(p,"(d16",4) == 0 || strncmp(p,"(xxx).w",7) == 0) at++;
@@ -106,7 +106,7 @@ int main(int argc,char *argv[]) {
             uint32_t ignore = 0;
             if ((op & 0xF138) == 0xE020 && (op & 0xC0) != 0xC0 && (int)(b.reg[(op >> 9) & 7] & 63) > (8 << ((op >> 6) & 3))) ignore = 0x11; // ASR by a lot
             if ((op & 0xF0C0) == 0x80C0) ignore |= (a.reg[17] & 2) ? 0x0D : 0;      // DIV that overflows
-            if ((op & 0xF140) == 0x4100 && (op & 0x1C0) != 0x1C0) ignore |= 0x0F; // CHK
+            if ((op & 0xF140) == 0x4100 && (op & 0x1C0) != 0x1C0) ignore |= 0x0F;   // CHK
             char why[512] = "";
             for (int i = 0;i < 19;i++) {
                 uint32_t is = now[i],want = a.reg[i];

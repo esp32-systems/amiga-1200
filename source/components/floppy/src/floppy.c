@@ -16,10 +16,9 @@
 #include <string.h>
 #include <stdlib.h>
 #include "floppy_module.h"
-#include "amiga_module.h"
+#include "chipset_module.h"
 #include "alice_module.h"
 #include "paula_module.h"
-#include "cia_module.h"
 
 #define SECTORS             (11)
 #define SECTOR_MFM          (1088)                                                  // Bytes, for a sector of 512
@@ -30,7 +29,7 @@
 #define DISK_SIZE           (80 * 2 * TRACK_DATA)
 #define MAX_SIZE            (CYLINDERS * 2 * TRACK_DATA)
 #define BYTE_TIME           (227)                                                   // Quarters of a colour clock, for a byte (16us)
-#define READY_TIME          (AMI_CLOCK / 100)                                       // From the motor being on. (A real one can take 0.5s)
+#define READY_TIME          (BUS_CLOCK / 100)                                       // From the motor being on. (A real one can take 0.5s)
 
 typedef struct {
     uint8_t *data;                                                                  // MAX_SIZE, or NULL
@@ -208,14 +207,14 @@ uint8_t FLPReadSignals(void) {
         if (d->changed || !_HasDisk(d)) off &= ~0x04;
         if (!_HasDisk(d) || d->isProtected) off &= ~0x08;
         if (d->cylinder == 0) off &= ~0x10;
-        if (d->motor) { if (_HasDisk(d) && AMITime() - d->motorSince >= READY_TIME) off &= ~0x20; }
+        if (d->motor) { if (_HasDisk(d) && BUSTime() - d->motorSince >= READY_TIME) off &= ~0x20; }
         else off &= ~0x20;                                                          // With it off, what it is : all 1s, which are on
     }
     return off;
 }
 
 void FLPWriteSignals(uint8_t to) {
-    FLPRun(AMITime());
+    FLPRun(BUSTime());
     const uint8_t was = signals;
     signals = to;
     for (int n = 0;n < driveCount;n++) {
@@ -223,7 +222,7 @@ void FLPWriteSignals(uint8_t to) {
         if ((was & (8 << n)) && _IsChosen(n)) {                                     // The motor is as it is when it is chosen :
             const bool on = !(to & was & 0x80);                                     // (if that changes it too, it is on if it was)
             if (on && !d->motor) {
-                d->motorSince = AMITime();
+                d->motorSince = BUSTime();
                 chance = chance * 1103515245 + 12345;                               // Stopping and starting, it is never where it was. If it
                 position = (position + (chance >> 16) % trackSize) % trackSize;     // is, or always so far on, a loader's tries can keep time
             }                                                                       // with the disk and all miss the hole. (Brides of Dracula
@@ -308,14 +307,14 @@ void KEEPINRAM(FLPRun)(int64_t now) {
             } else if (hasDisk) { if (isRaw) _RawByte(track[position]); else _Byte(track[position]); }
             if (++position >= trackSize) {
                 position = 0;
-                if (hasDisk) CIAFlag(&cia2,4);                                      // The index hole
+                if (hasDisk) FLPIndexHole();
             }
             if (isDMA && !paula.disk.isOn) break;
         }
     }
 }
 
-void KEEPINRAM(FLPLine)(void) { FLPRun(amiga.lineStart + AMI_LINE); }
+void KEEPINRAM(FLPLine)(void) { FLPRun(bus.lineStart + BUS_LINE); }
 
 void FLPStartWriting(void) {
     const int n = _Chosen();
@@ -370,7 +369,7 @@ bool FLPInsertData(int n,uint8_t *data,uint32_t size,const char *name) {
     const bool isExtended = data != NULL && size > 2000 && (memcmp(data,"UAE--ADF",8) == 0 || memcmp(data,"UAE-1ADF",8) == 0);
     if (data != NULL && (size < TRACK_DATA || size > (isExtended ? 0x400000 : 0x200000))) { free(data);return false; }
     if (d->isDirty) FLPSave(n,d->name,d->data,d->size);
-    if (data != NULL && size != MAX_SIZE && !isExtended) {                                       // Room for every track
+    if (data != NULL && size != MAX_SIZE && !isExtended) {                          // Room for every track
         uint8_t *all = realloc(data,MAX_SIZE);
         if (all == NULL) { free(data);return false; }
         data = all;

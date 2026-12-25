@@ -51,7 +51,7 @@ static PADSLOT slot[HID_MAX_GAMEPADS];
 static HIDGAMEPAD keyboardPad;                                                      // Player 0's stand in.
 
 #ifdef HID_MONITOR
-static void HIDMonitorDevice(USBREPORT *r);
+static void _HIDMonitorDevice(USBREPORT *r);
 #endif
 
 /**
@@ -122,7 +122,7 @@ static bool _HIDReadField(const uint8_t *d,int len,HIDFIELD *f,int32_t *v) {
         int b = f->bit + i;
         if (d[b >> 3] & (1 << (b & 7))) u |= (1u << i);
     }
-    if (f->min < 0 && f->size < 32 && (u & (1u << (f->size-1)))) u |= ~0u << f->size;  // Signed : sign extend.
+    if (f->min < 0 && f->size < 32 && (u & (1u << (f->size-1)))) u |= ~0u << f->size; // Signed : sign extend.
     *v = (int32_t)u;
     return true;
 }
@@ -195,8 +195,8 @@ static void _HIDDecode(PADSLOT *s,USBREPORT *r) {
         if (f->reportId != id || !_HIDReadField(d,len,f,&v)) continue;
         found = true;
         switch(f->kind) {
-            case HF_X:      p->lx = _HIDStick(v,f);if (_HIDAxis(v,f)) axisX = _HIDAxis(v,f);break;          // Any X or Y off centre : some pads have
-            case HF_Y:      p->ly = _HIDStick(v,f);if (_HIDAxis(v,f)) axisY = _HIDAxis(v,f);break;          // several, the others constant.
+            case HF_X:      p->lx = _HIDStick(v,f);if (_HIDAxis(v,f)) axisX = _HIDAxis(v,f);break; // Any X or Y off centre : some pads have
+            case HF_Y:      p->ly = _HIDStick(v,f);if (_HIDAxis(v,f)) axisY = _HIDAxis(v,f);break; // several, the others constant.
             case HF_HAT: {                                                          // Hat : 8 directions clockwise from up,
                 hasPad = true;
                 int32_t n = f->max - f->min + 1;                                    // out of range is centred.
@@ -261,7 +261,7 @@ void HIDProcessGenericReport(USBREPORT *r) {
             break;
         case 'G':
             #ifdef HID_MONITOR
-            HIDMonitorDevice(r);
+            _HIDMonitorDevice(r);
             #endif
             if (s == NULL) break;
             if (s->driver != NULL) {
@@ -305,7 +305,7 @@ HIDGAMEPAD *HIDReadGamepad(uint32_t player) {
  *
  * @param      r     USB Report
  */
-static void HIDMonitorDevice(USBREPORT *r) {
+static void _HIDMonitorDevice(USBREPORT *r) {
     static uint8_t lastPacket[MAXMONITORPACKETSIZE];                                // Last data packet received
     static uint8_t lastPacketSize;
     static bool    acceptedPacket = false;                                          // False when no packet yet received

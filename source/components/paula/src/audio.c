@@ -38,10 +38,10 @@ static int rate = 48000,separation = 100;
 static uint32_t step = 0,into = 0;                                                  // Clocks in a sample, and into this one (x 256)
 static int32_t sum[2];
 static bool filterOn = true;
-static float before1[2][2],before2[2][2],mix[5];                                     // The filter's : what went in and out, one and two ago
+static float before1[2][2],before2[2][2],mix[5];                                    // The filter's : what went in and out, one and two ago
 
 void AUDSetRate(int hertz) {
-    rate = hertz;step = (uint32_t)((uint64_t)AMI_CLOCK * 256 / hertz);
+    rate = hertz;step = (uint32_t)((uint64_t)BUS_CLOCK * 256 / hertz);
     const float w = tanf((float)M_PI * FILTER_HERTZ / hertz),d = 1 / (1 + (float)M_SQRT2 * w + w * w); // Two poles, flat till it falls
     mix[0] = mix[2] = w * w * d;mix[1] = 2 * mix[0];mix[3] = 2 * (w * w - 1) * d;mix[4] = (1 - (float)M_SQRT2 * w + w * w) * d;
 }
@@ -58,7 +58,7 @@ void AUDReset(void) {
 
 static void KEEPINRAM(_Fetch)(int n) {
     CHANNEL *c = &channel[n];
-    c->next = AMIChip16(c->pointer);c->hasNext = true;
+    c->next = BUSChip16(c->pointer);c->hasNext = true;
     c->pointer += 2;
     if (--c->left == 0) { c->pointer = c->start;c->left = c->length;PAUSetRequest(INT_AUD0 + n); }
 }
@@ -136,7 +136,7 @@ void KEEPINRAM(AUDLine)(void) {
         if (c->isDMA && !c->hasNext) _Fetch(n);                                     // Its word for this line
         const int side = (n == 0 || n == 3) ? 0 : 1;
         uint32_t at = before;                                                       // Along the samples, x 256
-        int left = AMI_LINE;
+        int left = BUS_LINE;
         if (!c->isOn && c->out == 0) continue;
         while (left > 0) {
             if (c->isOn && c->count <= 0) _Next(n);
@@ -149,10 +149,10 @@ void KEEPINRAM(AUDLine)(void) {
                 if (bin < 8) bins[bin][side] += v * (int32_t)(some >> 4);
                 at += some;length -= some;
             }
-            if (c->isDMA && !c->hasNext && left > 0 && c->isLow == false && c->period < AMI_LINE / 2) _Fetch(n);
+            if (c->isDMA && !c->hasNext && left > 0 && c->isLow == false && c->period < BUS_LINE / 2) _Fetch(n);
         }
     }
-    uint32_t end = before + (AMI_LINE << 8);
+    uint32_t end = before + (BUS_LINE << 8);
     int bin = 0;
     while (true) {
         sum[0] += bins[bin][0] >> 4;sum[1] += bins[bin][1] >> 4;

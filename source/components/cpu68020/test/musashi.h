@@ -1,5 +1,15 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      musashi.h
+//      Purpose :   Musashi, kept apart from ours as their names clash.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
 #pragma once
-// Musashi, kept apart from ours as their names clash.
 #include <stdint.h>
 #include <stdbool.h>
 

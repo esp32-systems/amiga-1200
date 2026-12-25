@@ -23,8 +23,8 @@
 // *******************************************************************************************
 
 #define QUEUE               (64)
-#define SENDING             (AMI_CLOCK / 1000)                                      // A byte takes about this long
-#define TIMEOUT             (AMI_CLOCK / 7)                                         // No answer in 143ms : it is sent again
+#define SENDING             (BUS_CLOCK / 1000)                                      // A byte takes about this long
+#define TIMEOUT             (BUS_CLOCK / 7)                                         // No answer in 143ms : it is sent again
 
 static uint8_t queue[QUEUE];
 static int queueIn = 0,queueOut = 0;
@@ -36,31 +36,31 @@ static int typed = 0,typeWait = 0,typeState = 0;
 static void _Queue(uint8_t d) {
     if (((queueIn + 1) % QUEUE) == queueOut) return;
     queue[queueIn] = d;queueIn = (queueIn + 1) % QUEUE;
-    if (!isWaiting && amiga.due[EVENT_KEYBOARD] == AMI_NEVER) AMISchedule(EVENT_KEYBOARD,AMITime() + SENDING);
+    if (!isWaiting && bus.due[EVENT_KEYBOARD] == BUS_NEVER) BUSSchedule(EVENT_KEYBOARD,BUSTime() + SENDING);
 }
 
 void KEYReset(void) {
     queueIn = queueOut = 0;isWaiting = isLow = false;
     memset(isDownNow,0,sizeof(isDownNow));
-    AMISchedule(EVENT_KEYBOARD,AMI_NEVER);
+    BUSSchedule(EVENT_KEYBOARD,BUS_NEVER);
     _Queue(0xFD);_Queue(0xFE);                                                      // It says hello : keys held down, none
-    AMISchedule(EVENT_KEYBOARD,AMITime() + AMI_CLOCK);                              // after its own test
+    BUSSchedule(EVENT_KEYBOARD,BUSTime() + BUS_CLOCK);                              // after its own test
 }
 
 void KEYEvent(void) {
-    AMISchedule(EVENT_KEYBOARD,AMI_NEVER);
+    BUSSchedule(EVENT_KEYBOARD,BUS_NEVER);
     if (queueIn == queueOut) { isWaiting = false;return; }
     const uint8_t d = queue[queueOut];
     cia1.serial = ~((d << 1) | (d >> 7));                                           // Bit 7, up or down, goes last ; all inverted
     CIAFlag(&cia1,3);
     isWaiting = true;
-    AMISchedule(EVENT_KEYBOARD,AMITime() + TIMEOUT);
+    BUSSchedule(EVENT_KEYBOARD,BUSTime() + TIMEOUT);
 }
 
 void KEYHandshake(bool isOutput) {
     if (isLow && !isOutput && isWaiting) {                                          // Taken
         isWaiting = false;queueOut = (queueOut + 1) % QUEUE;
-        AMISchedule(EVENT_KEYBOARD,(queueIn != queueOut) ? AMITime() + SENDING : AMI_NEVER);
+        BUSSchedule(EVENT_KEYBOARD,(queueIn != queueOut) ? BUSTime() + SENDING : BUS_NEVER);
     }
     isLow = isOutput;
 }

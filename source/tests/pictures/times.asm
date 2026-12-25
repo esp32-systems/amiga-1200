@@ -1,3 +1,11 @@
+; *******************************************************************************************
+;
+;       Name :      times.asm
+;       Purpose :   How long things take (times.py).
+;       Date :      25th December 2026
+;       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+;
+; *******************************************************************************************
 ;
 ;       How long things take, in the CIA's clocks (709,379 a second), shown as a word each, 4 lines high. times.py has the names.
 ;

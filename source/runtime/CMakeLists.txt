@@ -15,7 +15,7 @@
 #       and its sources below.
 #
 cmake_minimum_required(VERSION 3.13)
-project(runtime)
+project(runtime C)
 
 if (NOT CMAKE_BUILD_TYPE)                                                           # Optimised, unless asked otherwise
     set(CMAKE_BUILD_TYPE Release)                                                   # (-DCMAKE_BUILD_TYPE=Debug).
@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage network cia cpu68020 amiga alice lisa paula floppy gayle control)
+foreach(part common display usb keyboard hid sound storage roms network chipset cia cpu68020 amiga alice lisa paula floppy gayle control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -93,6 +93,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/common/src/font.c"
     "${LIBDIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
+    "${LIBDIR}/roms/src/*.c"
     "${LIBDIR}/cia/src/*.c"
     "${LIBDIR}/amiga/src/*.c"
     "${LIBDIR}/alice/src/*.c"

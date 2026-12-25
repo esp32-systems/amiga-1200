@@ -76,7 +76,7 @@ bool DBGIsShowing(void) {
 /**
  * @brief      Draw the screen, now, and show it (or take it off).
  */
-static void Redraw(void) {
+static void _Redraw(void) {
     DBGDrawScreen();
     DBGPlatformShow();
     lastDraw = COMClock();
@@ -85,14 +85,14 @@ static void Redraw(void) {
 /**
  * @brief      Stop : no break addresses, sound off, the screen showing the PC.
  */
-static void Stop(void) {
+static void _Stop(void) {
     cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
     dbg.running = false;
     dbg.stepBreakpoint = -1;
     dbg.codeAddress = CPUGetPC();
     DBGPlatformSound(false);
     dbg.showing = true;
-    Redraw();
+    _Redraw();
 }
 
 /**
@@ -101,7 +101,7 @@ static void Stop(void) {
  *
  * @return     Cycles
  */
-static int StepOne(void) {
+static int _StepOne(void) {
     int32_t b0 = cpu.breakAddress[0],b1 = cpu.breakAddress[1];
     cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
     int cycles = CPUExecuteInstructions(1);
@@ -113,7 +113,7 @@ static int StepOne(void) {
  * @brief      Wait (half a second at most) until no key is down, so the program doesn't
  *             see the debugger's keys.
  */
-static void WaitKeysUp(void) {
+static void _WaitKeysUp(void) {
     uint32_t start = COMClock();
     while (COMAppRunning() && COMClock() - start < 500) {
         bool any = false;
@@ -129,16 +129,16 @@ static void WaitKeysUp(void) {
  *
  * @return     Cycles run getting off it.
  */
-static int Run(void) {
+static int _Run(void) {
     int cycles = 0;
     uint32_t pc = CPUGetPC();
-    if ((int32_t)pc == dbg.breakpoint || (int32_t)pc == dbg.stepBreakpoint) cycles = StepOne();
+    if ((int32_t)pc == dbg.breakpoint || (int32_t)pc == dbg.stepBreakpoint) cycles = _StepOne();
     cpu.breakAddress[0] = dbg.breakpoint;
     cpu.breakAddress[1] = dbg.stepBreakpoint;
     dbg.running = true;
     dbg.showing = false;
     DBGPlatformShow();                                                              // The display back.
-    WaitKeysUp();
+    _WaitKeysUp();
     DBGPlatformSound(true);
     return cycles;
 }
@@ -158,7 +158,7 @@ static bool wasDown[256];
  * @brief      Check the keys (at most once a millisecond), acting on those that have gone
  *             down : the keyboard state, as USB key codes, on the board and in the runtime.
  */
-static void Keys(void) {
+static void _Keys(void) {
     uint32_t now = COMClock();
     if (now == lastKeyCheck) return;
     lastKeyCheck = now;
@@ -167,7 +167,7 @@ static void Keys(void) {
     #define PRESSED(k)  (keys[k] && !wasDown[k])
     bool changed = false;
     if (dbg.running) {
-        if (PRESSED(KEY_SCROLLLOCK)) Stop();                                               // Scroll Lock : stop
+        if (PRESSED(KEY_SCROLLLOCK)) _Stop();                                       // Scroll Lock : stop
     } else {
         for (int i = 0;i < 16;i++) {                                                // Hex digits into the code address,
             if (PRESSED(hexKeys[i])) {                                              // with SHIFT or CTRL the data address.
@@ -178,8 +178,8 @@ static void Keys(void) {
             }
         }
         if (PRESSED(KEY_F1)) resetRequest = true;                                   // F1 : reset
-        if (PRESSED(KEY_F2)) { dbg.codeAddress = CPUGetPC();changed = true; }        // F2 : back to the PC
-        if (PRESSED(KEY_F5) || PRESSED(KEY_SCROLLLOCK)) runRequest = true;                 // F5, Scroll Lock : run
+        if (PRESSED(KEY_F2)) { dbg.codeAddress = CPUGetPC();changed = true; }       // F2 : back to the PC
+        if (PRESSED(KEY_F5) || PRESSED(KEY_SCROLLLOCK)) runRequest = true;          // F5, Scroll Lock : run
         if (PRESSED(KEY_F7)) stepRequest = true;                                    // F7 : step
         if (PRESSED(KEY_F8)) {                                                      // F8 : step over a call
             dbg.stepBreakpoint = DBGStepOverAddress(CPUGetPC());
@@ -193,7 +193,7 @@ static void Keys(void) {
         if (showing != dbg.showing) { dbg.showing = showing;changed = true; }
     }
     for (int i = 0;i < 256;i++) wasDown[i] = keys[i];
-    if (changed) Redraw();
+    if (changed) _Redraw();
 }
 
 // *******************************************************************************************
@@ -215,40 +215,40 @@ int DBGExecute(int cycles) {
         started = true;
         cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
         DBGPlatformStart();
-        if (startStopped) Stop();
+        if (startStopped) _Stop();
     }
-    Keys();
+    _Keys();
     int done = 0;
     while (true) {
         if (resetRequest) {                                                         // F1
             resetRequest = false;
             if (machineReset != NULL) machineReset(); else CPUReset();
             dbg.codeAddress = CPUGetPC();
-            Redraw();
+            _Redraw();
         }
         if (dbg.running) break;
         if (runRequest) {                                                           // F5, Scroll Lock, F8 on a call
             runRequest = false;
-            done += Run();
+            done += _Run();
             break;
         }
         if (stepRequest) {                                                          // F7, F8 not on a call
             stepRequest = false;
-            done += StepOne();
+            done += _StepOne();
             dbg.codeAddress = CPUGetPC();
-            Redraw();
+            _Redraw();
             return done;
         }
         if (!COMAppRunning()) return cycles;                                        // Closed : let the application end.
         COMUpdate();                                                                // Display, USB, keys.
         if (idle != NULL) idle();
-        Keys();
-        if (COMClock() - lastDraw >= 100) Redraw();                                 // Keep the cycle count etc. current.
+        _Keys();
+        if (COMClock() - lastDraw >= 100) _Redraw();                                // Keep the cycle count etc. current.
     }
     done += CPUExecuteInstructions(cycles);                                         // Full speed.
-    if (cpu.breakHit) {                                                          // Stopped at a break address.
+    if (cpu.breakHit) {                                                             // Stopped at a break address.
         cpu.breakHit = false;
-        Stop();
+        _Stop();
     }
     return done;
 }

@@ -10,7 +10,7 @@
 // *******************************************************************************************
 #pragma once
 #include "common_module.h"
-#include "amiga_module.h"
+#include "chipset_module.h"
 
 enum { INT_TBE,INT_DSKBLK,INT_SOFT,INT_PORTS,INT_COPER,INT_VERTB,INT_BLIT,INT_AUD0,INT_AUD1,INT_AUD2,INT_AUD3,INT_RBF,INT_DSKSYN,INT_EXTER };
 

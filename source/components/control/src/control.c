@@ -83,7 +83,7 @@
 
 static char *command = NULL;                                                        // The line coming in
 static int commandLength = 0;
-static char *reply;                                                                  // The line going out
+static char *reply;                                                                 // The line going out
 static uint8_t *data;                                                               // (These are malloced : in PSRAM on the board.)
 static bool connected = false;
 static uint32_t lastCommand;
@@ -431,7 +431,7 @@ static void _Run(void) {
     uint32_t frames;
     if (!_Number(1,&frames)) { _Error("arguments",0);return; }
     AMIRunFrames(frames);
-    AMIDrawNextFrame();                                                              // (So a picture is of now.)
+    AMIDrawNextFrame();                                                             // (So a picture is of now.)
     _Reply("OK");
 }
 
@@ -513,6 +513,15 @@ static void _Line(void) {
 //
 // *******************************************************************************************
 
+static bool waiting = false;                                                        // For the ROMs : there is no machine
+void CTLSetWaiting(bool on) { waiting = on; }
+
+static bool _IsForFiles(const char *word) {
+    static const char *words[] = { "HELLO","BYE","DIR","READ","WRITE","ZERO","CREATE","DELETE","MKDIR","RENAME","LINE" };
+    for (unsigned i = 0;i < sizeof(words) / sizeof(words[0]);i++) if (strcmp(word,words[i]) == 0) return true;
+    return false;
+}
+
 static void _Execute(void) {
     argumentCount = 0;                                                              // Split into words.
     char *p = command;
@@ -531,6 +540,8 @@ static void _Execute(void) {
         snprintf(reply,LINE_SIZE,"OK AMIGACONTROL %d",VERSION);
     } else if (!connected) {                                                        // Anything else first : ignored.
         return;
+    } else if (waiting && strcmp(word,"STATUS") == 0) { _Reply("OK 1 0 0");         // Paused
+    } else if (waiting && !_IsForFiles(word)) { _Error("it is waiting for its ROMs",0);
     } else if (strcmp(word,"BYE") == 0) { _Reply("OK"); }
     else if (strcmp(word,"STATUS") == 0) { _Reply("OK");_AddText(" %d",AMIIsPaused());_AddText(" %X",AMIFramesLeft());_AddText(" %X",AMIGetStatistics()->frames); }
     else if (strcmp(word,"DIR") == 0) _Dir();

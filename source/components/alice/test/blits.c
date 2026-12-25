@@ -13,19 +13,20 @@
 //
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "alice_module.h"
 
 ALICE alice;
-AMIMACHINE amiga;
+CHIPSET bus;
 static ALICE mine;
 static uint8_t *before,*after;
 
-int64_t AMITime(void) { return 0; }                                                 // (What blitter.c calls)
-int AMIBeam(void) { return 0; }
-void AMISchedule(AMIEVENT event,int64_t at) { }
+int64_t BUSTime(void) { return 0; }                                                 // (What blitter.c calls)
+int BUSBeam(void) { return 0; }
+void BUSSchedule(BUSEVENT event,int64_t at) { }
 void PAUSetRequest(int n) { }
 void ALCCopperLine(void) { }
-void AMISetBus(void) { }
+void BUSSetCosts(void) { }
 int ALCTakenClocks(void) { return 0; }
 
 static uint32_t seed = 1;
@@ -90,9 +91,9 @@ static void _Slow(int width,int height) {
 int main(int argc,char *argv[]) {
     const int count = (argc > 1) ? atoi(argv[1]) : 1000000;
     seed = (argc > 2) ? atoi(argv[2]) : 1;
-    amiga.chip = calloc(1,AMI_CHIP_SIZE + 64);before = calloc(1,AMI_CHIP_SIZE + 64);after = calloc(1,AMI_CHIP_SIZE + 64);
-    for (int i = 0;i < AMI_CHIP_SIZE;i += 4) *(uint32_t *)(amiga.chip + i) = _Random();
-    memcpy(after,amiga.chip,AMI_CHIP_SIZE);
+    bus.chip = calloc(1,BUS_CHIP_SIZE + 64);before = calloc(1,BUS_CHIP_SIZE + 64);after = calloc(1,BUS_CHIP_SIZE + 64);
+    for (int i = 0;i < BUS_CHIP_SIZE;i += 4) *(uint32_t *)(bus.chip + i) = _Random();
+    memcpy(after,bus.chip,BUS_CHIP_SIZE);
     static const uint16_t usual[] = { 0x09F0,0x0FCA,0x0FE2,0x07CA,0x0BCA,0x0B0A,0x0BFA,0x0DFC,0x0100,0x01FF,0x01F0,0x01AA,0x01CC,0x0D3C,0x0AFA };
     int failed = 0,times[3] = { 0,0,0 };
     for (int n = 0;n < count && failed < 10;n++) {
@@ -112,17 +113,17 @@ int main(int argc,char *argv[]) {
         ALCBlitArea(width,height);
         _Slow(width,height);
         times[(alice.blit.con1 & 2) ? 1 : (alice.blit.con1 & 0x18) ? 2 : 0]++;
-        const bool same = memcmp(amiga.chip + 0x8000 - 0x4000,after + 0x8000 - 0x4000,AREA + 0x8000) == 0 &&
-                          (!isEnd || memcmp(amiga.chip,after,AMI_CHIP_SIZE) == 0) && alice.blit.zero == mine.blit.zero &&
+        const bool same = memcmp(bus.chip + 0x8000 - 0x4000,after + 0x8000 - 0x4000,AREA + 0x8000) == 0 &&
+                          (!isEnd || memcmp(bus.chip,after,BUS_CHIP_SIZE) == 0) && alice.blit.zero == mine.blit.zero &&
                           alice.blit.pointA == mine.blit.pointA && alice.blit.pointB == mine.blit.pointB && alice.blit.pointC == mine.blit.pointC &&
                           alice.blit.pointD == mine.blit.pointD && alice.blit.a == mine.blit.a && alice.blit.c == mine.blit.c && alice.blit.bShifted == mine.blit.bShifted;
         if (!same) {
             failed++;
             printf("Blit %d : BLTCON0 %04X, BLTCON1 %04X, masks %04X %04X, %d x %d, zero %d %d\n",n,mine.blit.con0,mine.blit.con1,mine.blit.firstMask,mine.blit.lastMask,width,height,alice.blit.zero,mine.blit.zero);
-            memcpy(after,amiga.chip,AMI_CHIP_SIZE);
+            memcpy(after,bus.chip,BUS_CHIP_SIZE);
         }
     }
-    if (memcmp(amiga.chip,after,AMI_CHIP_SIZE) != 0) { printf("Memory is different\n");failed++; }
+    if (memcmp(bus.chip,after,BUS_CHIP_SIZE) != 0) { printf("Memory is different\n");failed++; }
     printf("%d blits (%d upwards, %d filling), %d failed\n",count,times[1],times[2],failed);
     return failed != 0;
 }

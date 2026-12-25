@@ -106,10 +106,10 @@ int32_t FSReadDirectory(int32_t handle,FSOBJECTINFO *fso) {
  */
 int32_t FSCloseDirectory(int32_t handle) {
     DIR **ppDir;
-    int32_t err = FSGetValidateHandle(handle,true,(void **)&ppDir);                     // Validate the handle and get the directory object.
+    int32_t err = FSGetValidateHandle(handle,true,(void **)&ppDir);                 // Validate the handle and get the directory object.
     if (err != 0) return err;
-    FSFreeRecord(handle);                                                               // Free up the handle.
-    if (closedir(*ppDir) != 0) return FSMapErrorCode();                                 // Close it : errno only if it failed.
+    FSFreeRecord(handle);                                                           // Free up the handle.
+    if (closedir(*ppDir) != 0) return FSMapErrorCode();                             // Close it : errno only if it failed.
     return 0;
 }
 

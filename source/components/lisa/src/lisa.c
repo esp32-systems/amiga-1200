@@ -173,7 +173,7 @@ static struct { uint16_t position,control;uint16_t a[4],b[4];int words;bool isAr
 static uint8_t raw[X_COUNT * 4 + 64] __attribute__((aligned(4)));                   // The planes' bits for each pixel
 static uint8_t indexes[X_COUNT * 4 + 64] __attribute__((aligned(4)));               // Then its colour
 static uint8_t chunky[2][X_COUNT * 4 + 256] __attribute__((aligned(4)));            // Each playfield, before it is scrolled
-static uint16_t over[X_COUNT * 4 + 64] __attribute__((aligned(4)));                        // Sprites : colour, and which pair from bit 8
+static uint16_t over[X_COUNT * 4 + 64] __attribute__((aligned(4)));                 // Sprites : colour, and which pair from bit 8
 static uint8_t touched[X_COUNT * 4 + 64];                                           // For collisions : which pairs are there
 static uint32_t spread[256][2];                                                     // A byte's bits, a byte each
 
@@ -181,7 +181,7 @@ typedef enum { MODE_BORDER,MODE_BLACK,MODE_COLOURS,MODE_HALF,MODE_HAM6,MODE_HAM8
 typedef struct { int16_t from,to;uint8_t mode; } SEGMENT;
 static SEGMENT segments[64];
 static int segmentCount;
-static int firstData;                                                              // Where the line's first bitplane data came : no sprites till then
+static int firstData;                                                               // Where the line's first bitplane data came : no sprites till then
 static int resolution;                                                              // Of the buffers, for this line : 0 to 2
 static int viewLeft = 0x81 - 16,viewWidth = 352;
 static volatile int wantCollisions = 0;
@@ -432,7 +432,7 @@ static void KEEPINRAM(_Sprites)(int from,int to) {
         if (last > overTo) overTo = last;
         const bool isMixed = isAttached && !isBoth && !(n & 1),isTouching = isColliding && (!(n & 1) || (clxcon & (0x1000 << (n >> 1))));
         const int up = (isAttached && !isBoth && (n & 1)) ? 2 : 0,colour = 0x8000 | ((n >> 1) << 8) | (isAttached ? oddBank : bank + (n >> 1) * 4);
-        const bool isPlain = sub == resolution && !isMixed && !isTouching;           // One of its pixels is one of the line's
+        const bool isPlain = sub == resolution && !isMixed && !isTouching;          // One of its pixels is one of the line's
         for (int k = 0;k < width;k += 8) {                                          // 8 pixels at once : most are often empty
             const int w = k >> 4,down = 8 - (k & 8);
             const uint32_t *a = spread[(sprite[n].a[w] >> down) & 0xFF],*b = spread[(sprite[n].b[w] >> down) & 0xFF];

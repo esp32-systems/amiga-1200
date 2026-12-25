@@ -33,7 +33,7 @@ bool cpuSetControl(int n,uint32_t value);
 #include "esp_attr.h"
 #define RARE                __attribute__((noinline))
 #define HOT(name)           __attribute__((noinline,section(".text.cpu." #name)))
-#define HOTTEST(name)       __attribute__((noinline,section(".iram1.cpu." #name)))   // In internal RAM
+#define HOTTEST(name)       __attribute__((noinline,section(".iram1.cpu." #name)))  // In internal RAM
 #define QUICK               IRAM_ATTR
 #endif
 

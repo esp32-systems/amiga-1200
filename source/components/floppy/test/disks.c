@@ -27,25 +27,25 @@
 #define WORDS               (6400)
 #define BUFFER              (0x20000)
 
-ALICE alice;AMIMACHINE amiga;PAULA paula;CIA cia1,cia2;
+ALICE alice;CHIPSET bus;PAULA paula;
 
 static int64_t now = 0;
 static int syncs = 0,done = 0,holes = 0,failed = 0,saves = 0;
 static int64_t holeAt = 0,doneAt = 0;
 
 void COMPrint(char *format,...) { }
-int64_t AMITime(void) { return now; }
+int64_t BUSTime(void) { return now; }
 void PAUSetRequest(int n) { if (n == INT_DSKSYN) syncs++;if (n == INT_DSKBLK) { done++;doneAt = now; } }
-void CIAFlag(CIA *c,int bit) { if (c == &cia2 && bit == 4) { holes++;holeAt = now; } }
+void FLPIndexHole(void) { holes++;holeAt = now; }
 
 bool PAUDiskWord(uint16_t d) {                                                      // As paula.c's
     if (!paula.disk.isOn || paula.disk.isWriting || !paula.disk.isSynced) return false;
-    *(uint16_t *)(amiga.chip + paula.disk.pointer) = d;paula.disk.pointer += 2;
+    *(uint16_t *)(bus.chip + paula.disk.pointer) = d;paula.disk.pointer += 2;
     if (((--paula.disk.length) & 0x3FFF) == 0) { paula.disk.isOn = false;PAUSetRequest(INT_DSKBLK); }
     return true;
 }
 uint16_t PAUDiskWriteWord(void) {
-    const uint16_t d = *(uint16_t *)(amiga.chip + paula.disk.pointer);
+    const uint16_t d = *(uint16_t *)(bus.chip + paula.disk.pointer);
     paula.disk.pointer += 2;
     if (((--paula.disk.length) & 0x3FFF) == 0) paula.disk.isOn = false;
     return d;
@@ -64,13 +64,13 @@ int32_t FSClose(int32_t h) { fclose(files[h]);files[h] = NULL;return 0; }
 int32_t FSStatus(char *name,FSOBJECTINFO *o) { struct stat s;memset(o,0,sizeof(*o));if (stat(name + 1,&s) != 0) return -1;o->size = s.st_size;return 0; }
 int32_t FSCreateDirectory(char *name) { return mkdir(name + 1,0755); }
 
-static void _Line(void) { now += AMI_LINE;FLPRun(now); }
+static void _Line(void) { now += BUS_LINE;FLPRun(now); }
 static void _Wait(int64_t clocks) { for (const int64_t to = now + clocks;now < to;) _Line(); }
 static void _Check(bool isRight,const char *what) { if (!isRight) { failed++;printf("WRONG : %s\n",what); } }
 
 static uint8_t _Lines(int n,bool motor,int side,bool in) { return 0x7F & ~((n < 0 ? 0 : 8 << n) | (side ? 4 : 0) | (in ? 2 : 0)) | (motor ? 0 : 0x80); }
 static void _Choose(int n,bool motor,int side) { FLPWriteSignals(_Lines(-1,motor,side,true));FLPWriteSignals(_Lines(n,motor,side,true)); }
-static void _Step(int n,int side,bool in) { const uint8_t l = _Lines(n,true,side,in);FLPWriteSignals(l & ~1);FLPWriteSignals(l | 1);_Wait(AMI_CLOCK / 300); }
+static void _Step(int n,int side,bool in) { const uint8_t l = _Lines(n,true,side,in);FLPWriteSignals(l & ~1);FLPWriteSignals(l | 1);_Wait(BUS_CLOCK / 300); }
 
 static uint8_t *_Read(const char *name,uint32_t *size) {
     FILE *f = fopen(name,"rb");
@@ -106,12 +106,12 @@ static void _Signals(void) {
     _Choose(0,false,0);
     _Check(!(FLPReadSignals() & 0x10),"track 0");
     _Check(!(FLPReadSignals() & 0x20),"DF0 doesn't say what it is");                // (All 1s : Bobs Bad Day waits for it)
-    FLPWriteSignals(0x7D);FLPWriteSignals(0xF5);_Wait(AMI_CLOCK);                   // Its motor's signal goes off just as it is
-    _Check(!(FLPReadSignals() & 0x20),"DF0 isn't ready");holes = 0;_Wait(AMI_CLOCK);// chosen : it is on (and that game's reading)
+    FLPWriteSignals(0x7D);FLPWriteSignals(0xF5);_Wait(BUS_CLOCK);                   // Its motor's signal goes off just as it is
+    _Check(!(FLPReadSignals() & 0x20),"DF0 isn't ready");holes = 0;_Wait(BUS_CLOCK); // chosen : it is on (and that game's reading)
     _Check(holes > 3,"the motor didn't take the signal from before");
     _Choose(0,false,0);
-    _Choose(0,true,0);_Wait(AMI_CLOCK / 1000);_Check(FLPReadSignals() & 0x20,"ready at once");
-    _Wait(AMI_CLOCK / 2);_Check(!(FLPReadSignals() & 0x20),"never ready");
+    _Choose(0,true,0);_Wait(BUS_CLOCK / 1000);_Check(FLPReadSignals() & 0x20,"ready at once");
+    _Wait(BUS_CLOCK / 2);_Check(!(FLPReadSignals() & 0x20),"never ready");
     _Step(0,0,true);_Check(FLPCylinder(0) == 1 && (FLPReadSignals() & 0x10),"a step in");
     _Step(0,0,false);_Step(0,0,false);_Check(FLPCylinder(0) == 0 && !(FLPReadSignals() & 0x10),"steps out");
     for (int i = 0;i < 100;i++) _Step(0,0,true);
@@ -119,15 +119,15 @@ static void _Signals(void) {
     holes = 0;while (holes == 0) _Line();
     const int64_t from = holeAt;
     holes = 0;while (holes < 10) _Line();
-    const double turn = (double)(holeAt - from) / 10 / AMI_CLOCK * 1000;
+    const double turn = (double)(holeAt - from) / 10 / BUS_CLOCK * 1000;
     printf("Once round : %.2fms\n",turn);
     _Check(turn > 198 && turn < 204,"the index hole's time");
-    _Choose(0,false,0);holes = 0;_Wait(AMI_CLOCK);_Check(holes == 0,"index holes with the motor off");
+    _Choose(0,false,0);holes = 0;_Wait(BUS_CLOCK);_Check(holes == 0,"index holes with the motor off");
 }
 
 int main(int argc,char *argv[]) {
     uint32_t size;
-    amiga.chip = calloc(1,AMI_CHIP_SIZE);
+    bus.chip = calloc(1,BUS_CHIP_SIZE);
     alice.dmacon = DMA_MASTER | DMA_DISK;paula.disk.sync = 0x4489;paula.adkcon = 0x0400;
     if (strcmp(argv[1],"unpack") == 0) {
         const int n = FLPCountDisks(argv[2]);
@@ -144,7 +144,7 @@ int main(int argc,char *argv[]) {
     if (!FLPInsertData(0,disk,size,"/out.adf")) return 1;
     for (int i = 0;i < 30;i++) FLPFrame();
     if (strcmp(argv[1],"signals") == 0) { _Signals();printf("%d wrong\n",failed);return failed != 0; }
-    FLPReset();_Choose(0,true,0);_Wait(AMI_CLOCK / 2);
+    FLPReset();_Choose(0,true,0);_Wait(BUS_CLOCK / 2);
     const bool isWriting = strcmp(argv[1],"write") == 0;
     FILE *f = isWriting ? NULL : fopen(argv[3],"wb");
     uint32_t mfmSize = 0;
@@ -153,14 +153,14 @@ int main(int argc,char *argv[]) {
     FLPSetSpeed(isWriting ? 1 : atoi(argv[4]));
     for (int t = 0;t < 160;t++) {
         _Choose(0,true,t & 1);
-        if (isWriting) for (int i = 0;i < WORDS * 2;i++) amiga.chip[(BUFFER + i) ^ 1] = mfm[t * WORDS * 2 + i];
+        if (isWriting) for (int i = 0;i < WORDS * 2;i++) bus.chip[(BUFFER + i) ^ 1] = mfm[t * WORDS * 2 + i];
         const int64_t from = now;
         _DMA(isWriting);
         if (now - from > slowest) slowest = now - from;
-        if (!isWriting) for (int i = 0;i < WORDS * 2;i++) fputc(amiga.chip[(BUFFER + i) ^ 1],f);
+        if (!isWriting) for (int i = 0;i < WORDS * 2;i++) fputc(bus.chip[(BUFFER + i) ^ 1],f);
         if (t & 1) _Step(0,1,true);
     }
-    printf("Slowest track %.0fms, %d syncs\n",(double)slowest * 1000 / AMI_CLOCK,syncs);
+    printf("Slowest track %.0fms, %d syncs\n",(double)slowest * 1000 / BUS_CLOCK,syncs);
     if (f != NULL) fclose(f);
     _Choose(0,false,0);
     if (isWriting) {                                                                // It is saved by FLPFrame()

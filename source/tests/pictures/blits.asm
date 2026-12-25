@@ -1,3 +1,11 @@
+; *******************************************************************************************
+;
+;       Name :      blits.asm
+;       Purpose :   Random blits, compared with FS-UAE's (pictures.py areas lines).
+;       Date :      25th December 2026
+;       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+;
+; *******************************************************************************************
 ;
 ;       Random blits, one after another, then a picture of what they made. The table, from $F81000, is made by pictures.py : a
 ;       count, then for each 13 words : BLTCON0, BLTCON1, masks, a, b, c data, A B C D as offsets, modulos A B C D, size, in the

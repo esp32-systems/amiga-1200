@@ -22,6 +22,7 @@ void FLPRun(int64_t now);                                                       
 void FLPFrame(void);
 void FLPStartWriting(void);                                                         // Paula's DMA is to write
 void FLPStopWriting(void);
+void FLPIndexHole(void);                                                            // One has gone past. The machine has this : it is a CIA's
 
 //
 //      What is in a drive : an ADF, an ADZ, or one in a ZIP. "games.zip#2" is the second disk in it. NULL or "" is none. Those
