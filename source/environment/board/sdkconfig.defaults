@@ -65,3 +65,7 @@ CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 #       The clock is set as soon as there is an address (there is only one of these).
 #
 CONFIG_LWIP_SNTP_STARTUP_DELAY=n
+#
+#       The level 2 cache : the Amiga's RAM and the code are both in PSRAM.
+#
+CONFIG_CACHE_L2_CACHE_256KB=y

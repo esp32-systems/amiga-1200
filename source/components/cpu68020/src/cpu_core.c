@@ -284,7 +284,7 @@ void cpuException(int vector,int format,uint32_t pushedPC,uint32_t address) {
  * @brief      RTE, for the frames a 68020 makes.
  */
 void cpuReturn(void) {
-    static const uint8_t sizes[16] = { 8,8,12,12,0,0,0,0,58,20,32,92,0,0,0,0 };     // (8 is a 68010's, but it does no harm.)
+    static const uint8_t sizes[16] = { 8,8,12,0,0,0,0,0,0,20,32,92,0,0,0,0 };       // The rest are a format error
     while (true) {
         const uint32_t sp = cpu.r[15],sr = cpuRead16(sp),pc = cpuRead32(sp + 2),format = cpuRead16(sp + 6) >> 12;
         if (sizes[format] == 0) { cpuException(14,0,CPUGetPC() - 2,0);return; }

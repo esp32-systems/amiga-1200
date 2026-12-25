@@ -166,20 +166,20 @@ Each phase ends with it working on the PC and built for the board, and a commit 
 - [x] A local git repository, with `disks/` and ROMs ignored.
 - [x] The framework copied from `c128`'s commit `9e6d2cb`.
 - [x] The QL's 68000 core and its tests copied.
-- [ ] The copy renamed, and the C128's own parts taken out of its build.
+- [x] The copy renamed, and the C128's own parts taken out of its build.
 - [x] `testdisplay` on the PC.
-- [ ] `testdisplay` on the board.
+- [x] `testdisplay` on the board.
 - [x] The core rewritten for speed (its opcode map and generator kept) : the PC and cycles in registers, each instruction going straight to the next, quicker flags, and memory as 16 bit words in the host's order. The 68020's instructions go in now, as they are in the same generator.
-- [ ] It compiles for the PC and the board, with no handler on the board saving registers it needn't.
-- [ ] It runs in a 24 bit map, with 2MB in PSRAM.
-- [ ] Its speed : a short loop, ordinary code, 200K of code without loops, copying memory, and multiplying.
-- [ ] The same with the busiest instructions in internal RAM, and with a 128K, 256K and 512K level 2 cache.
-- [ ] The same, stopped at every line (15,625 a second).
-- [ ] A blitter's loop : filling, copying, and with all of its sources, in PSRAM.
-- [ ] A line's copy and drawing, on core 1 : 5 planes low resolution, 8 planes high resolution, HAM8.
-- [ ] All of it at once, for a second : processor, blitter, 8 planes and sound. This is the one that counts.
-- [ ] The board and PC agree, by sums of all the RAM.
-- [ ] The figures in `../limits.md`.
+- [x] It compiles for the PC and the board, with no handler on the board saving registers it needn't. (Only the ten bit field ones use the stack.)
+- [x] It runs in a 24 bit map, with 2MB in PSRAM.
+- [x] Its speed : a short loop, ordinary code, 200K of code without loops, copying memory, and multiplying. (Times a stock A1200 : 1.8 for a short loop, 4.2 copying, 5.3 without loops, 7.4 ordinary and multiplying.)
+- [x] The same with the busiest instructions in internal RAM, and with a 128K, 256K and 512K level 2 cache. (256K kept. 512K doesn't fit. Internal RAM : 5% at most, not kept.)
+- [x] The same, stopped at every line (15,625 a second). (55, 24, 19, 14 and 13% of core 0.)
+- [x] A blitter's loop : filling, copying, and with all of its sources, in PSRAM. (3, 4 and 13% of core 0, if it never stopped.)
+- [x] A line's copy and drawing, on core 1 : 5 planes low resolution, 8 planes high resolution, HAM8. (28, 58 and 78us, of 78.)
+- [x] All of it at once, for a second : processor, blitter, 8 planes and sound. This is the one that counts. (23 to 28% of core 0 for ordinary code, 69% for a short loop. HAM8 high resolution is just over on core 1.)
+- [x] The board and PC agree, by sums of all the RAM. (All five are the same.)
+- [x] The figures in `../limits.md`.
 
 | The stock A1200's work, all at once | Then |
 | --- | --- |

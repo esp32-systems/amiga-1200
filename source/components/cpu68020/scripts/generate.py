@@ -637,6 +637,21 @@ def genmisc():
 
 # *******************************************************************************************
 #
+#       The busiest handlers, which are in the board's internal RAM : what compilers and games use most.
+#
+# *******************************************************************************************
+
+def busiest():
+    names = ["_RTS","_BSR_b","_BSR_w","_BRA_b","_BRA_w","_MOVEQ","_SWAP","_EXT_w","_EXT_l"]
+    for n in [h[0] for h in handlers]:
+        if n[1:4] in ("BNE","BEQ","BCC","BCS","BGE","BLT","BGT","BLE","BHI","BLS","BPL","BMI","Bcc") or n[1:3] == "DB": names.append(n)
+        if any(n.startswith(p) for p in ("_MOVE_w_","_MOVE_l_","_MOVE_b_")) and all(m in ("Dn","An","AI","PI","PD","DI") for m in n.split("_")[3:]): names.append(n)
+        if any(n.startswith(p) for p in ("_ADD_w_","_ADD_l_","_SUB_w_","_SUB_l_","_CMP_w_","_CMP_l_","_AND_w_")) and all(m in ("Dn","An","PI","DI","AI") for m in n.split("_")[3:]): names.append(n)
+        if n in ("_ADDQ_l_An","_ADDQ_l_Dn","_ADDQ_w_Dn","_SUBQ_l_Dn","_SUBQ_w_Dn","_SUBQ_l_An","_LEA_DI","_TST_w_Dn","_TST_l_Dn","_TST_b_Dn","_LSR_w_imm","_LSL_w_imm"): names.append(n)
+    return set(names)
+
+# *******************************************************************************************
+#
 #                                   Writing the files
 #
 # *******************************************************************************************
@@ -667,7 +682,7 @@ def writefiles(includeDir,srcDir):
         h.write(HEADER.format("cpu_handlers.h","The 68020's instruction handlers (for cpu_core.c)."))
         h.write("#pragma once\n\n")
         for cname,name,body,dis,slow in handlers:
-            h.write("static {0}void {1}(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {{\n".format("RARE " if slow else "HOT(" + cname + ") ",cname))
+            h.write("static {0}void {1}(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {{\n".format("RARE " if slow else ("HOTTEST(" if cname in HOTTEST else "HOT(") + cname + ") ",cname))
             for line in body:
                 h.write("    " + line + "\n")
             h.write("}\n\n")
@@ -699,5 +714,6 @@ genbits()
 genbranches()
 genmovem()
 genmisc()
+HOTTEST = set()                                                                 # busiest() : only 5% faster, for 36K
 writefiles(sys.argv[1],sys.argv[2])
 print("{0} handlers, {1} patterns".format(len(handlers),len(patterns)))

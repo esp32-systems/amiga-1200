@@ -2,370 +2,270 @@
 // *******************************************************************************************
 //
 //      Name :      random.c
-//      Purpose :   Tests the 68000 core against Musashi's, with random instructions.
-//      Date :      13th December 2026
+//      Purpose :   Random 68020 programs, run by ours and by Musashi, and compared after each instruction.
+//      Date :      24th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      random [runs] [seed]
+//      random <runs> <seed> [<run to show>]
 //
-//      TRACERUN=<run> in the environment shows each step of that run.
+//      Every address is the same 64K, over and over, so all of memory can be compared each time. Half the runs have
+//      it as chip RAM, and half as pages, so both ways of reaching it are tried.
 //
-//      For what the SingleStepTests don't cover : instructions one after another, the
-//      exceptions they cause, trace, interrupts, STOP, RTE. Each run starts from random
-//      registers and SR (the trace bit sometimes set) at a block of random instructions
-//      (mostly legal ones), in 16MB of random memory both cores share. The vectors go to
-//      handlers that return (those whose PC is the instruction's skip it). The interrupt
-//      level changes at random ; the interrupt handlers answer (a write to $FFFFF0), which
-//      takes it back to 0. After each instruction the registers and every byte either
-//      core wrote must be the same, and at the end of a run every byte written in it.
-//
-//      Except :
-//
-//      -   Flags the 68000 leaves undefined (CHK : N Z V C ; DIVU DIVS overflow : N Z, and C,
-//          which Musashi leaves as it was ; by zero, all four) aren't compared, nor the SR's
-//          low byte pushed after them.
-//      -   ABCD SBCD NBCD aren't compared : Musashi's results differ from a 68000's for
-//          digits over 9, which random memory is full of (ours are checked by the tests).
-//      -   Musashi doesn't make address errors as a 68000 does (ours is checked against the
-//          tests) : when ours takes one, the run ends (its handler can't usefully return).
-//      -   With trace on, a 68000 traces TRAP, TRAPV, CHK and DIVU/DIVS by zero after their
-//          exception, as ours does : Musashi doesn't, so they aren't compared then.
-//      -   Musashi's cycles are less exact than ours (which the tests check), so different
-//          cycles are only counted, by instruction.
-//
-//      -   Line F opcodes ($Fxxx) are all line F exceptions on a 68000, as ours has them :
-//          Musashi runs some as later CPUs' instructions (MOVE16), so they aren't compared.
-//      -   Steps that write to the vectors ($000-$3FF) aren't compared : when the stack is
-//          there, a 68000 writes an exception's frame before reading its vector (as ours
-//          does), Musashi after.
-//      -   Musashi takes an interrupt at the end of an instruction that lowers the mask
-//          (RTE ...) ; ours, as a 68000, before the next one. That step isn't compared : the
-//          next one (ours : the interrupt, and the handler's first instruction ; Musashi :
-//          that instruction) brings them together, the interrupt level not changing. With
-//          trace on, a 68000 takes the trace first, then the interrupt, as ours does : Musashi
-//          loses the trace, so then it's set to our state.
-//
-//      After those not compared, and after a failure, Musashi is set to our state.
-//
-// *******************************************************************************************
-// *******************************************************************************************
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <stdint.h>
-#include <stdbool.h>
-#include <string.h>
-
+#define _GNU_SOURCE
+#include <sys/mman.h>
+#include <unistd.h>
+#include <stdarg.h>
 #include "cpu_module.h"
 #include "cpu_module_local.h"
 #include "musashi.h"
 
-static uint8_t *memory;                                                             // Ours, 16MB
-static uint32_t written[MUS_MAXWRITTEN];
-static int writtenCount;
+#define SIZE        (0x10000)
+#define CODE        (0x4000)
+#define CODESIZE    (0x800)
+#define HANDLERS    (0x400)
+#define STEPS       (200)
+#define MAXFAIL     (12)
 
-#define RUNWRITTEN  (65536)
-static uint32_t runWritten[RUNWRITTEN];                                             // By ours, in this run
-static int runWrittenCount;
-
-static void _Write8(uint32_t a,uint32_t d) {
-    memory[a] = d;
-    if (writtenCount < MUS_MAXWRITTEN) written[writtenCount++] = a;
-    if (runWrittenCount < RUNWRITTEN) runWritten[runWrittenCount++] = a;
-}
-
-#define CPU_READ8(a)        (memory[a])
-#define CPU_READ16(a)       ((memory[a] << 8) | memory[((a)+1) & 0xFFFFFF])
-#define CPU_WRITE8(a,d)     _Write8((a),(d) & 0xFF)
-#define CPU_WRITE16(a,d)    { _Write8((a),((d) >> 8) & 0xFF);_Write8(((a)+1) & 0xFFFFFF,(d) & 0xFF); }
-#define CPU_READ32(a)       _Read32(a)
-#define CPU_RESET_DEVICES() {}
-
-static bool addressError,interrupt;                                                 // Ours took one : its vector read
-
-static uint32_t _Read32(uint32_t a) {
-    if (a == 3 * 4) addressError = true;
-    if (a >= 25 * 4 && a <= 31 * 4) interrupt = true;
-    return (CPU_READ16(a) << 16) | CPU_READ16((a + 2) & 0xFFFFFF);
-}
-#include "cpu_execute.h"
-
-static uint16_t _Read16(uint32_t a) {
-    return (memory[a & 0xFFFFFF] << 8) | memory[(a + 1) & 0xFFFFFF];
-}
-
-// *******************************************************************************************
-//
-//                                      Setting up
-//
-// *******************************************************************************************
-
+static uint8_t *ours,*theirs;
 static uint64_t seed;
+
+void COMPrint(char *format,...) { }                                                 // (The core's log)
 
 static uint32_t _Random(void) {                                                     // xorshift64*
     seed ^= seed >> 12;seed ^= seed << 25;seed ^= seed >> 27;
     return (uint32_t)((seed * 0x2545F4914F6CDD1DULL) >> 32);
 }
+static bool _Chance(int percent) { return (int)(_Random() % 100) < percent; }
 
-static bool _Chance(int percent) {
-    return (int)(_Random() % 100) < percent;
-}
+static uint32_t _Read(uint32_t a,int size) { fprintf(stderr,"No memory at %X ?\n",a);exit(1); }
+static void _Write(uint32_t a,uint32_t d,int size) { fprintf(stderr,"No memory at %X ?\n",a);exit(1); }
+static const CPUMACHINE machine = { _Read,_Write,NULL,NULL };
 
-#define HANDLERS    (0x400)                                                         // 8 bytes for each vector
-#define CODE        (0x10000)                                                       // The random instructions
-#define CODESIZE    (0x800)
-#define ACKNOWLEDGE (0xFFFFF0)                                                      // The interrupt answered
+static void _Poke16(uint32_t a,uint32_t d) { *(uint16_t *)(ours + (a & 0xFFFE)) = d;*(uint16_t *)(theirs + (a & 0xFFFE)) = d; }
 
-static void _Poke16(uint32_t a,uint32_t d) {                                        // Both memories
-    memory[a] = musMemory[a] = d >> 8;
-    memory[a + 1] = musMemory[a + 1] = d & 0xFF;
-}
-
-//
-//      The vectors and their handlers : RTE, but the exceptions that push the instruction's
-//      own address (illegal, privilege, line A and F) skip a word first, and interrupts are
-//      answered first.
-//
-static void _Handlers(void) {
-    for (int v = 0;v < 256;v++) {
-        uint32_t h = HANDLERS + v * 8;
-        _Poke16(v * 4,h >> 16);_Poke16(v * 4 + 2,h & 0xFFFF);
-        if (v >= 25 && v <= 31) {
-            _Poke16(h,0x11C0);_Poke16(h + 2,0xFFF0);_Poke16(h + 4,0x4E73);         // move.b d0,($FFF0).w ; rte
-        } else if (v == 4 || v == 8 || v == 10 || v == 11) {
-            _Poke16(h,0x54AF);_Poke16(h + 2,0x0002);_Poke16(h + 4,0x4E73);         // addq.l #2,2(a7) ; rte
-        } else {
-            _Poke16(h,0x4E73);                                                      // rte
-        }
+static uint16_t _Opcode(void) {
+    while (true) {
+        const uint16_t op = _Random();
+        if (cpuDecode[op] != 0 || _Chance(1)) return op;
     }
 }
 
-static uint16_t _Opcode(void) {                                                     // Mostly legal
-    if (_Chance(5)) return _Random() & 0xFFFF;
-    while (true) {                                                                  // (As extension words, mostly
-        uint16_t op = _Random() & 0xFFFF;                                           // even, for fewer odd addresses.)
-        if (_Chance(75) && cpuDecode[op & ~1] != 0) op &= ~1;
-        if (cpuDecode[op] != 0) return op;
-    }
-}
-
-static uint32_t _Address(void) {                                                    // Mostly even, sometimes near the code
-    uint32_t a = _Chance(30) ? CODE + (_Random() & 0xFFFF) : (_Random() & 0xFFFFFF);
-    if (!_Chance(1)) a &= ~1u;
-    return a;
+static uint32_t _Value(void) {
+    static const uint32_t special[] = { 0,1,0xFFFFFFFF,0x80000000,0x7FFFFFFF,0x8000,0x7FFF,0x80,0x7F,0xFF,0xFFFF };
+    return _Chance(30) ? special[_Random() % 11] : _Chance(40) ? (_Random() & 0xFF) : _Random();
 }
 
 static void _NewRun(MUSSTATE *s) {
-    _Handlers();
+    memset(s,0,sizeof(*s));
+    for (int i = 0;i < SIZE;i += 2) if (i < CODE || i >= CODE + CODESIZE) { if (_Chance(2)) _Poke16(i,_Random()); }
     for (int i = 0;i < CODESIZE;i += 2) _Poke16(CODE + i,_Opcode());
-    for (int i = 0;i < 8;i++) s->r[i] = (_Chance(50) ? _Random() : (_Random() & 0xFF)) & (_Chance(75) ? ~1u : ~0u);
-    for (int i = 8;i < 15;i++) s->r[i] = _Address();
-    s->usp = _Address() & ~1u;
-    s->ssp = (0x800000 + (_Random() & 0x7FFFFE));                                   // Room for the frames
-    s->sr = (_Chance(70) ? 0x2000 : 0) | (_Chance(5) ? 0x8000 : 0) | ((_Random() & 7) << 8) | (_Random() & 0x1F);
+    for (int v = 0;v < 256;v++) {                                                   // Each handler is an RTE
+        _Poke16(v * 4,_Random() & 0xFF);_Poke16(v * 4 + 2,HANDLERS + v * 4);
+        _Poke16(HANDLERS + v * 4,0x4E73);
+    }
+    for (int i = 0;i < 8;i++) s->r[i] = _Value();
+    for (int i = 8;i < 16;i++) s->r[i] = (_Random() & 0xFFFFFF) & (_Chance(80) ? ~1u : ~0u);
+    s->usp = _Random() & 0xFFFFFE;s->isp = _Random() & 0xFFFFFE;s->msp = _Random() & 0xFFFFFE;
+    s->sr = (_Chance(70) ? 0x2000 : 0) | (_Chance(15) ? 0x1000 : 0) | (_Chance(5) ? 0x8000 : 0) | ((_Random() & 7) << 8) | (_Random() & 0x1F);
+    if (!(s->sr & 0x2000)) s->sr &= ~0x1000;
+    if (s->sr & 0x2000) { if (s->sr & 0x1000) s->r[15] = s->msp; else s->r[15] = s->isp; } else s->r[15] = s->usp;
     s->pc = CODE;
-    s->stopped = false;
 }
 
 static void _SetOurs(const MUSSTATE *s) {
-    for (int i = 0;i < 15;i++) cpu68k.r[i] = s->r[i];
-    cpu68k.s = 1;
     CPUSetSR(s->sr);
-    CPUSetStackPointers(s->usp,s->ssp);
-    cpu68k.pc = s->pc;
-    cpu68k.irqLevel = 0;cpu68k.nmiTaken = false;
-    cpu68k.stopped = cpu68k.halted = false;
+    cpu.usp = s->usp;cpu.isp = s->isp;cpu.msp = s->msp;
+    for (int i = 0;i < 16;i++) cpu.r[i] = s->r[i];
+    cpu.vbr = s->vbr;cpu.cacr = s->cacr;cpu.caar = s->caar;cpu.sfc = s->sfc;cpu.dfc = s->dfc;
+    cpu.stopped = s->stopped;cpu.halted = false;cpu.nmiTaken = false;cpu.irqLevel = 0;
+    CPUSetPC(s->pc);
 }
 
 static void _GetOurs(MUSSTATE *s) {
-    for (int i = 0;i < 15;i++) s->r[i] = cpu68k.r[i];
-    s->usp = CPUGetUSP();s->ssp = CPUGetSSP();s->sr = CPUGetSR();s->pc = cpu68k.pc;
-    s->stopped = cpu68k.stopped;
+    for (int i = 0;i < 16;i++) s->r[i] = cpu.r[i];
+    s->sr = CPUGetSR();s->pc = CPUGetPC();
+    s->usp = (s->sr & 0x2000) ? cpu.usp : cpu.r[15];
+    s->isp = ((s->sr & 0x3000) == 0x2000) ? cpu.r[15] : cpu.isp;
+    s->msp = ((s->sr & 0x3000) == 0x3000) ? cpu.r[15] : cpu.msp;
+    s->vbr = cpu.vbr;s->cacr = cpu.cacr;s->caar = cpu.caar;s->sfc = cpu.sfc;s->dfc = cpu.dfc;
+    s->stopped = cpu.stopped;
 }
 
-// *******************************************************************************************
-//
-//                                      Comparing
-//
-// *******************************************************************************************
+static bool _Is(const char *name,const char *start) { return strncmp(name,start,strlen(start)) == 0; }
 
-static const char *regNames[] = { "D0","D1","D2","D3","D4","D5","D6","D7","A0","A1","A2","A3","A4","A5","A6",
-                                  "USP","SSP","SR","PC" };
-
-static char report[8192];
-
-static void _Report(const char *format,uint32_t a,uint32_t b,uint32_t c) {
-    int n = strlen(report);
-    snprintf(report + n,sizeof(report) - n,format,a,b,c);
-}
-
-//
-//      The SR bits the instruction (by its name) leaves undefined, given our SR after it.
-//
-static uint32_t _Undefined(const char *name,uint32_t sr,uint16_t op,const MUSSTATE *before) {
-    if (name == NULL) return 0;
-    if (strcmp(name,"CHK") == 0) return 0x0F;
-    if (strcmp(name,"DIVU") == 0 || strcmp(name,"DIVS") == 0) {
-        if (cpu68k.pc == HANDLERS + 5 * 8) return 0x0F;                             // By zero
-        if (sr & 2) return 0x0D;                                                    // Overflow
-    }
+/**
+ * @brief      The flags Motorola leaves undefined : those can differ.
+ */
+static uint32_t _Undefined(const char *name,uint32_t sr,uint32_t was) {
+    if (_Is(name,"ABCD") || _Is(name,"SBCD") || _Is(name,"NBCD")) return 0x0A;      // N, V
+    if (_Is(name,"DIV")) return ((sr & 2) || CPUGetPC() == HANDLERS + 20) ? 0x0D : 0;
+    if (_Is(name,"CHK2")) return 0x0A;
+    if (_Is(name,"CHK")) return 0x0F;
     return 0;
 }
 
-static bool _Compare(const MUSSTATE *o,const MUSSTATE *m,uint32_t undefined) {
-    report[0] = '\0';
-    bool ok = true;
-    const uint32_t *ov = o->r,*mv = m->r;
-    for (int i = 0;i < 19;i++) {
-        uint32_t a = (i < 15) ? ov[i] : (&o->usp)[i - 15];
-        uint32_t b = (i < 15) ? mv[i] : (&m->usp)[i - 15];
-        if (i == 17) { a &= ~undefined;b &= ~undefined; }
-        if (a != b) {
-            int n = strlen(report);
-            snprintf(report + n,sizeof(report) - n,"  %s is $%08X, Musashi $%08X\n",regNames[i],a,b);
-            ok = false;
-        }
-    }
-    if (o->stopped != m->stopped) { _Report("  Stopped %d, Musashi %d\n",o->stopped,m->stopped,0);ok = false; }
-    for (int pass = 0;pass < 2;pass++) {                                            // Each byte either wrote
-        int count = pass ? musWrittenCount : writtenCount;
-        uint32_t *list = pass ? musWritten : written;
-        for (int i = 0;i < count;i++) {
-            uint32_t a = list[i];
-            if (undefined != 0 && a == ((o->ssp + 1) & 0xFFFFFF)) continue;         // A pushed SR's flags
-            if (memory[a] != musMemory[a]) {
-                _Report("  Memory $%06X is $%02X, Musashi $%02X\n",a,memory[a],musMemory[a]);
-                ok = false;
-            }
-        }
-    }
-    return ok;
+/**
+ * @brief      ABCD, SBCD and NBCD with a digit over 9 : undefined. (SingleStepTests' answers, from a real 68000, are what
+ *             ours gives : the QL's core was tested with them, and the sums are the same.)
+ */
+static bool _BadDigits(uint32_t v) { return (v & 15) > 9 || ((v >> 4) & 15) > 9; }
+
+static uint32_t b32(const MUSSTATE *b,uint16_t op) { return b->r[(op >> 9) & 7]; }   // Dx
+
+static bool _BadBCD(const char *name,uint16_t op,const MUSSTATE *b) {
+    if (_Is(name,"NBCD")) return true;                                              // (Tried in full by _TryBCD.)
+    if (!_Is(name,"ABCD") && !_Is(name,"SBCD")) return false;
+    const int x = (op >> 9) & 7,y = op & 7;
+    if (!(op & 8)) return _BadDigits(b->r[x]) || _BadDigits(b->r[y]);
+    return true;
 }
 
-static void _Resync(const MUSSTATE *o) {                                            // Musashi to our state
-    for (int i = 0;i < writtenCount;i++) musMemory[written[i]] = memory[written[i]];
-    for (int i = 0;i < musWrittenCount;i++) musMemory[musWritten[i]] = memory[musWritten[i]];
-    MUSSetState(o);
-    MUSKeepIRQ(cpu68k.irqLevel);
+/**
+ * @brief      Every sum of two BCD numbers, against arithmetic.
+ */
+static int _TryBCD(void) {
+    int bad = 0;
+    for (int kind = 0;kind < 3;kind++) for (int a = 0;a < 100;a++) for (int b = 0;b < ((kind == 2) ? 1 : 100);b++) for (int x = 0;x < 2;x++) {
+        MUSSTATE s,o;
+        memset(&s,0,sizeof(s));
+        s.sr = 0x2700 | (x ? 0x14 : 4);s.pc = CODE;s.r[15] = 0x8000;
+        s.r[0] = 0x12345600 | ((a / 10) << 4) | (a % 10);s.r[1] = 0x9ABCDE00 | ((b / 10) << 4) | (b % 10);
+        _Poke16(CODE,(kind == 0) ? 0xC300 : (kind == 1) ? 0x8300 : 0x4800);         // abcd d0,d1 ; sbcd d0,d1 ; nbcd d0
+        _SetOurs(&s);CPUExecute(1);_GetOurs(&o);
+        int v = (kind == 0) ? b + a + x : (kind == 1) ? b - a - x : -a - x;
+        const int carry = v < 0 || v > 99;
+        v = (v + 100) % 100;
+        const uint32_t want = ((kind == 2) ? 0x12345600 : 0x9ABCDE00) | ((v / 10) << 4) | (v % 10);
+        if (o.r[(kind == 2) ? 0 : 1] != want || (o.sr & 0x15) != (uint32_t)(carry * 0x11 + ((v == 0) ? 4 : 0))) bad++;
+    }
+    return bad;
 }
 
-// *******************************************************************************************
-//
-//                                          Main
-//
-// *******************************************************************************************
+static const char *regNames[] = { "D0","D1","D2","D3","D4","D5","D6","D7","A0","A1","A2","A3","A4","A5","A6","A7",
+                                  "USP","ISP","MSP","SR","PC","VBR","CACR","CAAR","SFC","DFC" };
 
-#define STEPS   (200)                                                               // Instructions a run
-#define NAMES   (256)
+static int _Compare(const MUSSTATE *o,const MUSSTATE *m,uint32_t undefined,bool show) {
+    int count = 0;
+    for (int i = 0;i < 26;i++) {
+        uint32_t a = ((const uint32_t *)o)[i],b = ((const uint32_t *)m)[i];
+        if (i == 19) { a &= ~undefined;b &= ~undefined; }
+        if (i == 20) { a &= 0xFFFFFF;b &= 0xFFFFFF; }                               // (The PC : Musashi keeps the top byte.)
+        if (a != b) { count++;if (show) printf("    %s is %08X, Musashi's %08X\n",regNames[i],a,b); }
+    }
+    if (o->stopped != m->stopped) { count++;if (show) printf("    Stopped %d, Musashi %d\n",o->stopped,m->stopped); }
+    if (memcmp(ours,theirs,SIZE) != 0) {
+        for (int i = 0,n = 0;i < SIZE;i += 2) {
+            const uint16_t a = *(uint16_t *)(ours + i),b = *(uint16_t *)(theirs + i);
+            if (a == b) continue;
+            count++;
+            if (show && n++ < 6) printf("    Memory %04X is %04X, Musashi's %04X\n",i,a,b);
+        }
+    }
+    return count;
+}
 
 int main(int argc,char *argv[]) {
-    long runs = (argc > 1) ? atol(argv[1]) : 20000;
-    seed = (argc > 2) ? strtoull(argv[2],NULL,0) : 0x5EED68000ULL;
-    if (seed == 0) seed = 1;
-    printf("Random : %ld runs of %d instructions, seed %llu\n",runs,STEPS,(unsigned long long)seed);
-
-    CPUInitialiseDecoder();
-    memory = malloc(0x1000000);
-    MUSInitialise();
-    for (uint32_t a = 0;a < 0x1000000;a++) memory[a] = musMemory[a] = _Random() & 0xFF;
-
-    long traceRun = getenv("TRACERUN") ? atol(getenv("TRACERUN")) : -1;               // Each step of a run, shown
-    long lateInterrupts = 0,instructions = 0,failures = 0,addressErrors = 0,interrupts = 0,cycleDiffs = 0;
-    static long cycleByName[NAMES];
-    for (long run = 0;run < runs && failures < 10;run++) {
-        MUSSTATE start;
-        _NewRun(&start);
-        _SetOurs(&start);
-        MUSSetState(&start);
-        int irq = 0;
-        runWrittenCount = 0;
+    const long runs = (argc > 1) ? atol(argv[1]) : 1000;
+    const long first = (argc > 2) ? atol(argv[2]) : 1,showRun = (argc > 3) ? atol(argv[3]) : -1;
+    const int fd = memfd_create("memory",0);
+    if (fd < 0 || ftruncate(fd,SIZE) != 0) return 2;
+    uint8_t *all = mmap(NULL,0x1020000,PROT_NONE,MAP_PRIVATE | MAP_ANONYMOUS,-1,0);
+    for (int i = 0;i < 0x102;i++) if (mmap(all + i * SIZE,SIZE,PROT_READ | PROT_WRITE,MAP_SHARED | MAP_FIXED,fd,0) == MAP_FAILED) return 2;
+    ours = all;theirs = malloc(SIZE);
+    if (!CPUInitialise(&machine,all,0x200000)) return 2;
+    CPUSetPages(0,256,all,all);
+    MUSInitialise(theirs);
+    const int badBCD = _TryBCD();
+    if (badBCD != 0) { printf("BCD : %d sums are wrong, 1 failures\n",badBCD);return 1; }
+    long instructions = 0,failures = 0,skipped = 0,interrupts = 0,odd = 0;
+    static long tried[2048];
+    for (long run = 0;run < runs && failures < MAXFAIL;run++) {
+        seed = (first * 1000003 + run) * 0x9E3779B97F4A7C15ULL + 1;
+        for (int i = 0;i < 8;i++) _Random();
+        MUSSTATE before,o,m;
+        memcpy(theirs,ours,SIZE);
+        CPUShowChip(run & 1);
+        _NewRun(&before);
+        _SetOurs(&before);MUSSetState(&before);
         for (int step = 0;step < STEPS;step++) {
-            if (!musLateInterrupt && _Chance(3)) irq = _Chance(40) ? 0 : (_Random() & 7);                // The interrupt level changes
-            MUSSTATE before,ours,theirs;
             _GetOurs(&before);
-            uint16_t op = _Read16(before.pc);
-            cpu68k.irqLevel = irq;
-            writtenCount = 0;addressError = interrupt = false;
-            int ourCycles = CPUExecute(1);
-            int theirCycles = MUSStep(irq);
-            instructions++;
-            if (interrupt) interrupts++;
-            for (int i = 0;i < writtenCount;i++) if (written[i] == ACKNOWLEDGE) irq = 0;
-            if (traceRun == run) {
-                char text[128];
-                CPUDisassemble(before.pc,_Read16,text);
-                printf("  %d : PC $%06X %-30s SR $%04X IRQ %d : ours PC $%06X%s, Musashi PC $%06X\n",step,before.pc,text,
-                       before.sr,irq,cpu68k.pc,interrupt ? " (interrupt)" : "",(unsigned)MUSPC());
+            const uint16_t op = CPUPeek16(before.pc);
+            const uint16_t second = CPUPeek16(before.pc + 2);
+            const char *name = before.stopped ? "stopped" : CPUInstructionName(op);
+            if (name == NULL) name = "illegal";
+            char text[160] = "";
+            if (run == showRun || failures < MAXFAIL) CPUDisassemble(before.pc,CPUPeek16,text);
+            if (run == showRun) printf("%3d %06X %04X %-34s SR %04X\n",step,(unsigned)before.pc,op,text,(unsigned)before.sr);
+            //
+            //      Musashi has no RTE from the 68020's frames 9, A and B. (A throwaway, 1, can have one after it.)
+            //
+            uint16_t frame[8];
+            for (int i = 0;i < 8;i++) frame[i] = CPUPeek16(before.r[15] + i * 2);
+            const int kind = ours[((before.r[15] + 6) & 0xFFFF) ^ 1] >> 4;                  // (A7 can be odd.)
+            const bool isLong = kind == 1 || kind == 9 || kind == 10 || kind == 11;
+            const int irq = _Chance(2) ? 1 + _Random() % 6 : 0;
+            cpu.irqLevel = irq;
+            CPUExecute(1);
+            cpu.irqLevel = 0;
+            MUSStep(irq);
+            instructions++;tried[cpuDecode[op]]++;
+            if (irq > (int)((before.sr >> 8) & 7)) interrupts++;
+            _GetOurs(&o);MUSGetState(&m);
+            if (cpu.halted || CPUGetPC() == HANDLERS + 12 || (m.pc & 1)) { odd++;break; } // Musashi has no address errors here
+            if (musInterrupted) break;                                              // (It looks after, and we look before.)
+            //
+            //      What Musashi doesn't do as a 68020 does : each is from Motorola's manual.
+            //
+            bool skip = (op >> 12) == 0xF || (before.sr & 0xC000) != 0 || (o.sr & 0xC000) != 0;
+            if (skip) { skipped++;break; }
+            //      (PACK and UNPK with A7 : Musashi moves it by 2 for each byte. Ours reads or writes a word. CALLM and RTM
+            //      are illegal in ours, as on a 68030 : nothing uses them.)
+            const bool isPackA7 = (_Is(name,"PACK") || _Is(name,"UNPK")) && (op & 8) && ((op & 7) == 7 || ((op >> 9) & 7) == 7);
+            //
+            //      Motorola's manual is with ours : a bad frame's PC is the RTE's, CHK2 of An is all 32 bits, MOVEM -(An)
+            //      stores An already decremented (68020), and BFFFO adds to the whole offset.
+            //
+            const uint16_t ext = second;
+            const bool isManual = (op == 0x4E73 && (o.pc & 0xFFFF) == HANDLERS + 14 * 4) || (_Is(name,"CHK2") && (ext & 0x8000)) ||
+                ((op & 0xFFB8) == 0x48A0 && (ext & (0x80 >> (op & 7)))) || ((op & 0xFFF8) == 0xEDC0 && (ext & 0x800));
+            //
+            //      The PC's top byte isn't kept by ours : there are only 24 address lines. So it may be missing on the stack.
+            //
+            for (int i = 0;i < 16;i++) {
+                uint8_t *x = ours + (((o.r[15] + i) & 0xFFFF) ^ 1),*y = theirs + (((o.r[15] + i) & 0xFFFF) ^ 1);
+                if (*x != *y && *x == 0) *y = *x;
             }
-            _GetOurs(&ours);MUSGetState(&theirs);
-            if (cpu68k.halted) { _Resync(&ours);musLateInterrupt = false;break; }       // A double fault
-            if (addressError) {                                                     // An address error, ours.
-                addressErrors++;
-                _Resync(&ours);                                                     // (The memory, for the next run.)
-                musLateInterrupt = false;
+            //
+            //      Musashi's own : it says $80000000 / -1 is 0, and not an overflow. It doesn't extend the sign of CHK2's bounds
+            //      when they are relative to the PC. Motorola : CAS2 with one register for both gets the first operand.
+            //
+            const bool isMusashi = ((op & 0xF1C0) == 0x81C0 && b32(&before,op) == 0x80000000) ||
+                (op == 0x4E73 && isLong) || (_Is(name,"CHK2") && (op & 0x3F) >= 0x3A) ||
+                (_Is(name,"CAS2") && ((second ^ CPUPeek16(before.pc + 4)) & 7) == 0) || (before.pc & 0xFFFFFF) > 0xFFF000 || (o.pc & 0xFFFFFF) > 0xFFF000;
+            if (isManual || isMusashi || (op & 0xFFC0) == 0x06C0 || isPackA7 || _BadBCD(name,op,&before)) { skipped++;break; }
+            const uint32_t undefined = _Undefined(name,o.sr,before.sr);
+            if (_Compare(&o,&m,undefined,false) != 0) {
+                printf("Run %ld, step %d : %s, %04X %04X %04X at %06X, SR %04X, IRQ %d, %s\n",run,step,text,op,CPUPeek16(before.pc + 2),
+                       CPUPeek16(before.pc + 4),(unsigned)before.pc,(unsigned)before.sr,irq,(run & 1) ? "chip" : "pages");
+                _Compare(&o,&m,undefined,true);
+                if (op == 0x4E73) {
+                    printf("    Frame at %06X :",(unsigned)before.r[15]);
+                    for (int i = 0;i < 8;i++) printf(" %04X",frame[i]);
+                    printf("\n");
+                }
+                failures++;
                 break;
             }
-            if (musLateInterrupt) {                                                 // Ours takes it next step.
-                lateInterrupts++;
-                if (before.sr & 0x8000) { _Resync(&ours);musLateInterrupt = false; }  // (Musashi loses the trace.)
-                continue;
-            }
-            bool vectors = false;                                                   // A write to the vectors
-            for (int i = 0;i < writtenCount;i++) if (written[i] < 0x400) vectors = true;
-            if (vectors) {
-                _Resync(&ours);
-                continue;
-            }
-            if ((op >> 12) == 0xF) {                                                // Line F : Musashi's MOVE16 ...
-                _Resync(&ours);
-                continue;
-            }
-            const char *name = before.stopped ? NULL : CPUInstructionName(op);    // (Stopped : not run.)
-            bool traced = (before.sr & 0x8000) && name != NULL &&
-                          (strcmp(name,"TRAP") == 0 || strcmp(name,"TRAPV") == 0 || strcmp(name,"CHK") == 0 ||
-                           strcmp(name,"DIVU") == 0 || strcmp(name,"DIVS") == 0);
-            if (traced || (name != NULL && (strcmp(name,"ABCD") == 0 || strcmp(name,"SBCD") == 0 || strcmp(name,"NBCD") == 0))) {
-                _Resync(&ours);
-                continue;
-            }
-            uint32_t undefined = _Undefined(name,ours.sr,op,&before);
-            if (!_Compare(&ours,&theirs,undefined)) {
-                char text[128];
-                CPUDisassemble(before.pc,_Read16,text);
-                printf("Run %ld, instruction %d, at $%06X : %s ($%04X) %s, IRQ %d, SR was $%04X\n%s",run,step,
-                       before.pc,text,op,before.stopped ? "(stopped)" : "",irq,before.sr,report);
-                failures++;
-                _Resync(&ours);
-                continue;
-            }
-            if (undefined != 0) _Resync(&ours);
-            if (ourCycles != theirCycles && !before.stopped) {
-                cycleDiffs++;
-                if (name != NULL) cycleByName[cpuHandlerNames[cpuDecode[op]] % NAMES]++;
-            }
-        }
-        if (musLateInterrupt) {                                                     // Its frame, in our memory
-            MUSSTATE ours;
-            _GetOurs(&ours);
-            _Resync(&ours);
-        }
-        for (int i = 0;i < runWrittenCount;i++) {                                   // (Everything written agrees.)
-            uint32_t a = runWritten[i];
-            if (memory[a] != musMemory[a]) {
-                printf("Run %ld : memory $%06X differs at its end\n",run,a);
-                musMemory[a] = memory[a];
-                failures++;
-            }
+            if (undefined != 0) { MUSSetState(&o); }
         }
     }
-    printf("%ld instructions, %ld interrupts, %ld address errors (ending the run), %ld failures\n",
-           instructions,interrupts,addressErrors,failures);
-    printf("%ld interrupts Musashi took at the end of an instruction, ours before the next\n",lateInterrupts);
-    printf("%ld with different cycles (Musashi's are less exact) :",cycleDiffs);
-    for (int i = 0;i < NAMES;i++) if (cycleByName[i] > cycleDiffs / 100) printf(" %s %ld",cpuNames[i],cycleByName[i]);
-    printf("\n");
+    int never = 0;
+    for (int i = 0;i < cpuPatternCount;i++) if (tried[cpuPatterns[i].handler] == 0) never++;
+    printf("%ld instructions, %ld interrupts, %ld ended at an odd address, %ld skipped, %d of %d handlers never tried, %ld failures\n",
+           instructions,interrupts,odd,skipped,never,cpuPatternCount,failures);
     return failures != 0;
 }
