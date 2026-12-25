@@ -54,6 +54,7 @@ static int trackOf = -1;                                                        
 static int trackSize = TRACK_MFM;
 static bool isRaw = false;                                                          // Its syncs may be anywhere, not on a byte
 static uint32_t rawBits = 0;static int rawShift = 0;
+static uint32_t chance = 1;                                                         // For where it is when a motor starts : the same each time
 static int position = 0;                                                            // The byte under the head
 static int64_t headTime = 0;                                                        // When it came, in quarters of a colour clock
 static int wordBits = 0;                                                            // Bits of the word so far
@@ -221,8 +222,12 @@ void FLPWriteSignals(uint8_t to) {
         DRIVE *d = &drive[n];
         if ((was & (8 << n)) && _IsChosen(n)) {                                     // The motor is as it is when it is chosen :
             const bool on = !(to & was & 0x80);                                     // (if that changes it too, it is on if it was)
-            if (on && !d->motor) d->motorSince = AMITime();
-            d->motor = on;
+            if (on && !d->motor) {
+                d->motorSince = AMITime();
+                chance = chance * 1103515245 + 12345;                               // Stopping and starting, it is never where it was. If it
+                position = (position + (chance >> 16) % trackSize) % trackSize;     // is, or always so far on, a loader's tries can keep time
+            }                                                                       // with the disk and all miss the hole. (Brides of Dracula
+            d->motor = on;                                                          // did, for 20 seconds on one track.)
         }
         if (_IsChosen(n) && !(was & 1) && (to & 1)) {                               // It steps as the signal goes off
             if (to & 2) { if (d->cylinder > 0) d->cylinder--; } else if (d->cylinder < CYLINDERS - 1) d->cylinder++;
@@ -281,7 +286,12 @@ static void _RawByte(uint8_t b) {
 void KEEPINRAM(FLPRun)(int64_t now) {
     now *= 4;
     const int n = _Chosen();
-    if (n < 0 || !drive[n].motor || track == NULL) { headTime = now;return; }
+    if (n < 0 || !drive[n].motor || track == NULL) {                                // Nothing is read, but it goes on turning
+        const int64_t bytes = (now > headTime) ? (now - headTime) / BYTE_TIME : 0;
+        position = (position + bytes) % trackSize;headTime += bytes * BYTE_TIME;
+        if (now < headTime) headTime = now;
+        return;
+    }
     if (now - headTime > BYTE_TIME * 4000) headTime = now - BYTE_TIME * 4000;
     const bool hasDisk = _HasDisk(&drive[n]);
     if (hasDisk) _FindTrack(n);
@@ -382,6 +392,7 @@ const uint8_t *FLPData(int n) { return drive[n].data; }
 void FLPReset(void) {
     signals = 0xFF;driveCount = wantedDrives;                                       // Those with a disk in are there too
     for (int n = 0;n < FLP_DRIVES;n++) if (drive[n].data != NULL && n >= driveCount) driveCount = n + 1;
+    chance = 1;
     for (int n = 0;n < FLP_DRIVES;n++) { drive[n].motor = false;drive[n].changed = drive[n].data == NULL;if (drive[n].inserting > 1) drive[n].inserting = 1; }
     wordBits = 0;headTime = 0;
 }

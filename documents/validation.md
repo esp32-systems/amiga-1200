@@ -118,7 +118,8 @@
 
 **Of 129 that ended blank at first, 59 now run**, by what is below. The other 70 were looked at beside FS-UAE. In the first comparison FS-UAE had four drives with every game, as ours had, and each drive takes chip RAM that old loaders need : those results were wrong and it was done again with a drive for each disk. Most of the 70 do the same in both. These do not, or are not certain :
 
-- **Dream Zone** starts in FS-UAE, and here only at some drive speeds : 2, 4, 5, 7, 12 and 14 times, but not at 1, 3, 6, 8, 10 or 16. When it fails its process is waiting for an answer from DOS, and the drives' processes are idle. Why is not known.
+- **Dream Zone** starts in FS-UAE, and here only at some drive speeds. Which ones changed when the disk's turning did, so it is a race. When it fails its process is waiting for an answer from DOS, and the drives' processes are idle. Why is not known.
+- **Panza Kick Boxing** starts with the drive at 1 and 2 times, as in FS-UAE, but not at 4 or 8.
 - **Clystron, Future Basket and AnotherWorld** show something different from FS-UAE, and have not been looked into.
 - **Chambers of Shaolin** gets further in FS-UAE. Its title moves the stack, and its last RTS then goes to address 0. It runs through what its loader left in low memory, and whether it lives depends on the timing. Here it does with the drives at 16 times, one of the two copies does at 1, and neither at 8.
 
@@ -128,6 +129,7 @@
 | --- | --- |
 | DF0 must say what it is when its motor is off, which looks like "ready" | Bobs Bad Day |
 | A drive that is chosen just as the motor signal goes off is on | Bobs Bad Day |
+| A disk is somewhere else in its turn each time its motor starts. It had been where it stopped, and a loader's tries (203.2ms each) kept time with it (202.7ms), and missed the index hole for 20 seconds on one track | Brides of Dracula |
 | The custom chips are at all of $DFxxxx, not only $DFF000 | Dennis, which uses $DF009C |
 | A display window whose right comes before its left never shuts | Dragon Wars, Arnhem, Omniplay Basketball |
 | Reading COPJMP jumps, as writing it does | Innocent Until Caught |
