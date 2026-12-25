@@ -1,6 +1,6 @@
 # ROMs
 
-The Amiga needs one : Kickstart 3.1, for the A1200. It isn't in the repository, or built in.
+The Amiga needs one : Kickstart 3.1, for the A1200. To be an A500 as well, it needs Kickstart 1.3. They aren't in the repository, or built in.
 
 ## Where it goes
 
@@ -15,12 +15,13 @@ The Amiga needs one : Kickstart 3.1, for the A1200. It isn't in the repository, 
 | File | Bytes | What it is | SHA-256 |
 | --- | --- | --- | --- |
 | `amiga-os-310-a1200.rom` | 524288 | Kickstart 3.1, 40.068, for the A1200 | `6d43840d4099a74170ea0f0425b6257c3891ebcaa39c4d1840075a9ab22b5707` |
+| `amiga-os-130.rom` | 262144 | Kickstart 1.3, 34.5. Only for the A500 | `ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53` |
 
 The name is Amiga Forever's. Its SHA-1 is `e21545723fe8374e91342617604f1b3d703094f1`, which is also what FS-UAE's documents give for the file of that name (https://fs-uae.net/docs/kickstart-roms/, looked at on 25th December 2026). It was not compared with a copy bought from there.
 
 ### Another one instead
 
-If there is a `/roms/amiga/kick.rom`, it is used, and the usual one isn't needed. It can be 512K or 256K. These start, on the PC :
+If there is a `/roms/amiga/kick.rom`, it is used for the A1200, and the usual one isn't needed. It can be 512K or 256K. These start, on the PC :
 
 | | Bytes | SHA-256 |
 | --- | --- | --- |

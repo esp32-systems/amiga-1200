@@ -4,7 +4,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## For the owner
 
-- **Listen to a tune, on the PC and the board.** Frequencies and levels have been measured, but nobody has listened.
+- **Listen to a tune on the PC.** On the board the sound is as a real Amiga's (the owner, 25th December 2026, Rainbow Islands).
 - **Where the repository goes.** It has no remote (`development/github.md`).
 - Whether it moves to `/aux/systems/amiga`, beside the others. Nothing in it depends on where it is.
 
@@ -12,13 +12,10 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 It can be used, but is shared, so wait if it is busy. The faults below come first (the owner, 25th December 2026).
 
-- The Kickstart ROM is on its SD card now. The version of 25th December (96b7ea3) starts from it, at 50 frames a second, with 75% of core 0 in use at Kickstart's own screen.
-- `pictures/board.py`, for the bitplane and copper changes of 25th December : not run yet, as another project needed the board.
-- The screen that says the ROM is missing : start it with the ROM renamed. `reset cold` isn't enough, as it keeps the ROM it has.
-- The speed of the ten games again. What the chips share moved to `components/chipset`, which should change nothing, but it was only built, not measured.
-- A real gamepad and a USB mouse, in play. The menu.
+- Ten seconds of Populous, Defender of the Crown, and Pinball Illusions' table and introduction again. Part of that introduction dropped frames once. Thirteen others were measured (`limits.md`).
+- A real gamepad, in play.
 - UFO. A whole hard drive, not one partition. `/roms/amiga/kick.rom`.
-- The part of Pinball Illusions' introduction that dropped frames.
+- The menu's Machine, and the version with the end of memory mended : the board has the one before.
 
 ## Faults
 

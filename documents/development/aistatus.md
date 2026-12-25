@@ -6,11 +6,11 @@ Started 24th December 2026, so that another model (or person) can carry on. It s
 
 ## What it is
 
-An emulator of the Amiga 1200 : a 68EC020, 2MB of chip RAM and up to 8MB of fast RAM, the AGA chips, four floppy drives and two hard drives. It runs on the Olimex ESP32-P4-PC and, from the same code, on a PC with SDL3. That is what "twin" means here. It is C, with Python scripts. It follows the C128's design : `/aux/systems/commodore-128`, described in `/aux/systems/common/reference.md`. If the two differ, the C128 is right.
+An emulator of the Amiga 1200, and of an A500 for the games that need one (`bus.isOld`). The A1200 has a 68EC020, 2MB of chip RAM and up to 8MB of fast RAM, the AGA chips, four floppy drives and two hard drives. It runs on the Olimex ESP32-P4-PC and, from the same code, on a PC with SDL3. That is what "twin" means here. It is C, with Python scripts. It follows the C128's design : `/aux/systems/commodore-128`, described in `/aux/systems/common/reference.md`. If the two differ, the C128 is right.
 
 ## Where it is now
 
-**It works, on the PC and the board.** All of the plan's phases are done, but for the owner listening to a tune. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
+**It works, on the PC and the board.** All of the plan's phases are done, but for the owner listening to a tune on the PC, and what `../todo.md` has for the board. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
 
 ## What to do next
 

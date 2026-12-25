@@ -259,17 +259,17 @@ def Interlace(s):
 
 # *******************************************************************************************
 
-def Ours(name,rom):
+def Ours(name,rom,options = []):
     out = os.path.join(OUT,name + "-ours.ppm")
-    subprocess.run([ AMIGA,"-rom",rom,"-speed","0","-frames","200" if name not in SCENES else "60","-screenshot",out ],cwd = OUT,timeout = 50,capture_output = True,check = True,
+    subprocess.run([ AMIGA,"-rom",rom,"-speed","0","-frames","200" if name not in SCENES else "60","-screenshot",out ] + options,cwd = OUT,timeout = 50,capture_output = True,check = True,
                    env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy"))
     return Image.open(out).convert("RGB")
 
-def Theirs(name,rom):
+def Theirs(name,rom,model = "A1200"):
     out = os.path.join(OUT,name + "-uae.ppm")
     if os.path.exists(out) and os.path.getmtime(out) > os.path.getmtime(rom): return Image.open(out).convert("RGB")
     env = dict(os.environ,SDL_VIDEODRIVER = "offscreen",SDL_AUDIODRIVER = "dummy",ALSOFT_DRIVERS = "null",LD_PRELOAD = os.path.join(OUT,"grab.so"),GRAB_SECONDS = "6",GRAB_FILE = out)
-    subprocess.run([ "fs-uae","--base_dir=" + os.path.join(OUT,"uae"),"--amiga_model=A1200","--kickstart_file=" + rom,"--fullscreen=0","--window_width=752",
+    subprocess.run([ "fs-uae","--base_dir=" + os.path.join(OUT,"uae"),"--amiga_model=" + model,"--kickstart_file=" + rom,"--fullscreen=0","--window_width=752",
                      "--window_height=572","--zoom=full","--keep_aspect=0","--video_sync=0","--texture_filter=nearest","--uae_collision_level=full" ],env = env,cwd = OUT,timeout = 50,capture_output = True)
     return Image.open(out).convert("RGB")
 
@@ -304,9 +304,9 @@ def Blits(name,count):
             out += struct.pack(">7H4L4hH",con0,con1,r.choice([ 0xFFFF,r.randrange(65536) ]),r.choice([ 0xFFFF,r.randrange(65536) ]),r.randrange(65536),r.randrange(65536),r.randrange(65536),*p,*m,r.randrange(1,12) << 6 | w)
     return out
 
-def Assemble(source,out):
+def Assemble(source,out,options = []):
     asl = os.environ.get("ASL","/aux/builds/asl-releases/asl")
-    subprocess.run([ asl,"-q","-o",out + ".p",os.path.join(HERE,source) ],check = True)
+    subprocess.run([ asl,"-q" ] + options + [ "-o",out + ".p",os.path.join(HERE,source) ],check = True)
     subprocess.run([ os.path.join(os.path.dirname(asl),"p2bin"),"-q",out + ".p",out ],check = True,capture_output = True)
 
 def Compare(name):

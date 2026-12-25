@@ -5,7 +5,7 @@ Programs from outside, on the PC unless it says the board. Tests of the emulator
 | Program | What was seen |
 | --- | --- |
 | Workbench 3.1 | Starts from a disk and from a hard drive, on both. A drawer opened by the mouse, menus, and typing at the CLI |
-| Workbench 1.3 | A copy of it writes a file, which is there after starting again |
+| Workbench 1.3 | Starts on the A500 too. A copy of it writes a file, which is there after starting again |
 | Paradroid 90 | Played, with a joystick, and with the arrow keys as one. In play on the board |
 | Defender of the Crown | Played with the mouse, to the map. The same on the board |
 | Pinball Dreams | At a table, on the board |
@@ -14,6 +14,7 @@ Programs from outside, on the PC unless it says the board. Tests of the emulator
 | Dungeon Master II AGA | In the dungeon, from its hard drive image, on the board |
 | Banshee, Chaos Engine, Civilization, Diggers, Guardian, Roadkill (all AGA) | Past their first screens on the board |
 | Rise of the Dragon, Dune II, Colonization | Start from hard drive images. Most need a Workbench as the other drive, as they have no commands of their own |
+| Rainbow Islands | As an A500 : the owner finished the first level on the board, and four games were played to their end on the PC. As an A1200 it crashes (`limits.md`) |
 | UFO | Starts. Not tried on the board |
 
 ## The whole collection

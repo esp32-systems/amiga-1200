@@ -304,9 +304,9 @@ Asked for by the owner on 25th December 2026, after Rainbow Islands crashed : it
 - [x] The 68000 : a second build of the instructions from the same generator, with its own times, frames, address errors and illegal instructions. Tested against Musashi's 68000, its cycles too. (And SingleStepTests' : 1,000,060 with no failures, and the same cycles but for DIV, CHK and ADDQ.L to An.)
 - [x] The machine : its memory, no Gayle, and the first chips (what they say they are, and what they don't have).
 - [x] Kickstart 1.3 from `/roms/amiga/amiga-os-130.rom`, only needed for the A500.
-- [ ] Changed from the menu, the settings, the command line and `control.py`.
-- [ ] Its times beside FS-UAE's A500 (`times.py`).
-- [ ] Rainbow Islands plays, on the PC and the board, and the A1200 is as it was, byte for byte.
+- [x] Changed from the menu, the settings, the command line and `control.py`.
+- [x] Its times beside FS-UAE's A500 (`times.py`). Within 1% but for a blit and copying at once (4%) with no picture ; 4% quick on average with 4 low planes, and with 4 high ones, where multiplies and divides are far too quick, as on the A1200.
+- [x] Rainbow Islands plays, on the PC and the board (the owner finished its first level), and the A1200 is as it was, byte for byte.
 - [ ] The games that end blank on the A1200, tried on it.
 - [ ] The documents.
 

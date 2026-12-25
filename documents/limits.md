@@ -26,6 +26,7 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 
 These have faults of their own, mostly put there by whoever cracked them, and depend on luck or on an older Kickstart. Each was followed in both emulators.
 
+- **Rainbow Islands** : its stack for interrupts is just above its variables. An A1200's processor pushes 8 bytes for an interrupt where a 68000 pushes 6, and that is enough to write over an address it jumps to. A red screen after a few seconds, in FS-UAE's A1200 too. It works as an A500.
 - **Dream Zone** : a task of its music has too small a stack for Kickstart 3.1's audio device, and writes over whatever is below. It failed 2 times in 8 in FS-UAE. Here it fails 46 times in 48 with the drive at 8 times, and about half the time at 1, 2 and 4. So use one of those, and try again.
 - **Chambers of Shaolin** : it returns to an address it never kept, and gets through if what is left in memory happens to be an illegal instruction. It did 35 times in 48 here. Try again.
 - **Clystron** : its introduction closes the Shell's window without asking. If the console is just then about to use it, everything waits for ever. With the drive at 1 and 8 times it does that here, and at 2 and 4 it works, though the screen is black for over a minute and a half. FS-UAE didn't fail in 8 tries. Here it depends on the line of the picture on which it closes the window, but it isn't proved that FS-UAE could fail too.
@@ -34,7 +35,7 @@ These have faults of their own, mostly put there by whoever cracked them, and de
 
 ## Games on the board
 
-These were measured before the chips' shared header and the ROM as a file (25th December 2026). Neither should change the speed, but it hasn't been measured since.
+Thirteen of these were measured again after the chips' shared header and the ROM as a file (Paradroid 90, Project-X, Super Stardust, Pinball Dreams, Deluxe Galaga, Aladdin, Banshee, Roadkill, Chaos Engine, Guardian, Civilization, Diggers and Breathless), and all kept 49.9 to 50 frames, with at most 84% of core 0. Rainbow Islands, as an A500, keeps 50 with 71%.
 
 At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Core 0 is the Amiga, and core 1 the picture. Frames are those the Amiga did, and those that were shown.
 

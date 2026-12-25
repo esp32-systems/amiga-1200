@@ -185,7 +185,14 @@ uint32_t AMIGetFast(void) { return wantedFast; }
 
 bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
 
+//
+//      A program that goes wrong can run off the end of its memory. The CPU only looks for that each time it is started, so there
+//      is some spare after all of them : more than it can do in a line at 8 times the speed.
+//
+#define SPARE               (0x4000)
+
 static uint8_t *_Allocate(uint32_t size) {
+    size += SPARE;
     #ifdef RUNTIME
     return calloc(1,size);
     #else
@@ -226,7 +233,7 @@ static void _ResetDevices(void) {                                               
 bool AMIInitialise(void) {
     static const CPUMACHINE machine = { _Read,_Write,_ResetDevices,NULL };
     if (bus.chip == NULL) {
-        bus.chip = _Allocate(BUS_CHIP_SIZE + 64);amiga.rom = _Allocate(AMI_ROM_SIZE);
+        bus.chip = _Allocate(BUS_CHIP_SIZE);amiga.rom = _Allocate(AMI_ROM_SIZE);
         if (bus.chip == NULL || amiga.rom == NULL || !CPUInitialise(&machine,bus.chip,BUS_CHIP_SIZE)) return false;
     }
     CPUSetPages(0xF8,8,amiga.rom,NULL);CPUSetPages(0xE0,8,amiga.rom,NULL);

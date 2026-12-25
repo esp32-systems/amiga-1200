@@ -4,6 +4,12 @@ What has changed, newest first. Commits have the detail.
 
 ## 25th December 2026
 
+### An A500 as well
+
+Rainbow Islands crashed on the board after a few seconds, and does on FS-UAE's A1200 too : it has no room for a 68020's longer interrupt frames. So the emulator can be an A500 : a 68000, the first chips, 1MB and Kickstart 1.3. The menu's Machine changes it, or `-machine 500`, or `control.py machine 500`. The A1200 does what it did, byte for byte, in 12 programs.
+
+- **A program that ran off the end of memory crashed the emulator.** Double Dragon 2 did it, as an A500, but an A1200's could have. Now it goes on at the next address, as on a real one.
+
 ### The copper wakes in a clock of its own
 
 When a WAIT ends, the copper needs a free clock to wake in, and a bitplane may have it : then it is 2 clocks later. Planes 7 and 8, and super high resolution, now take their clocks from it too. `pictures.py switch` is now the same as FS-UAE's (it was 7,848 pixels different), and `planes`, `late`, `colours`, `windows` and `sprites32` are nearer. `fetch` has 41 more, on the last line of three high resolution bands. 12 programs gave the same picture, memory and sound as before. Not yet tried on the board.

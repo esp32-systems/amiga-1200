@@ -60,6 +60,8 @@ Put the board's SD card in your PC. Create a folder on it called `roms`, and ins
 
 If the ROM is missing or isn't the right one, the screen says so.
 
+Some older games need an A500 instead of an A1200. If you want that too, add its ROM, Kickstart 1.3, to the same folder with the name `amiga-os-130.rom`. Then choose the machine in the menu.
+
 ### Updating
 
 To install a newer version, copy its `amiga-board.bin` to the board in the same way. This doesn't change the SD card, so you keep your ROM, disks and settings.

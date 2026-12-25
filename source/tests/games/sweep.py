@@ -8,9 +8,10 @@
 #
 # *******************************************************************************************
 #
-#       sweep.py [-a N] [-f FIRST] [-s SECONDS] [-u] [-l LIST]
+#       sweep.py [-a N] [-f FIRST] [-s SECONDS] [-m MACHINE] [-u] [-l LIST]
 #           -a -f       Every Nth, from which
 #           -l          Those in a file, a name on each line, instead (such as an earlier build/sweep/bad.txt)
+#           -m          Which machine, 1200 or 500
 #           -u          FS-UAE's beside each, the least alike first (with how much, 0 to 1)
 #
 #       Everything is pressed in turn : fire, the mouse's button, Return, space. The results are in build/sweep : results.txt,
@@ -46,7 +47,7 @@ def Run(n,name,a):
         frames = int(a.s * 50);every = frames // PICTURES;said = "ok"
         options = [ x for i,d in enumerate(disks[:4]) for x in ("-df{0}".format(i),"/" + d) ]
         try:
-            r = subprocess.run([ G.ROOT + "/build/amiga","-speed","0","-frames",str(frames + 1),"-every",str(every),"-screenshot","p","-do",G.InFrames(Presses(a.s)) ] + options,
+            r = subprocess.run([ G.ROOT + "/build/amiga","-machine",a.m,"-speed","0","-frames",str(frames + 1),"-every",str(every),"-screenshot","p","-do",G.InFrames(Presses(a.s)) ] + options,
                 cwd = place,capture_output = True,timeout = 100,env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy"))
             if r.returncode != 0: said = "CRASH {0}".format(r.returncode)
         except subprocess.TimeoutExpired: said = "TOO LONG"
@@ -57,7 +58,7 @@ def Run(n,name,a):
         theirs = []
         if a.u:
             times = [ int(a.s * (i + 1) / PICTURES) for i in range(PICTURES) ];o = place + "/u.ppm"
-            subprocess.run([ os.path.join(G.HERE,"uae.sh"),",".join(map(str,times)),o ] + [ place + "/" + d for d in disks[:4] ],capture_output = True,timeout = a.s + 60,env = dict(os.environ,GRAB_DO = Presses(a.s)))
+            subprocess.run([ os.path.join(G.HERE,"uae.sh"),",".join(map(str,times)),o ] + [ place + "/" + d for d in disks[:4] ],capture_output = True,timeout = a.s + 60,env = dict(os.environ,GRAB_DO = Presses(a.s),UAE_MODEL = a.m))
             theirs = [ Image.open(o + str(i + 1)).convert("RGB").resize(SMALL) for i in range(PICTURES) if os.path.exists(o + str(i + 1)) ]
             if theirs: said += " {0:.2f}".format(max(Alike(p,t) for p in full[-3:] for t in theirs[-3:]))
         return n,title,said,[ p.resize(SMALL) for p in full ],theirs
@@ -66,7 +67,7 @@ def Run(n,name,a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("-a",type = int,default = 1);p.add_argument("-f",type = int,default = 0);p.add_argument("-s",type = float,default = 90);p.add_argument("-u",action = "store_true");p.add_argument("-l")
+    p.add_argument("-a",type = int,default = 1);p.add_argument("-f",type = int,default = 0);p.add_argument("-s",type = float,default = 90);p.add_argument("-u",action = "store_true");p.add_argument("-l");p.add_argument("-m",default = "1200")
     p.add_argument("-w",default = "");p.add_argument("-j",type = int,default = 12);a = p.parse_args();os.makedirs(OUT,exist_ok = True)
     G.shutil.copy = lambda f,t : os.symlink(f,t)                                    # (Only a link in here, not a copy in disks/)
     G.DISKS = tempfile.mkdtemp(prefix = "links",dir = OUT)

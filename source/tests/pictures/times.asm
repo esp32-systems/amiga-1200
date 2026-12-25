@@ -9,7 +9,11 @@
 ;
 ;       How long things take, in the CIA's clocks (709,379 a second), shown as a word each, 4 lines high. times.py has the names.
 ;
+        ifdef   OLD                         ; An A500's : it has no cache, and no scaled index
+        cpu     68000
+        elseif
         cpu     68020
+        endif
         supmode on
         org     $F80000
         dc.w    $1114,$4EF9
@@ -20,7 +24,9 @@ start:  lea     $DFF000,a5
         moveq   #9,d0                       ; The cache emptied, and on or off
         and.w   flag(pc),d0
         or.w    #8,d0
+        ifndef  OLD
         movec   d0,cacr
+        endif
         move.w  #$7FFF,$09A(a5)
         move.w  #$7FFF,$096(a5)
         move.b  #3,$BFE201
@@ -215,9 +221,17 @@ indirect:
         lea     $30000,a0
         moveq   #0,d1
         move.w  #299,d0
-j1:     move.w  4(a0,d1.w*2),d2
+j1:     ifdef   OLD
+        move.w  4(a0,d1.w),d2
+        elseif
+        move.w  4(a0,d1.w*2),d2
+        endif
         add.w   d2,8(a0)
+        ifdef   OLD
+        addq.w  #2,d1
+        elseif
         addq.w  #1,d1
+        endif
         dbra    d0,j1
         rts
 bits:   move.w  #299,d0

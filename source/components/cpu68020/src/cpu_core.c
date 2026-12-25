@@ -478,6 +478,7 @@ int QUICK CPUExecute(int cycles) {
     c->cyc = c->given = cycles;c->saved = 0;
     const bool breaks = (c->breakAddress[0] & c->breakAddress[1]) != -1;
     c->breakHit = false;
+    if (UNLIKELY((uintptr_t)c->pc - c->pcBase - c->codeStart >= c->codeSize)) CPUSetPC(CPUGetPC()); // It ran off the end of its memory
     while (c->cyc > 0) {
         if (UNLIKELY(c->halted)) { c->cyc = 0;break; }
         if (UNLIKELY(c->irqLevel > c->intMask || c->irqLevel == 7 || c->nmiTaken)) _Interrupt();

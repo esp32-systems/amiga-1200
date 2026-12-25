@@ -422,7 +422,7 @@ static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink
  */
 static void _Draw(void) {
     static const char *titles[] = { "DF0","DF1","DF2","DF3","Hard drive 0","Hard drive 1" };
-    const char *title = !browsing ? "Amiga 1200" : titles[browsingFor];
+    const char *title = !browsing ? (AMIGetModel() == 500 ? "Amiga 500" : "Amiga 1200") : titles[browsingFor];
     memset(text,' ',sizeof(text));
     for (int row = 0;row < ROWS;row++) text[row][COLUMNS] = '\0';
     _Print(0,(COLUMNS - (int)strlen(title)) / 2,title);
