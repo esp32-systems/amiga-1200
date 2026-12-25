@@ -25,6 +25,7 @@
 #define SECTOR_MFM          (1088)                                                  // Bytes, for a sector of 512
 #define TRACK_DATA          (SECTORS * 512)
 #define TRACK_MFM           (12668)                                                 // Once round, at 300 a minute
+#define RAW_MFM             (16384)                                                 // At most, for a track in an extended ADF
 #define CYLINDERS           (84)
 #define DISK_SIZE           (80 * 2 * TRACK_DATA)
 #define MAX_SIZE            (CYLINDERS * 2 * TRACK_DATA)
@@ -40,7 +41,7 @@ typedef struct {
     int64_t motorSince;
     int idBit;
     int inserting;                                                                  // Frames till what is in it shows
-    bool isDirty,isProtected;
+    bool isDirty,isProtected,isExtended;                                            // isExtended : see _MakeRaw
     int dirtyFrames;
 } DRIVE;
 
@@ -50,6 +51,9 @@ static int driveCount = 2,wantedDrives = 2,speed = 1;
 
 static uint8_t *track = NULL;                                                       // The MFM of
 static int trackOf = -1;                                                            // this drive * 256 + cylinder * 2 + side
+static int trackSize = TRACK_MFM;
+static bool isRaw = false;                                                          // Its syncs may be anywhere, not on a byte
+static uint32_t rawBits = 0;static int rawShift = 0;
 static int position = 0;                                                            // The byte under the head
 static int64_t headTime = 0;                                                        // When it came, in quarters of a colour clock
 static int wordBits = 0;                                                            // Bits of the word so far
@@ -112,6 +116,38 @@ static void _MakeTrack(const uint8_t *data,int number) {
         p = q;
     }
     p[0] = (p[-1] & 1) ? 0x2A : 0xAA;
+}
+
+/**
+ * @brief      A track of an extended ADF, for games with their own kind. Each has a list of its tracks, then their data.
+ *
+ *             "UAE--ADF" : 160 of a sync word and a length. With no sync it is ordinary sectors, or else MFM, after the sync.
+ *             "UAE-1ADF" : how many, then 12 bytes for each : its kind (1 is MFM), its length, and how many bits of that are used.
+ */
+static void _MakeRaw(const DRIVE *d,int number) {
+    const uint8_t *p = d->data;
+    const bool isNew = memcmp(p,"UAE-1ADF",8) == 0;
+    const int count = isNew ? (p[10] << 8) | p[11] : 160,each = isNew ? 12 : 4,list = isNew ? 12 : 8;
+    uint32_t at = list + count * each,length = 0,used = 0;
+    int sync = 0;
+    bool isMFM = false;
+    memset(track,0xAA,TRACK_MFM + 4);trackSize = TRACK_MFM;
+    if (number >= count || at > d->size) return;
+    for (int i = 0;i <= number;i++) {
+        const uint8_t *e = p + list + i * each;
+        at += length;
+        if (isNew) { isMFM = e[3] == 1;length = _Long(e + 4);used = (_Long(e + 8) + 7) / 8; }
+        else { sync = (e[0] << 8) | e[1];isMFM = sync != 0;length = used = (e[2] << 8) | e[3]; }
+        if (length > d->size || at > d->size - length) return;                      // (It is cut short, or damaged.)
+    }
+    if (!isMFM) { if (length >= TRACK_DATA) _MakeTrack(p + at,number);return; }
+    if (used > length || used == 0) used = length;
+    if (used > RAW_MFM - 2) used = RAW_MFM - 2;
+    if (used < 16) return;                                                          // Nothing is on it
+    uint8_t *to = track;
+    if (!isNew) { *to++ = sync >> 8;*to++ = sync; }
+    memcpy(to,p + at,used);
+    trackSize = to - track + used;isRaw = true;
 }
 
 /**
@@ -204,8 +240,9 @@ void FLPWriteSignals(uint8_t to) {
 static void _FindTrack(int n) {
     const int cylinder = drive[n].cylinder,wanted = n * 256 + cylinder * 2 + _Side();
     if (wanted == trackOf) return;
-    trackOf = wanted;
-    _MakeTrack(drive[n].data + (wanted & 0xFF) * TRACK_DATA,wanted & 0xFF);
+    trackOf = wanted;trackSize = TRACK_MFM;isRaw = false;rawShift = 0;
+    if (drive[n].isExtended) _MakeRaw(&drive[n],wanted & 0xFF);
+    else _MakeTrack(drive[n].data + (wanted & 0xFF) * TRACK_DATA,wanted & 0xFF);
 }
 
 static void _Byte(uint8_t b) {
@@ -221,6 +258,21 @@ static void _Byte(uint8_t b) {
         }
     }
     if (wordBits >= 16) { wordBits = 0;PAUDiskWord(paula.disk.word); }
+}
+
+//
+//      A raw track's syncs can be between two bytes. What comes after one is lined up with it, as Paula does.
+//
+static void _RawByte(uint8_t b) {
+    rawBits = (rawBits << 8) | b;
+    for (int s = 0;s < 8;s++) {
+        if (s != rawShift && ((rawBits >> s) & 0xFFFF) == paula.disk.sync && (paula.adkcon & 0x0400)) {
+            rawShift = s;
+            paula.disk.word = (paula.disk.word & 0xFF00) | ((rawBits >> (s + 8)) & 0xFF);
+            break;
+        }
+    }
+    _Byte(rawBits >> rawShift);
 }
 
 /**
@@ -243,8 +295,8 @@ void KEEPINRAM(FLPRun)(int64_t now) {
                     if (writtenSize < TRACK_MFM * 2 - 2) { written[writtenSize++] = d >> 8;written[writtenSize++] = d; }
                     if (!paula.disk.isOn) { FLPStopWriting();PAUSetRequest(INT_DSKBLK); }
                 }
-            } else if (hasDisk) _Byte(track[position]);
-            if (++position >= TRACK_MFM) {
+            } else if (hasDisk) { if (isRaw) _RawByte(track[position]); else _Byte(track[position]); }
+            if (++position >= trackSize) {
                 position = 0;
                 if (hasDisk) CIAFlag(&cia2,4);                                      // The index hole
             }
@@ -301,20 +353,22 @@ void FLPFrame(void) {
 bool FLPInsertData(int n,uint8_t *data,uint32_t size,const char *name) {
     if (n < 0 || n >= FLP_DRIVES) { free(data);return false; }
     if (track == NULL) {
-        track = malloc(TRACK_MFM + 16);written = malloc(TRACK_MFM * 2 + 16);
+        track = malloc(RAW_MFM + 16);written = malloc(TRACK_MFM * 2 + 16);
         if (track == NULL || written == NULL) { free(data);return false; }
     }
     DRIVE *d = &drive[n];
-    if (data != NULL && (size < TRACK_DATA || size > 0x200000)) { free(data);return false; }
+    const bool isExtended = data != NULL && size > 2000 && (memcmp(data,"UAE--ADF",8) == 0 || memcmp(data,"UAE-1ADF",8) == 0);
+    if (data != NULL && (size < TRACK_DATA || size > (isExtended ? 0x400000 : 0x200000))) { free(data);return false; }
     if (d->isDirty) FLPSave(n,d->name,d->data,d->size);
-    if (data != NULL && size != MAX_SIZE) {                                         // Room for every track
+    if (data != NULL && size != MAX_SIZE && !isExtended) {                                       // Room for every track
         uint8_t *all = realloc(data,MAX_SIZE);
         if (all == NULL) { free(data);return false; }
         data = all;
         if (size < MAX_SIZE) memset(data + size,0,MAX_SIZE - size); else size = MAX_SIZE;
     }
     free(d->data);
-    d->data = data;d->size = (size < DISK_SIZE) ? DISK_SIZE : size / TRACK_DATA * TRACK_DATA;
+    d->isExtended = d->isProtected = isExtended;                                    // (They are only read.)
+    d->data = data;d->size = isExtended ? size : (size < DISK_SIZE) ? DISK_SIZE : size / TRACK_DATA * TRACK_DATA;
     d->isDirty = false;d->changed = true;d->inserting = 25;                         // (So that a change is always noticed)
     snprintf(d->name,sizeof(d->name),"%s",(data == NULL || name == NULL) ? "" : name);
     if (trackOf >> 8 == n) trackOf = -1;
