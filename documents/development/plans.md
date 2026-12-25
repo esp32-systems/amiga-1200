@@ -310,6 +310,41 @@ Asked for by the owner on 25th December 2026, after Rainbow Islands crashed : it
 - [x] The games that end blank on the A1200, tried on it : of 70, 37 now run, and 32 do as FS-UAE's A500 does (mostly a menu that waits for a key). Body Blows Galactic needs 1MB of chip RAM, and fails in both.
 - [x] The documents.
 
+### 15. More memory
+
+Phases 15 to 18 were asked for by the owner on 25th December 2026, for the version after v1.0 : "add enhancements ; 1Mb Chip RAM, more Fast RAM if sensible, NTSC support optionally, have a directory in the SDCard that operates as a Hard Drive without any encoding, extended to the A500, and if it will work, the CD32". All of them are off unless chosen, so what works now stays as it is, byte for byte.
+
+- [ ] An A500 with 1MB of chip RAM, and the Agnus that goes with it. The 512K at $C00000 stays.
+- [ ] Fast RAM on the A500 too, 0 to 8MB.
+- [ ] Is more than 8MB sensible on the A1200 ? Its 68EC020 has 24 address lines, and 8MB fills the space for it. More needs another processor's addresses, and the board has 32MB for everything. Looked at, and the answer written here.
+- [ ] **Done when** Kickstart 1.3 and 3.1 find each size, Body Blows Galactic starts on the A500, and the speeds on the board are known.
+
+### 16. NTSC
+
+- [ ] The clock (3579545 colour clocks a second), 262 and 263 lines, lines of 227 and 228 in turn, and 60 frames a second. Agnus and Alice say which they are.
+- [ ] Changed from the menu, the settings, the command line and `control.py`. PAL unless chosen.
+- [ ] Sound, drives and the CIAs' clocks follow. On the board, the display's 60Hz is in step with it.
+- [ ] **Done when** the test pictures and times match FS-UAE's NTSC machines, and it is at full speed on the board : there is a sixth less time for each frame, but fewer lines in it.
+
+### 17. A directory as a hard drive
+
+`/amiga/drive` on the SD card is a hard drive, DH0 or whichever is free. Its files are ordinary ones, so a PC can put them there, and nothing is packed in an image.
+
+- [ ] A board found by autoconfig, with its own small ROM in 68000 code, that adds the device to AmigaDOS and can start from it. The code is written here, not taken from UAE. (Kickstart 1.3 and later can start from one.)
+- [ ] The file system : AmigaDOS's packets, answered in C from the storage component. Reading, writing, making, renaming, deleting, listing, and how much is free.
+- [ ] What FAT can't keep (protection bits, comments, some letters in names) goes in a small text file beside them.
+- [ ] On the A1200 and the A500.
+- [ ] **Done when** Workbench 1.3 and 3.1 start from a directory, a game's loose files run from one, files written by the Amiga read back the same on a PC, and pulling the power out loses no more than what was being written.
+
+### 18. The CD32
+
+An A1200 with a CD drive, a gamepad with more buttons, 1K that keeps its contents, and Akiko, which runs them and turns pixels into planes. **It needs a CD32's own ROMs** (Kickstart 3.1 for it, and its extended ROM, 512K each), and a CD image to try. Neither is here.
+
+- [ ] Akiko's pixels to planes, its identity, and the memory that keeps its contents.
+- [ ] The gamepad's seven buttons.
+- [ ] The CD : ISO, and CUE with BIN, read from the SD card. Data, and music tracks mixed with Paula's.
+- [ ] **Done when** its own starting screen appears, a CD game plays on the PC and the board, and music tracks play.
+
 ## The games
 
 1,955 files, 1.9GB (counted on 24th December 2026) : 1,905 ZIP, 32 ADF, 4 ADZ and 8 RP2, and a few texts. Eight ZIPs were looked in : five hold ADFs, two an HDF, and one loose files (Doom). Names below are from the directory's list. **None has been run.**
