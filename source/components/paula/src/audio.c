@@ -41,6 +41,7 @@ static int32_t filtered[2][2],last[2];
 void AUDSetRate(int hertz) { rate = hertz;step = (uint32_t)((uint64_t)AMI_CLOCK * 256 / hertz); }
 void AUDSetFilter(bool on) { filterOn = on; }
 void AUDSetSeparation(int percent) { separation = percent; }
+int AUDGetSeparation(void) { return separation; }
 
 void AUDReset(void) {
     memset(channel,0,sizeof(channel));

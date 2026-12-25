@@ -41,6 +41,7 @@ extern AMIMACHINE amiga;
 
 bool AMIInitialise(const uint8_t *rom,uint32_t romSize);                            // The ROM's bytes, as they are in its file
 bool AMISetROM(const uint8_t *rom,uint32_t romSize);                                // 512K or 256K. false : it isn't one
+uint32_t AMIGetFast(void);                                                          // What it is to be
 bool AMISetFast(uint32_t size);                                                     // From the next reset
 void AMIReset(bool isCold);
 void AMIRunFrame(bool draw);

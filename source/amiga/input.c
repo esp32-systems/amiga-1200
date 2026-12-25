@@ -13,17 +13,26 @@
 //
 //      Ctrl-Escape     Restart (as Ctrl and both Amiga keys do. Windows is Amiga, and so are Right Ctrl and Menu)
 //      Ctrl-F12        The CPU's turbo, on or off
+//      F12             The menu (and so does Print Screen)
+//      F11             The next disk of the game, in DF0. With Ctrl, in DF1
+//
+//      The arrows, Right Ctrl and Right Alt can be a joystick instead (in the menu), in the first joystick's port.
 //
 
 #include "amiga.h"
 #include "amiga_module.h"
 #include "usb_keycodes.h"
 #include "input.h"
+#include "menu.h"
+#include "floppy_module.h"
 #ifdef CPU_DEBUGGER
 #include "cpu_debugger.h"
 #endif
 
 static volatile bool resetWanted = false,turboWanted = false;
+static volatile int diskWanted = -1;
+static int firstPort = 1,keyJoystick = 0;
+static volatile int keyPad = 0;                                                     // What those keys say
 static volatile uint16_t keys[64];                                                  // From the keyboard's task to the Amiga's
 static volatile uint32_t keysIn = 0,keysOut = 0;
 
@@ -37,10 +46,21 @@ static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
     const bool ctrl = (modifiers & 0x11) != 0;
     if (isDown && code == KEY_ESC && ctrl) { resetWanted = true;return; }
     if (isDown && code == KEY_F12 && ctrl) { turboWanted = true;return; }
+    if (!isDown || !ctrl) if (isDown ? MENKey(code) : false) return;
+    if (code == KEY_F11) { if (isDown) diskWanted = ctrl ? 1 : 0;return; }
+    if (keyJoystick) {
+        static const uint8_t pads[6] = { KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_RIGHTCTRL,KEY_RIGHTALT };
+        for (int i = 0;i < 6;i++) if (code == pads[i]) { keyPad = isDown ? keyPad | (1 << i) : keyPad & ~(1 << i);return; }
+    }
     if (keysIn - keysOut < 64) { keys[keysIn & 63] = code | (isDown ? 0x100 : 0);__sync_synchronize();keysIn++; }
 }
 
 void INPInitialise(void) { KBDSetKeyHandler(_KeyChanged); }
+void INPKey(uint8_t code,uint8_t modifiers,bool isDown) { _KeyChanged(code,modifiers,isDown); }
+int INPGetFirstPort(void) { return firstPort; }
+void INPSetFirstPort(int n) { firstPort = n & 1;CTRSetJoystick(0,0);CTRSetJoystick(1,0); }
+int INPGetKeyJoystick(void) { return keyJoystick; }
+void INPSetKeyJoystick(int on) { keyJoystick = on != 0;keyPad = 0; }
 
 static int _Pad(int n) {
     const HIDGAMEPAD *p = HIDReadGamepad(n);
@@ -54,9 +74,9 @@ void INPUpdate(void) {
     static int32_t lastX,lastY,lastButtons = 0;
     static bool wasMouse = false;
     while (keysOut != keysIn) { const uint16_t k = keys[keysOut & 63];keysOut++;KEYPressUSB(k & 0xFF,(k & 0x100) != 0); }
-    for (int n = 0;n < 2;n++) {                                                     // The first is in port 2, as games want
-        const int pad = _Pad(n);
-        if (pad != lastPad[n]) { lastPad[n] = pad;CTRSetJoystick(1 - n,pad); }
+    for (int n = 0;n < 2;n++) {                                                     // The first is in port 2, as games want, or the other
+        const int pad = _Pad(n) | ((n == 0) ? keyPad : 0);
+        if (pad != lastPad[n]) { lastPad[n] = pad;CTRSetJoystick(n ? 1 - firstPort : firstPort,pad); }
     }
     int32_t x,y,buttons;
     if (HIDGetMouseMovement(&x,&y)) {                                               // How far, since it started
@@ -65,6 +85,7 @@ void INPUpdate(void) {
         HIDGetMouseStatus(NULL,NULL,&buttons);
         if (buttons != lastButtons) { lastButtons = buttons;CTRSetButtons(0,buttons); }
     }
+    if (diskWanted >= 0) { const int n = diskWanted;diskWanted = -1;if (FLPNextDisk(n)) LOG("DF%d : %s",n,FLPWhere(n)); }
     if (turboWanted) { turboWanted = false;AMISetTurbo((AMIGetTurbo() == 1) ? 4 : 1); }
     if (resetWanted) { resetWanted = false;AMIReset(false); }
 }

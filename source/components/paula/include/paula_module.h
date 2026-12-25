@@ -51,4 +51,5 @@ void AUDLine(void);
 void AUDSetFilter(bool on);
 void AUDFill(int16_t *stereo,int frames);                                           // The sound output's source
 void AUDSetRate(int hertz);
+int AUDGetSeparation(void);
 void AUDSetSeparation(int percent);                                                 // 100 : as a real one. Less mixes the two

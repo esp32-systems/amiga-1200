@@ -54,3 +54,13 @@
 - What the blitter writes must go out one word later than it reads. Ours was at once.
 - The B data written by a program while shifting downwards mixed in the wrong bits.
 - The CPU was not held up by the display or the blitter at all. With 4 high planes an A1200 is 3.4 times slower.
+
+## Phase 6 : floppies
+
+- `make` in `source/components/floppy/test` : the drives' own code, with a coder and decoder in Python that share nothing with it. All 160 tracks read back, at the real speed and at 8 times. Tracks written with the sectors in any order and off byte boundaries are all kept. The signals, the identity, and once round (202.7ms) are right. ZIPs (packed, stored, with an ADZ in one) and ADZ give their disks. 200 damaged ZIPs did no harm.
+- In the emulator : a copy of Workbench 1.3 writes a file, the ADF is saved, and a new start reads it back. The same from the second disk of a ZIP, which isn't changed.
+- Workbench 3.1 starts from DF0 on the PC and the board, and the Install disk on the PC.
+
+### Mistakes it found
+
+- Paula's DMA was started before the disk had caught up, and with an old sync. Junk words came first, tracks written lost their sectors, and AmigaDOS crashed. The test in `components/floppy` couldn't show it, as it has its own small Paula.

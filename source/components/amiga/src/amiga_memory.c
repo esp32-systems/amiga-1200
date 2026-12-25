@@ -170,6 +170,8 @@ bool AMISetROM(const uint8_t *rom,uint32_t size) {
     return true;
 }
 
+uint32_t AMIGetFast(void) { return wantedFast; }
+
 bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
 
 static uint8_t *_Allocate(uint32_t size) {

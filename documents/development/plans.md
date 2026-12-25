@@ -234,9 +234,9 @@ The steps, in order, each kept only if it measures better : busiest instructions
 - [x] Paula's disk DMA, with its sync word.
 - [x] Writing, back to the ADF. (AmigaDOS writes a file, and it is there after starting again.)
 - [x] ZIP and ADZ, with several disks in one. Ours, or the P4's own ROM routine if it suits. Written to a copy, never to the archive. (Our own. Saved in /amiga/saves.)
-- [ ] The menu : disks in four drives, and changing them quickly for games on many.
-- [ ] A faster drive, in the menu.
-- [ ] **Done when** Workbench or a plain game starts from DF0 on both.
+- [x] The menu : disks in four drives, and changing them quickly for games on many. (F12 or Print Screen. F11 puts the next disk in.)
+- [x] A faster drive, in the menu. (Workbench 3.1 is there in 36 seconds as a real one, 16 at 8 times.)
+- [x] **Done when** Workbench or a plain game starts from DF0 on both. (Workbench 3.1, on both. The board keeps 50 frames a second, with 78% of core 0.)
 
 ### 7. Keyboard, mouse and joysticks
 

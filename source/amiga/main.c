@@ -39,6 +39,7 @@
 #include "floppy_module.h"
 #include "control_module.h"
 #include "input.h"
+#include "menu.h"
 #ifdef CPU_DEBUGGER
 #include "cpu_debugger.h"
 #endif
@@ -54,7 +55,7 @@ extern const uint32_t amiga_rom_size;
 
 static uint32_t framesWanted = 0,every = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL,*soundFile = NULL;
-static char *toDo = NULL;
+static char *toDo = NULL,*menuKeys = NULL;
 
 /**
  * @brief      All of a file from the PC. NULL if it can't be read.
@@ -115,6 +116,7 @@ static void _Options(void) {
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-wav") == 0) soundFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
+        if (strcmp(option,"-menu") == 0) menuKeys = strdup(value);
         if (strcmp(option,"-do") == 0) toDo = strdup(value);
     }
 }
@@ -157,6 +159,7 @@ static void _Do(const char *what,bool isDown) {
     for (unsigned i = 0;i < sizeof(moves) / sizeof(moves[0]);i++) if (strcmp(what,moves[i].name) == 0) {
         if (moves[i].joystick != 0) CTRSetJoystick(moves[i].port,isDown ? moves[i].joystick : 0); else CTRSetButtons(0,isDown ? moves[i].button : 0);
     }
+    if (strncmp(what,"host",4) == 0) INPKey(strtol(what + 4,NULL,16),0,isDown);     // One of the emulator's
     if (strncmp(what,"key",3) == 0) KEYPressUSB(strtol(what + 3,NULL,16),isDown);
     if (!isDown) return;
     if (strcmp(what,"reset") == 0) AMIReset(false);
@@ -205,12 +208,14 @@ static void _DebuggerReset(void) { AMIReset(false); }
 #endif
 
 int MAINPROGRAM(void) {
-    STGInitialise();
+    STGInitialise();SETReadDisplay();                                               // (It says what the display is.)
     DSPInitialise();
     HIDInitialise();
     SNDInitialise();
     if (!AMIInitialise(amiga_rom,amiga_rom_size)) { LOG("Not enough memory");return 1; }
     _StorageROM();
+    SETSetVolume(SETGetVolume());
+    SETLoad();
     _Options();
     AUDSetRate(SNDGetSampleFrequency());
     if (soundFile == NULL) SNDSetSource(AUDFill);
@@ -225,10 +230,19 @@ int MAINPROGRAM(void) {
     #endif
     LOG("Amiga started");
     AMISTATISTICS *s = AMIGetStatistics(),last = *s;
+    int menuWaits = 0;
     while (COMAppRunning()) {
         const uint64_t from = COMClockMicroseconds();
         bool enough = false;
         CTLUpdate();
+        if (MENUpdate()) {
+            if (menuKeys != NULL && *menuKeys != '\0') {                            // (A test : a key at a time,
+                INPKey(strtol(menuKeys,&menuKeys,16),0,true);
+                if (*menuKeys == ',') menuKeys++;
+            } else if (framesWanted != 0 && ++menuWaits > 3) break;                 // then it is left open for a picture)
+            COMUpdate();continue;
+        }
+        menuWaits = 0;
         INPUpdate();
         while (AMIUpdate()) {
             enough = framesWanted != 0 && s->frames >= framesWanted;

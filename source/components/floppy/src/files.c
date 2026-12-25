@@ -118,9 +118,28 @@ bool FLPInsertPacked(int drive,uint8_t *data,uint32_t size,const char *name) {
 bool FLPNextDisk(int drive) {
     char file[FLP_NAME],next[FLP_NAME + 16];
     const int n = _Split(FLPWhere(drive),file),count = FLPCountDisks(file);
-    if (count < 2) return false;
-    snprintf(next,sizeof(next),"%s#%d",file,(n + 1) % count + 1);
-    return FLPInsert(drive,next);
+    if (count > 1) {
+        snprintf(next,sizeof(next),"%s#%d",file,(n + 1) % count + 1);
+        return FLPInsert(drive,next);
+    }
+    char *digit = NULL;                                                             // Files of their own : the one after "disk", or the
+    for (char *p = strrchr(file,'/');p != NULL && *p != '\0';p++) {                 // last one before its type
+        if (strncasecmp(p,"disk",4) == 0 || strncasecmp(p,"disc",4) == 0) {
+            char *q = p + 4;
+            while (*q == ' ' || *q == '_' || *q == '-' || *q == '.') q++;
+            if (*q >= '0' && *q <= '9') { digit = q;break; }
+        }
+        if (*p >= '0' && *p <= '9' && strchr(p,'.') != NULL) digit = p;
+    }
+    if (digit == NULL) return false;
+    const char was = *digit;
+    FSOBJECTINFO info;
+    for (int i = 1;i < 10;i++) {                                                    // The next there is, or the first again
+        const char c = '0' + (was - '0' + i) % 10;
+        *digit = c;
+        if (c != was && FSStatus(file,&info) == 0 && FLPInsert(drive,file)) return true;
+    }
+    return false;
 }
 
 /**
