@@ -30,11 +30,11 @@ static int KEEPINRAM(_Slot)(int at) {
     at = (at + 1) & ~1;
     if (!alice.inWindow || !ALCDMA(DMA_BITPLANES)) return at;
     const int planes = (alice.bplcon0 & 0x10) ? 8 : (alice.bplcon0 >> 12) & 7;
-    const bool isHigh = (alice.bplcon0 & 0x8000) != 0;
-    if (planes <= (isHigh ? 2 : 4) || (alice.fmode & 3) != 0) return at;            // (Wide fetches leave gaps.)
+    const bool isHigh = (alice.bplcon0 & 0x8000) != 0,isSuper = (alice.bplcon0 & 0x40) != 0;
+    if (planes <= (isSuper ? 1 : isHigh ? 2 : 4) || (alice.fmode & 3) != 0) return at;            // (Wide fetches leave gaps.)
     while (at >= alice.ddfStart && at < alice.ddfStop + 8) {
-        const int in = (at - alice.ddfStart) & 7;                                   // Low : planes 6 and 5 have clocks 2 and 6
-        const bool taken = isHigh ? (planes == 4 || (in & 3) == 2) : ((in == 6 && planes >= 5) || (in == 2 && planes >= 6));
+        const int in = (at - alice.ddfStart) & 7;                                   // Low : planes 5 to 8 have clocks 6,2,4 and 0
+        const bool taken = isSuper || (isHigh ? (planes >= 4 || (in & 3) == 2) : (in == 6 || (in == 2 && planes >= 6) || (in == 4 && planes >= 7) || planes == 8));
         if (!taken) break;
         at += 2;
     }
@@ -61,7 +61,7 @@ static void KEEPINRAM(_Run)(void) {
             if ((alice.copperMask & 0xFE) == 0xFE && at < (alice.copperWait & 0xFE) && !_Reached(at)) at = alice.copperWait & 0xFE;
             while (at < BUS_LINE && !_Reached(at)) at += 2;
             if (at >= BUS_LINE) return;                                             // Not in this line
-            alice.copperAt = at;
+            alice.copperAt = _Slot(at - 2) + 2;                                     // (It wakes in the one before, if that is free.)
             alice.copper = COPPER_RUNNING;
             if (!(alice.copperMask & 0x8000) && alice.blit.busy) { alice.copper = COPPER_BLITTER;return; }
         }

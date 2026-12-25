@@ -4,6 +4,10 @@ What has changed, newest first. Commits have the detail.
 
 ## 25th December 2026
 
+### The copper wakes in a clock of its own
+
+When a WAIT ends, the copper needs a free clock to wake in, and a bitplane may have it : then it is 2 clocks later. Planes 7 and 8, and super high resolution, now take their clocks from it too. `pictures.py switch` is now the same as FS-UAE's (it was 7,848 pixels different), and `planes`, `late`, `colours`, `windows` and `sprites32` are nearer. `fetch` has 41 more, on the last line of three high resolution bands. 12 programs gave the same picture, memory and sound as before. Not yet tried on the board.
+
 ### Instruction times
 
 Copies from memory to memory, and sums done in memory, cost too much. A subroutine called from a loop was charged as if it were never in the cache. The costs now go with FS-UAE's (`times.py`, the cache on, no picture) : copies went from 16% slow to 4%, calls with MOVEM from 24% to 13%, and indexed sums from 18% to 12%. With the cache off, copies are now 17% quick, where they were 7%. The 68020's tests pass. Of 171 games tried in the old version and the new, none went blank that wasn't already. Not yet tried on the board.

@@ -25,7 +25,7 @@ None are known. The six games that differed from FS-UAE have been looked into : 
 
 ## Differences
 
-- Planes switched in the middle of a line's fetch are right in 6 of the 8 clocks tried (`pictures.py switch`). In the other two the copper seems to come 2 clocks early after a WAIT, and the rest of the picture then has the wrong data. A scroll changed there is one pixel from FS-UAE's, which may be FS-UAE's own.
+- A scroll changed in the middle of a line's fetch is one pixel from FS-UAE's, which may be FS-UAE's own. Planes turned off there in high resolution can be one fetch out (`pictures.py fetch`).
 - With the cache on and no picture, all the kinds of instruction in `times.py` are within 13% of FS-UAE, but for divides (29% quicker : ours are the manual's 44 cycles). With the cache off, reads of the custom chips and short branches are about 20% slow. With 4 high planes, multiplies, divides and CIA reads are up to twice as quick.
 
 ## Not done

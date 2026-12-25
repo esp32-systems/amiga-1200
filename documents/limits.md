@@ -16,7 +16,7 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 
 - **Nearly right in time, not cycle exact.** On average programs take what they do in FS-UAE's A1200, but some kinds are 20 to 30% out, and more under a heavy picture (`todo.md`).
 - **A blit is finished as soon as it starts**, though it stays busy for its proper time. A program that changes what is being copied meanwhile would see a difference.
-- **Changing BPLCON0 in the middle of a line's fetch** is right at most places, but not all (`todo.md`). Changing BPLCON1 there is one pixel from FS-UAE.
+- **Changing BPLCON0 in the middle of a line's fetch** is right at every clock in low resolution, but can be one fetch out in high (`todo.md`). Changing BPLCON1 there is one pixel from FS-UAE.
 - **The picture is 256 lines**, from line 44, and the usual width with some border. More overscan than that isn't seen.
 - **Turbo makes only the 68020 faster.** A program that times itself by counting instructions goes wrong with it.
 - **60Hz displays** show one frame in five twice, so scrolling judders. "Display" in the menu makes it 50Hz, if the monitor can.
