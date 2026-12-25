@@ -209,26 +209,42 @@ static void KEEPINRAM(_Colour)(int n,uint32_t d) {
 //
 // *******************************************************************************************
 
-static inline __attribute__((always_inline)) void _ToPixels(const uint8_t *from,uint8_t *to,const int planes,int stride,int bytes) {
+static inline __attribute__((always_inline)) void _ToPixels(const uint8_t *from,uint8_t *to,const int planes,int stride,int bytes,const int first,const int step) {
     WORD32 *out = (WORD32 *)to;
     for (int x = 0;x < bytes;x++) {
         uint32_t l = 0,h = 0;
         const uint8_t *b = from + (x ^ 1);
-        for (int p = 0;p < planes;p++,b += stride) { const uint32_t *s = spread[*b];l |= s[0] << p;h |= s[1] << p; }
+        for (int p = 0;p < planes;p++,b += stride) { const uint32_t *s = spread[*b];l |= s[0] << (first + p * step);h |= s[1] << (first + p * step); }
         *out++ = l;*out++ = h;
     }
 }
 
 static void KEEPINRAM(_ToPixelsAll)(const uint8_t *from,uint8_t *to,int planes,int stride,int bytes) {
     switch (planes) {                                                               // (Each is its own loop.)
-        case 1:     _ToPixels(from,to,1,stride,bytes);break;
-        case 2:     _ToPixels(from,to,2,stride,bytes);break;
-        case 3:     _ToPixels(from,to,3,stride,bytes);break;
-        case 4:     _ToPixels(from,to,4,stride,bytes);break;
-        case 5:     _ToPixels(from,to,5,stride,bytes);break;
-        case 6:     _ToPixels(from,to,6,stride,bytes);break;
-        case 7:     _ToPixels(from,to,7,stride,bytes);break;
-        case 8:     _ToPixels(from,to,8,stride,bytes);break;
+        case 1:     _ToPixels(from,to,1,stride,bytes,0,1);break;
+        case 2:     _ToPixels(from,to,2,stride,bytes,0,1);break;
+        case 3:     _ToPixels(from,to,3,stride,bytes,0,1);break;
+        case 4:     _ToPixels(from,to,4,stride,bytes,0,1);break;
+        case 5:     _ToPixels(from,to,5,stride,bytes,0,1);break;
+        case 6:     _ToPixels(from,to,6,stride,bytes,0,1);break;
+        case 7:     _ToPixels(from,to,7,stride,bytes,0,1);break;
+        case 8:     _ToPixels(from,to,8,stride,bytes,0,1);break;
+    }
+}
+
+//
+//      One playfield's planes, every other bit : the odd ones' are 0, 2, 4 and 6.
+//
+static void KEEPINRAM(_ToPixelsHalf)(const uint8_t *from,uint8_t *to,int planes,int stride,int bytes,int field) {
+    switch (planes * 2 + field) {
+        case 2:     _ToPixels(from,to,1,stride,bytes,0,2);break;
+        case 3:     _ToPixels(from,to,1,stride,bytes,1,2);break;
+        case 4:     _ToPixels(from,to,2,stride,bytes,0,2);break;
+        case 5:     _ToPixels(from,to,2,stride,bytes,1,2);break;
+        case 6:     _ToPixels(from,to,3,stride,bytes,0,2);break;
+        case 7:     _ToPixels(from,to,3,stride,bytes,1,2);break;
+        case 8:     _ToPixels(from,to,4,stride,bytes,0,2);break;
+        case 9:     _ToPixels(from,to,4,stride,bytes,1,2);break;
     }
 }
 
@@ -253,7 +269,18 @@ static void KEEPINRAM(_Place)(const uint8_t *from,int at,int count,bool isAdded)
     if (at + count > X_COUNT << resolution) count = (X_COUNT << resolution) - at;
     if (count <= 0) return;
     if (!isAdded) memcpy(raw + at,from,count);
-    else for (int i = 0;i < count;i++) raw[at + i] |= from[i];
+    else {
+        uint8_t *to = raw + at;
+        while (count > 0 && ((uintptr_t)to & 3) != 0) { *to++ |= *from++;count--; }
+        const int off = (uintptr_t)from & 3;
+        if (off == 0) for (;count >= 4;count -= 4,to += 4,from += 4) *(WORD32 *)to |= *(const WORD32 *)from;
+        else {                                                                      // Words that are across two of its
+            const WORD32 *f = (const WORD32 *)(from - off);
+            uint32_t a = *f++;
+            for (;count >= 4;count -= 4,to += 4,from += 4) { const uint32_t b = *f++;*(WORD32 *)to |= (a >> (off * 8)) | (b << (32 - off * 8));a = b; }
+        }
+        while (count-- > 0) *to++ |= *from++;
+    }
 }
 
 static void KEEPINRAM(_Block)(const BLOCK *b) {
@@ -277,10 +304,8 @@ static void KEEPINRAM(_Block)(const BLOCK *b) {
         _Place(chunky[0],(one - X_BASE * 4) >> shift,count,false);
         return;
     }
-    _ToPixelsAll(data,chunky[0],(b->planes + 1) / 2,b->stride * 2,b->bytes);        // The odd ones' bits are together here,
-    _ToPixelsAll(data + b->stride,chunky[1],b->planes / 2,b->stride * 2,b->bytes);
-    static const uint8_t apart[16] = { 0x00,0x01,0x04,0x05,0x10,0x11,0x14,0x15,0x40,0x41,0x44,0x45,0x50,0x51,0x54,0x55 };
-    for (int i = 0;i < count;i++) { chunky[0][i] = apart[chunky[0][i]];chunky[1][i] = apart[chunky[1][i]] << 1; } // and now apart.
+    _ToPixelsHalf(data,chunky[0],(b->planes + 1) / 2,b->stride * 2,b->bytes,0);
+    _ToPixelsHalf(data + b->stride,chunky[1],b->planes / 2,b->stride * 2,b->bytes,1);
     _Place(chunky[0],(one - X_BASE * 4) >> shift,count,false);
     _Place(chunky[1],(two - X_BASE * 4) >> shift,count,true);
 }
