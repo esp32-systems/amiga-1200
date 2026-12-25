@@ -44,34 +44,36 @@ static int _Resolution(void) { return (alice.bplcon0 & 0x40) ? 2 : (alice.bplcon
 static int _FetchWords(void) { static const int words[4] = { 1,2,2,4 };return words[alice.fmode & 3]; } // For each access
 
 //
-//      A unit's length : a plane's access is 1, 2 or 4 words, and lasts 8, 4 or 2 clocks a word. At least 8 clocks are
+//      A unit's length, and an access's : a plane's access is 1, 2 or 4 words, and lasts 8, 4 or 2 clocks a word. At least 8 clocks are
 //      done at once, so there can be several accesses in it.
 //
 static int _UnitClocks(void) {
     const int clocks = (8 >> _Resolution()) * _FetchWords();
     return (clocks < 8) ? 8 : clocks;
 }
-static int _UnitWords(void) { return _UnitClocks() / (8 >> _Resolution()); }
+static int _AccessClocks(void) { return (8 >> _Resolution()) * _FetchWords(); }
 
 /**
- * @brief      Fetch what would have been, up to a place in the line. It is called before anything that changes it.
+ * @brief      Fetch what would have been, up to a place in the line. It is called before anything that changes it. One that
+ *             is only partly done isn't counted, as plane 1 is the last, and that is when they are all shown.
  */
-static void KEEPINRAM(_FetchTo)(int beam) {
+static void KEEPINRAM(_FetchSome)(int beam,int planes) {
     if (fetch.ended) return;
-    if (!alice.inWindow || !ALCDMA(DMA_BITPLANES)) return;
-    const int unit = _UnitClocks(),planes = _Planes();
+    if (!alice.inWindow) return;
+    const int unit = _UnitClocks();
     if (!fetch.begun) {
         const int start = (alice.ddfStart < FIRST_FETCH) ? FIRST_FETCH : alice.ddfStart;
         const int stop = (alice.ddfStop > LAST_FETCH) ? LAST_FETCH : alice.ddfStop;
         if (beam <= start) return;
-        if (start > LAST_FETCH || stop < start || planes == 0) { if (beam > LAST_FETCH) fetch.ended = true;return; }
+        if (stop < start || !ALCDMA(DMA_BITPLANES)) { fetch.ended = true;return; }  // (It has to be on when it would start.)
         fetch.begun = true;fetch.next = start;fetch.block = -1;fetch.units = 0;
         fetch.stop = start + ((stop - start + unit - 1) / unit + 1) * unit;         // It goes on for one more
     }
+    const int access = _AccessClocks();
     int units = 0;
-    for (int at = fetch.next;at < fetch.stop && at < beam;at += unit) units++;
-    if (units > 0 && planes > 0) {
-        const int bytes = _UnitWords() * 2 * units;
+    for (int at = fetch.next;at < fetch.stop && at + access <= beam;at += access) units++;
+    if (units > 0 && planes > 0 && ALCDMA(DMA_BITPLANES)) {                         // (If not, the time still goes by.)
+        const int bytes = _FetchWords() * 2 * units;
         int spare;
         uint8_t *to = LSAAddFetch(&fetch.block,fetch.next,_Resolution(),alice.fmode & 3,planes,bytes,&spare);
         for (int p = 0;p < planes;p++) {
@@ -82,11 +84,26 @@ static void KEEPINRAM(_FetchTo)(int beam) {
             else for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = AMIChip16(from + i);
         }
     }
-    fetch.next += units * unit;
+    fetch.next += units * access;
     if (fetch.next >= fetch.stop) {
         fetch.ended = true;
         for (int p = 0;p < planes;p++) alice.planePointer[p] += alice.modulo[p & 1];
     }
+}
+
+static void KEEPINRAM(_FetchTo)(int beam) { _FetchSome(beam,_Planes()); }
+
+/**
+ * @brief      BPLCON0. A fetch that has begun has the new number of planes if it is near enough its start, else the fewer.
+ */
+static void KEEPINRAM(_SetControl)(uint16_t d,int beam) {
+    _FetchTo(beam);
+    const int before = _Planes();
+    const bool isSame = ((alice.bplcon0 ^ d) & 0x8040) == 0;                        // The resolution
+    alice.bplcon0 = d;
+    if (!isSame || fetch.ended || !fetch.begun || beam <= fetch.next + 3 || _AccessClocks() < 8) return;
+    const int after = _Planes();
+    _FetchSome(fetch.next + _AccessClocks(),(before < after) ? before : after);
 }
 
 // *******************************************************************************************
@@ -222,7 +239,7 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
             PAUChangedDMA(was);
             break;
         }
-        case 0x100: _FetchTo(beam);alice.bplcon0 = d;LSAWrite(reg,d,beam);break;
+        case 0x100: _SetControl(d,beam);LSAWrite(reg,d,beam);break;
         case 0x108: _FetchTo(beam);alice.modulo[0] = d & 0xFFFE;break;
         case 0x10A: _FetchTo(beam);alice.modulo[1] = d & 0xFFFE;break;
         case 0x1DC: alice.beamcon = d;break;

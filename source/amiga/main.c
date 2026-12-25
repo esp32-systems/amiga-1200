@@ -241,7 +241,7 @@ int MAINPROGRAM(void) {
                 LOG("%d%% busy, %d of 500 drawn, %dus out of step",(int)((s->busy - last.busy) / (500 * 200)),(int)(s->drawn - last.drawn),s->outOfStep);
                 last = *s;
             }
-            if (framesWanted != 0 && s->frames + 1 == framesWanted) AMIDrawNextFrame();
+            if (framesWanted != 0 && s->frames + 4 >= framesWanted) AMIDrawNextFrame(); // (Both fields)
             if (enough || AMIGetSpeed() != 0 || COMClockMicroseconds() - from >= FLAT_OUT_US) break;
         }
         if (enough) break;

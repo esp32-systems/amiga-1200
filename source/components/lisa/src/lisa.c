@@ -144,7 +144,7 @@ void KEEPINRAM(LSASprite)(int n,int beam,const uint16_t *a,const uint16_t *b) {
 
 #define X_BASE              (64)                                                    // The buffers start here
 #define X_COUNT             (448)
-#define CHANGE_X            (1)                                                     // From a write to where it is seen
+#define CHANGE_X            (0)                                                     // From a write to where it is seen
 #define VIEW_TOP            (0x2C)
 #define VIEW_LINES          (256)
 
@@ -164,6 +164,7 @@ typedef enum { MODE_BORDER,MODE_BLACK,MODE_COLOURS,MODE_HALF,MODE_HAM6,MODE_HAM8
 typedef struct { int16_t from,to;uint8_t mode; } SEGMENT;
 static SEGMENT segments[64];
 static int segmentCount;
+static int firstData;                                                              // Where the line's first bitplane data came : no sprites till then
 static int resolution;                                                              // Of the buffers, for this line : 0 to 2
 static int viewLeft = 0x81 - 16,viewWidth = 352;
 static volatile int wantCollisions = 0;
@@ -286,6 +287,7 @@ static void KEEPINRAM(_Block)(const BLOCK *b) {
 
 static void _Segment(int from,int to,MODE mode) {
     if (from >= to) return;
+    if (mode <= MODE_BLACK && (con3 & 2) && (con0 & 1)) memset(indexes + ((from - X_BASE) << resolution),0,(to - from) << resolution); // Sprites can go here
     if (segmentCount > 0 && segments[segmentCount - 1].mode == mode && segments[segmentCount - 1].to == from) { segments[segmentCount - 1].to = to;return; }
     if (segmentCount < 64) segments[segmentCount++] = (SEGMENT){ from,to,mode };
 }
@@ -301,6 +303,7 @@ static void KEEPINRAM(_Convert)(int from,int to,bool inWindow) {
     int a = (left < from) ? from : left,b = (right > to) ? to : right;
     if (a >= b) { _Segment(from,to,border);return; }
     _Segment(from,a,border);
+    if (firstData == 1000) { _Segment(a,b,MODE_BORDER);_Segment(b,to,border);return; } // No planes : only the background
     const int planes = _Planes(),flip = con4 >> 8;
     const uint8_t *r = raw + ((a - X_BASE) << resolution);
     uint8_t *i = indexes + ((a - X_BASE) << resolution);
@@ -333,7 +336,7 @@ static int overFrom,overTo;                                                     
 static void KEEPINRAM(_Sprites)(int from,int to) {
     for (int n = 7;n >= 0;n--) {
         if (!sprite[n].isArmed) continue;
-        const int x = ((sprite[n].position & 0xFF) << 1) | (sprite[n].control & 1);
+        const int x = (((sprite[n].position & 0xFF) << 1) | (sprite[n].control & 1)) + 1;
         if (x < from || x >= to) continue;
         const bool isAttached = (sprite[n | 1].control & 0x80) != 0 && sprite[n | 1].isArmed;
         const bool isBoth = isAttached && (sprite[n ^ 1].isArmed && ((sprite[n ^ 1].position ^ sprite[n].position) & 0xFF) == 0 && ((sprite[n ^ 1].control ^ sprite[n].control) & 1) == 0);
@@ -355,7 +358,8 @@ static void KEEPINRAM(_Sprites)(int from,int to) {
             const int start = at + ((i << resolution) >> sub),end = at + (((i + 1) << resolution) >> sub);
             for (int p = start;p < end;p++) {
                 if (p < 0 || p >= X_COUNT << resolution || v == 0) continue;
-                over[p] = 0x8000 | ((n >> 1) << 8) | c;
+                const int o = 0x8000 | ((n >> 1) << 8) | c;                         // (A pair that isn't together mixes where it is.)
+                over[p] = (isAttached && !isBoth && !(n & 1) && ((over[p] ^ o) & 0xFFF0) == 0) ? over[p] | o : o;
                 if (!(n & 1) || (clxcon & (0x1000 << (n >> 1)))) touched[p] |= 1 << (n >> 1);
             }
             if (end > overTo) overTo = end;
@@ -373,8 +377,10 @@ static void KEEPINRAM(_PutSprites)(void) {
     if (isDual && !dualIsReady) _Dual();
     for (int s = 0;s < segmentCount;s++) {
         if (segments[s].mode <= MODE_BLACK && !onBorder) continue;
+        if (segments[s].to <= firstData) continue;
         int from = (segments[s].from - X_BASE) << resolution,to = (segments[s].to - X_BASE) << resolution;
         if (from < overFrom) from = overFrom;
+        if (from < (firstData - X_BASE) << resolution) from = (firstData - X_BASE) << resolution;
         if (to > overTo) to = overTo;
         for (int i = from;i < to;i++) {
             const int o = over[i];
@@ -401,7 +407,7 @@ static void _Collide(void) {
             const int t = touched[i];
             if (odd && even) found |= 1;
             if (t == 0) continue;
-            if (odd) found |= t << 1;
+            if (odd && even) found |= t << 1;                                       // (The chip is like that.)
             if (even) found |= t << 5;
             if ((t & 3) == 3) found |= 1 << 9;
             if ((t & 5) == 5) found |= 1 << 10;
@@ -595,10 +601,21 @@ static void KEEPINRAM(_Draw)(LINE *l) {
         }
         return;
     }
+    firstData = 1000;
     resolution = 0;                                                                 // As fine as the finest of it
     for (int i = 0;i < l->changes;i++) if (l->change[i].reg == REG_FETCH) {
         const BLOCK *b = (const BLOCK *)(l->bytes + l->change[i].value);
         if (b->resolution > resolution) resolution = b->resolution;
+        if (firstData == 1000) firstData = b->beam * 2;
+    }
+    bool isFiner = (con3 & 0x80) != 0;                                              // Sprites can be finer than the planes
+    for (int i = 0;i < l->changes;i++) if (l->change[i].reg == 0x106 && (l->change[i].value & 0x80)) isFiner = true;
+    if (isFiner && firstData != 1000 && resolution < 2) {
+        const int wanted = ((con3 >> 6) & 3) - 1;
+        bool any = false;
+        for (int n = 0;n < 8;n++) any |= sprite[n].isArmed;
+        for (int i = 0;i < l->changes;i++) any |= l->change[i].reg >= REG_SPRITE;
+        if (any && wanted > resolution) resolution = wanted;
     }
     memset(raw,0,X_COUNT << resolution);
     segmentCount = 0;overFrom = X_COUNT * 4;overTo = 0;
@@ -609,12 +626,13 @@ static void KEEPINRAM(_Draw)(LINE *l) {
     for (int i = 0;i < l->changes;i++) {
         const CHANGE *c = &l->change[i];
         if (c->reg >= 0x180 && c->reg < 0x1C0) continue;
-        const int x = X_OF(c);
+        int x = X_OF(c);
         if (c->reg == REG_FETCH) {                                                  // (With the scroll as it is by then)
             _Block((const BLOCK *)(l->bytes + c->value));
             continue;
         }
         if (c->reg >= 0x140 && c->reg < 0x180) {
+            x += 2;                                                                 // (A sprite about to start still does.)
             if (x > spritesTo) {
                 if (overTo == 0) { memset(over,0,sizeof(over[0]) * (X_COUNT << resolution));memset(touched,0,X_COUNT << resolution);overTo = 1; }
                 _Sprites(spritesTo,x);spritesTo = x;

@@ -212,13 +212,13 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 4. The picture
 
-- [ ] Bitplanes : 1 to 8, each resolution, scrolling, modulos, and the 32 and 64 bit fetches.
-- [ ] Colours : 12 and 24 bit, the eight banks, extra half brite, HAM6 and HAM8, dual playfield.
-- [ ] Interlace, with both fields shown.
-- [ ] Changes in the middle of a line, and the display windows.
-- [ ] Sprites : widths, attached pairs, more than one on a sprite's DMA, priority, collisions.
-- [ ] The line copy, and drawing on core 1.
-- [ ] **Done when** the "insert disk" screen is right on both, and a set of test pictures agrees with the reference emulator.
+- [x] Bitplanes : 1 to 8, each resolution, scrolling, modulos, and the 32 and 64 bit fetches. (Compared with FS-UAE pixel by pixel : `source/tests/pictures`. Planes turned on or off, or scrolled, part way through a fetch aren't exact.)
+- [x] Colours : 12 and 24 bit, the eight banks, extra half brite, HAM6 and HAM8, dual playfield.
+- [x] Interlace, with both fields shown.
+- [x] Changes in the middle of a line, and the display windows. (Colours land on the same pixel as FS-UAE's.)
+- [x] Sprites : widths, attached pairs, more than one on a sprite's DMA, priority, collisions. (Collisions agree with FS-UAE's, but for CLXCON 0 with no sprites.)
+- [x] The line copy, and drawing on core 1. (On the board, core 1 is 51 to 76% busy with the test pictures, and draws all 50 frames, but for one with 64 bit sprites and 8 planes.)
+- [x] **Done when** the "insert disk" screen is right on both, and a set of test pictures agrees with the reference emulator. (On the board the test pictures are the same as the PC's.)
 
 ### 5. The blitter
 

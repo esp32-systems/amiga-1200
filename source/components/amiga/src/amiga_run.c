@@ -154,7 +154,7 @@ void AMIPause(bool on) { paused = on;framesLeft = 0;_StartAgain(); }
 bool AMIIsPaused(void) { return paused; }
 void AMIRunFrames(uint32_t frames) { AMIPause(true);framesLeft = frames; }
 uint32_t AMIFramesLeft(void) { return framesLeft; }
-void AMIDrawNextFrame(void) { drawNext = true;LSARedraw(); }
+void AMIDrawNextFrame(void) { drawNext = true; }
 AMISTATISTICS *AMIGetStatistics(void) { return &statistics; }
 
 /**

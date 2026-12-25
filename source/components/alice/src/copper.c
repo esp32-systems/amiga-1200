@@ -60,7 +60,7 @@ static void KEEPINRAM(_Run)(void) {
             if ((alice.copperMask & 0xFE) == 0xFE && at < (alice.copperWait & 0xFE) && !_Reached(at)) at = alice.copperWait & 0xFE;
             while (at < AMI_LINE && !_Reached(at)) at += 2;
             if (at >= AMI_LINE) return;                                             // Not in this line
-            alice.copperAt = at + 2;
+            alice.copperAt = at;
             alice.copper = COPPER_RUNNING;
             if (!(alice.copperMask & 0x8000) && alice.blit.busy) { alice.copper = COPPER_BLITTER;return; }
         }
@@ -82,7 +82,7 @@ static void KEEPINRAM(_Run)(void) {
             alice.copperSkip = _Reached(alice.copperAt) && ((b & 0x8000) || !alice.blit.busy);
         } else {
             alice.copperSkip = false;
-            alice.copper = COPPER_WAITING;
+            alice.copper = COPPER_WAITING;alice.copperAt += 2;                      // (It takes one more before it looks.)
         }
     }
 }

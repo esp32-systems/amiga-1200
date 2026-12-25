@@ -26,3 +26,18 @@
 **Not as a real one :** CALLM and RTM are illegal. The PC's top byte isn't kept. The word at the PC is read when it is wanted, so a program that changes the instructions just ahead of itself sees the change.
 
 **Faults found by these :** RTE took frames 3 and 8, which aren't a 68020's. T0 tracing was missing. On the board, a write to anything but chip RAM went to a wrong address, as the assembler's `call t0` uses t1 when it goes far.
+
+## Phase 4 : the picture
+
+`source/tests/pictures/pictures.py` makes 15 test pictures and a test of collisions, each as a small ROM. Our PC version and FS-UAE 3.2.35 both run them, without a window. Each picture has 16 bands with their own settings and random bitmaps. The two are compared pixel by pixel, at high resolution. `board.py` runs the same on the board, and compares its display with the PC's.
+
+- **The same as FS-UAE** : 1 to 8 planes at low and high resolution, every fetch width, scrolling with separate odd and even planes, quarter pixel scrolling, modulos, HAM6, HAM8, half bright, dual playfield, BPLAM, windows, border blank, interlace, sprites of 16, 32 and 64 pixels, their priorities, attached pairs, high resolution sprites, sprites on the border, and one sprite shown again and again in a line.
+- **Not the same** : what happens when BPLCON0 or BPLCON1 is changed while a line is being fetched. At the end of each band the planes are turned off in the middle of a line, and up to 32 pixels there can differ. Wide fetches with an unusual start (DDFSTRT $3C or $40 with FMODE 3) differ too, and FS-UAE's own planes don't agree with each other there. Super high resolution isn't compared, as FS-UAE's picture hasn't enough pixels.
+- **The board** : every picture is the same as the PC's.
+
+### Mistakes it found
+
+- Alice sent INTENA, INTREQ and DSKSYNC to Lisa. Kickstart stopped with no interrupts.
+- The copper was 2 clocks late after a WAIT, and too early to look at a WAIT straight after another.
+- Sprites were one pixel to the left. They showed on lines with no bitplanes, which the chip doesn't do.
+- Core 1 had not finished drawing when the display was read for a screen shot.
