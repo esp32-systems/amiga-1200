@@ -247,17 +247,17 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 8. Sound
 
-- [ ] Four channels by DMA and by the processor, volumes, periods, and one changing another.
-- [ ] Left and right, mixed on the board as its output is mono. The filter.
-- [ ] Core 1 plays it from what core 0 copied, with times.
-- [ ] **Done when** frequencies are right to 0.1%, and the owner has listened to a tune on both.
+- [x] Four channels by DMA and by the processor, volumes, periods, and one changing another. (Every frequency is within 0.005%, and the levels are FS-UAE's to 0.3%.)
+- [x] Left and right, mixed on the board as its output is mono. The filter. (The filter is 3dB down at 3.3kHz.)
+- [x] Core 1 plays it from what core 0 copied, with times. (Done another way : core 0 adds up each line as it goes, which costs it about 4%, and core 1 filters and plays it. If phase 10 needs that 4%, it can be moved.)
+- [ ] **Done when** frequencies are right to 0.1%, and the owner has listened to a tune on both. (The frequencies are, to 0.005%, and four games' tunes match FS-UAE's. **Left for the owner : listening.**)
 
 ### 9. The hard drive, and more RAM
 
-- [ ] Gayle and IDE, reading and writing an HDF.
-- [ ] Both kinds of HDF : a whole drive, and a single partition. The games' look like the second.
-- [ ] Fast RAM, by autoconfig, in the menu : none, 4MB or 8MB.
-- [ ] **Done when** Workbench installs to a hard drive and starts from it, and Dungeon Master II starts from its HDF.
+- [x] Gayle and IDE, reading and writing an HDF. (Two drives. Checked with a file system reader of its own (`hdf.py`), so not only by the Amiga's.)
+- [x] Both kinds of HDF : a whole drive, and a single partition. The games' look like the second. (The games' are single partitions.)
+- [x] Fast RAM, by autoconfig, in the menu : none, 4MB or 8MB. (1MB and 2MB as well. All five sizes seen by Workbench's Avail, and filled with files.)
+- [x] **Done when** Workbench installs to a hard drive and starts from it, and Dungeon Master II starts from its HDF. (Workbench on the PC on both kinds, and on the board on a single partition. Dungeon Master II on the PC, to its first menu ; FS-UAE shows the same.)
 
 ### 10. Full speed
 

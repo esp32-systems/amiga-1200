@@ -78,3 +78,23 @@
 - A MOVE to a register the copper can't use must stop it even after a SKIP (Paradroid 90).
 - FMODE's bits 14 and 15 (lines shown twice) weren't done.
 - **Not a mistake** : `Deluxe Galaga (1994)(E. Vigdal)(AGA)` has a broken picture, the same as FS-UAE's A1200.
+
+## Phase 8 : sound
+
+- `source/tests/sound/notes.py` plays 20 notes, and measures the PC version's and FS-UAE's : each channel, periods from 60 to 5000, volumes, fed by the CPU, the filter, and one channel changing the next. Every frequency is within 0.005% of what it should be, on the right side. The levels are the same as FS-UAE's to 0.3%, but for the filter's.
+- The filter is 3dB down at 3.3kHz, with two poles. FS-UAE's falls off sooner (0.92 for 0.97 at 1kHz) and further on less (0.21 for 0.17 at 7kHz).
+- `source/tests/sound/music.py` compares a game's tune with FS-UAE's, 10 seconds at a time. 1 is the same. Pinball Dreams 0.97 to 1.00, Pinball Illusions 0.97 to 0.98, Super Stardust AGA 0.95 to 0.98, Defender of the Crown 0.88 to 0.96. Two different parts of a tune are usually 0.1 to 0.5.
+- **On the board** : Pinball Dreams plays, and what goes to the sound output was looked at. **Nobody has listened to it yet, on either.**
+
+### Mistakes it found
+
+- When a channel's DMA stops, it keeps its last level. Ours went to 0, which clicks.
+
+## Phase 9 : the hard drive and more RAM
+
+- **PC** : Workbench 3.1 formats an empty drive and copies itself to it, and starts from it, both on a single partition and on a whole drive with two. All 157 files were compared with the disk's, by a program that isn't the Amiga's (`source/scripts/hdf.py`), and are the same.
+- **Board** : the same on a single partition, on the SD card. It starts from it at 50 frames a second, and the drive was fetched back : all 157 files are the same. A whole drive hasn't been tried there.
+- **Games' HDFs, on the PC** : Rise of the Dragon, Dungeon Master II, Civilization AGA, Dune II and Colonization start. Most need a Workbench as the other drive, as they have no commands of their own.
+- **Not a mistake** : Breathless's HDF gives up with 30, and does in FS-UAE too.
+- Fast RAM of 1, 2, 4 and 8MB is seen by Workbench and holds files.
+- The menu makes a new drive, and was only tried on the PC.

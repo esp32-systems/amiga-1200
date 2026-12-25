@@ -24,7 +24,7 @@
 #define AMI_ROM_SIZE        (0x80000)
 #define AMI_NEVER           (INT64_MAX)
 
-typedef enum { EVENT_LINE,EVENT_COPPER,EVENT_BLITTER,EVENT_CIA,EVENT_KEYBOARD,EVENT_INTERRUPT,EVENT_COUNT } AMIEVENT;
+typedef enum { EVENT_LINE,EVENT_COPPER,EVENT_BLITTER,EVENT_CIA,EVENT_KEYBOARD,EVENT_INTERRUPT,EVENT_DRIVE,EVENT_COUNT } AMIEVENT;
 
 typedef struct {
     uint8_t *chip,*rom,*fast;                                                       // Words in the host's order
@@ -50,6 +50,7 @@ int64_t AMITime(void);                                                          
 int AMIBeam(void);                                                                  // Colour clocks into the line, 0 to 226
 void AMISetBus(void);                                                               // How busy chip RAM is has changed
 void AMISetOverlay(bool on);
+void AMIPortsChanged(void);                                                         // INT2 : the CIA, or Gayle
 
 static inline uint16_t AMIChip16(uint32_t a) { return *(uint16_t *)(amiga.chip + (a & (AMI_CHIP_SIZE - 2))); }
 static inline void AMISetChip16(uint32_t a,uint16_t d) { *(uint16_t *)(amiga.chip + (a & (AMI_CHIP_SIZE - 2))) = d; }

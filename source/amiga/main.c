@@ -13,6 +13,7 @@
 //
 //          -df0 -df1 -df2 -df3 <file>  A disk, on the storage
 //          -adf0 ... -adf3 <file>      A disk, from the PC
+//          -hd0 -hd1 <file>    A hard drive (HDF), on the storage
 //          -rom <file>         Another Kickstart (from the PC)
 //          -fast <n>           Megabytes of fast RAM : 0, 1, 2, 4 or 8
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
@@ -37,6 +38,7 @@
 #include "lisa_module.h"
 #include "paula_module.h"
 #include "floppy_module.h"
+#include "gayle_module.h"
 #include "control_module.h"
 #include "input.h"
 #include "menu.h"
@@ -101,6 +103,7 @@ static void _Options(void) {
         #endif
         if (value == NULL) continue;
         if (strncmp(option,"-df",3) == 0 && option[3] >= '0' && option[3] < '4' && !FLPInsert(option[3] - '0',value)) LOG("%s can't be used as a disk",value);
+        if ((strcmp(option,"-hd0") == 0 || strcmp(option,"-hd1") == 0) && !HDFInsert(option[3] - '0',value)) LOG("%s can't be used as a hard drive",value);
         if (strncmp(option,"-adf",4) == 0 && option[4] >= '0' && option[4] < '4') _InsertFile(option[4] - '0',value);
         if (strcmp(option,"-rom") == 0) {
             uint32_t size;

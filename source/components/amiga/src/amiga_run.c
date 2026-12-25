@@ -19,6 +19,7 @@
 #include "paula_module.h"
 #include "cia_module.h"
 #include "floppy_module.h"
+#include "gayle_module.h"
 #include "display_module.h"
 #include "sound_module.h"
 #ifdef CPU_DEBUGGER
@@ -75,6 +76,7 @@ static void KEEPINRAM(_Do)(AMIEVENT event) {
         case EVENT_COPPER:      ALCCopperEvent();break;
         case EVENT_BLITTER:     ALCBlitterEvent();break;
         case EVENT_KEYBOARD:    KEYEvent();break;
+        case EVENT_DRIVE:       GAYEvent();break;
         case EVENT_INTERRUPT:   PAUInterruptEvent();break;
         case EVENT_CIA:         CIARun(now / 5);AMISchedule(EVENT_CIA,CIANext());break;
         default:                break;
@@ -118,7 +120,7 @@ void KEEPINRAM(AMIRunFrame)(bool draw) {
     PAUSetRequest(INT_VERTB);
     CIATick(&cia1);
     for (int y = 0;y < lines;y++) _RunLine();
-    FLPFrame();
+    FLPFrame();GAYUpdate();
     amiga.frames++;
 }
 

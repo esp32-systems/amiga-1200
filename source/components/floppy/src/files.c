@@ -41,6 +41,36 @@ static uint8_t *_ReadAll(const char *name,uint32_t *size) {
 }
 
 /**
+ * @brief      The nth disk in a ZIP, by name, as they can be in any order in it. Numbers go by their value, so 10 is after 9.
+ */
+static int _Compare(const void *a,const void *b) {
+    const char *p = ((const ARCENTRY *)a)->name,*q = ((const ARCENTRY *)b)->name;
+    while (*p != '\0' && *q != '\0') {
+        if (*p >= '0' && *p <= '9' && *q >= '0' && *q <= '9') {
+            const long m = strtol(p,(char **)&p,10),n = strtol(q,(char **)&q,10);
+            if (m != n) return (m < n) ? -1 : 1;
+            continue;
+        }
+        const int d = (*p | 0x20) - (*q | 0x20);
+        if (d != 0) return d;
+        p++;q++;
+    }
+    return (int)(uint8_t)*p - (int)(uint8_t)*q;
+}
+
+#define MAX_DISKS           (32)
+static bool _FindDisk(const uint8_t *zip,uint32_t size,int which,ARCENTRY *e) {
+    ARCENTRY *all = malloc(sizeof(ARCENTRY) * MAX_DISKS);
+    int n = 0;
+    if (all == NULL) return false;
+    while (n < MAX_DISKS && ARCFind(zip,size,n,_IsDisk,&all[n])) n++;
+    qsort(all,n,sizeof(ARCENTRY),_Compare);
+    if (which < n) *e = all[which];
+    free(all);
+    return which < n;
+}
+
+/**
  * @brief      The name without which disk it is, and that : "x.zip#2" is x.zip, and 1.
  */
 static int _Split(const char *name,char *file) {
@@ -100,7 +130,7 @@ bool FLPInsertPacked(int drive,uint8_t *data,uint32_t size,const char *name) {
     const int which = _Split(name,file);
     if (size > 4 && memcmp(data,"PK\3\4",4) == 0) {
         ARCENTRY e;
-        uint8_t *disk = ARCFind(data,size,which,_IsDisk,&e) ? ARCExtract(data,size,&e) : NULL;
+        uint8_t *disk = _FindDisk(data,size,which,&e) ? ARCExtract(data,size,&e) : NULL;
         free(data);
         if (disk == NULL) return false;
         data = disk;size = e.size;
@@ -148,7 +178,7 @@ bool FLPNextDisk(int drive) {
 void FLPSave(int n,const char *name,const uint8_t *data,uint32_t size) {
     char save[FLP_NAME];
     if (name[0] != '/') return;
-    if (_Ends(name,".adf")) snprintf(save,sizeof(save),"%s",name);
+    if (_Ends(name,".adf")) snprintf(save,sizeof(save),"%.*s",FLP_NAME - 1,name);
     else { FSCreateDirectory("/amiga");FSCreateDirectory(SAVES);_SaveName(name,save); }
     const int32_t h = FSOpenMode(save,FSMODE_READ | FSMODE_WRITE | FSMODE_CREATE);
     const bool isDone = h >= 0 && FSWrite(h,(void *)data,size) == (int32_t)size;

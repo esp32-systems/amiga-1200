@@ -61,6 +61,7 @@ int32_t FSSize(int32_t h) { struct stat s;fflush(files[h]);fstat(fileno(files[h]
 int32_t FSRead(int32_t h,void *d,uint32_t n) { return fread(d,1,n,files[h]); }
 int32_t FSWrite(int32_t h,void *d,uint32_t n) { return fwrite(d,1,n,files[h]); }
 int32_t FSClose(int32_t h) { fclose(files[h]);files[h] = NULL;return 0; }
+int32_t FSStatus(char *name,FSOBJECTINFO *o) { struct stat s;memset(o,0,sizeof(*o));if (stat(name + 1,&s) != 0) return -1;o->size = s.st_size;return 0; }
 int32_t FSCreateDirectory(char *name) { return mkdir(name + 1,0755); }
 
 static void _Line(void) { now += AMI_LINE;FLPRun(now); }

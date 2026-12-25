@@ -83,7 +83,7 @@ open("new.mfm","wb").write(b"".join(Encode(new[t * TRACK:(t + 1) * TRACK],t,t % 
 other = b"".join(random.choice(( b"Workbench ",b"\0" * 40,random.randbytes(30),b"abcabcabd" * 9 )) for i in range(60000))[:901120].ljust(901120,b"\0")
 for name,method,level in (("packed.zip",zipfile.ZIP_DEFLATED,9),("quick.zip",zipfile.ZIP_DEFLATED,1),("stored.zip",zipfile.ZIP_STORED,None)):
     with zipfile.ZipFile(name,"w",method,compresslevel = level) as z:
-        z.writestr("readme.txt","No disk");z.writestr("a/Disk 1.adf",disk);z.writestr("a/Disk 2.ADF",other);z.writestr("Disk 3.adz",gzip.compress(new))
+        z.writestr("readme.txt","No disk");z.writestr("a/Disk 10.adz",gzip.compress(new));z.writestr("a/disk 9.ADF",other);z.writestr("a/Disk 1.adf",disk)
         z.comment = b"A comment at the end"
 open("one.adz","wb").write(gzip.compress(other))
 

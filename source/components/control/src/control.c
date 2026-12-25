@@ -41,6 +41,7 @@
 //      TURBO [<n>]                 OK <n> : the CPU's speed, 1 to 8 times
 //      TYPE <text>                 Type it, as if on its keyboard
 //      DISK <drive> [<name>]       OK <name> : what is in a drive, 0 to 3, or put one in, or - for none
+//      DRIVE <drive> [<name>]      The same for a hard drive, 0 or 1. It is seen at the next reset
 //      PAUSE, RESUME               Stop and start it
 //      RUN <frames>                Run that many frames, then pause
 //      SPEED [n]                   OK <n> : times real speed, 0 flat out
@@ -66,6 +67,7 @@
 #include "alice_module.h"
 #include "paula_module.h"
 #include "floppy_module.h"
+#include "gayle_module.h"
 #include "network_module.h"
 #include "keyboard_module.h"
 #include "sound_module.h"
@@ -449,6 +451,15 @@ static void _Disk(void) {
     _AddHex((const uint8_t *)FLPWhere(drive),strlen(FLPWhere(drive)));
 }
 
+static void _Drive(void) {
+    char name[FS_MAXFILENAMESIZE+1];
+    uint32_t drive;
+    if (!_Number(1,&drive) || drive >= HDF_DRIVES) { _Error("drive",0);return; }
+    if (argumentCount > 2 && (!_Name(2,name) || !HDFInsert(drive,(strcmp(name,"-") == 0) ? NULL : name))) { _Error("open",0);return; }
+    _Reply("OK ");
+    _AddHex((const uint8_t *)HDFWhere(drive),strlen(HDFWhere(drive)));
+}
+
 static void _Statistics(void) {
     const AMISTATISTICS *s = AMIGetStatistics();
     snprintf(reply,LINE_SIZE,"OK %llX %llX %llX %X %X %X",(unsigned long long)COMClockMicroseconds(),
@@ -545,6 +556,7 @@ static void _Execute(void) {
     else if (strcmp(word,"JOYSTICK") == 0) _Joystick();
     else if (strcmp(word,"RESET") == 0) _Reset();
     else if (strcmp(word,"DISK") == 0) _Disk();
+    else if (strcmp(word,"DRIVE") == 0) _Drive();
     else if (strcmp(word,"PAUSE") == 0) { AMIPause(true);AMIDrawNextFrame();_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { AMIPause(false);_Reply("OK"); }
     else if (strcmp(word,"RUN") == 0) _Run();

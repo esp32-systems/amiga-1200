@@ -182,7 +182,9 @@ static uint8_t *_Allocate(uint32_t size) {
     #endif
 }
 
-static void _SetInterruptA(bool on,bool early) { PAUSetLine(INT_PORTS,on); }
+static bool isCIAInterrupting = false;
+void AMIPortsChanged(void) { PAUSetLine(INT_PORTS,isCIAInterrupting || GAYIsInterrupting()); }
+static void _SetInterruptA(bool on,bool early) { isCIAInterrupting = on;AMIPortsChanged(); }
 static void _SetInterruptB(bool on,bool early) { PAUSetLine(INT_EXTER,on); }
 static uint8_t _ReadA(void) { return (CIAOutA(&cia1) & cia1.directionA) | (~cia1.directionA & (CTRFire() | FLPReadSignals() | 3)); }
 static uint8_t _ReadAB(void) { return CIAOutB(&cia1); }                             // The parallel port : nothing there

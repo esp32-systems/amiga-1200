@@ -21,6 +21,7 @@
 #include "input.h"
 #include "amiga_module.h"
 #include "floppy_module.h"
+#include "gayle_module.h"
 #include "paula_module.h"
 #include "sound_module.h"
 #include "display_module.h"
@@ -105,6 +106,7 @@ void SETLoad(void) {
         *value++ = '\0';
         const int number = atoi(value);
         if (strncmp(line,"df",2) == 0 && line[2] >= '0' && line[2] < '4' && value[0] != '\0' && !FLPInsert(line[2] - '0',value)) LOG("There is no %s",value);
+        if (strncmp(line,"hd",2) == 0 && line[2] >= '0' && line[2] < '2' && value[0] != '\0' && !HDFInsert(line[2] - '0',value)) LOG("There is no %s",value);
         for (int i = 0;i < SETTINGS;i++)
             if (strcmp(line,settings[i].name) == 0 && number >= settings[i].low && number <= settings[i].high) settings[i].set(number);
     }
@@ -121,6 +123,7 @@ bool SETSave(void) {
     int size = 0;
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     for (int i = 0;i < FLP_DRIVES;i++) if (FLPWhere(i)[0] == '/') size += snprintf(data + size,sizeof(data) - size,"df%d %s\n",i,FLPWhere(i));
+    for (int i = 0;i < HDF_DRIVES;i++) if (HDFWhere(i)[0] == '/') size += snprintf(data + size,sizeof(data) - size,"hd%d %s\n",i,HDFWhere(i));
     if (tryNext) size += snprintf(data + size,sizeof(data) - size,"trydisplay 1\n");
     if (size >= (int)sizeof(data)) return false;
     if (STGIsAvailable()) FSCreateDirectory("/amiga");

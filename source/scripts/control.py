@@ -464,6 +464,7 @@ def Main():
   reset [cold]                  reset, or as if it had been switched off
   sound                         what was played in the last 10ms
   turbo [n]                     the CPU's speed, 1 to 8 times
+  drive [drive] [name]          the same for the hard drives, 0 and 1 : an HDF. Then reset cold
   disk [drive] [name]           what is in the drives, or change it : an ADF, or - for none
   pause / resume                stop and start it
   run <frames>                  run that many frames, then pause
@@ -578,6 +579,11 @@ def Run(link,words,args):
         for drive in [ int(words[0]) ] if words else range(4):
             name = link.Command("DISK","{0:X}".format(drive),*[ Name(w) for w in words[1:] ],timeout = 60)
             print("DF{0} : {1}".format(drive,bytes.fromhex(name).decode("utf-8") or "empty"))
+    elif command == "drive":
+        Need(words,0,2,"drive [drive] [file]")
+        for drive in [ int(words[0]) ] if words else range(2):
+            name = link.Command("DRIVE","{0:X}".format(drive),*[ Name(w) for w in words[1:] ],timeout = 60)
+            print("Hard drive {0} : {1}".format(drive,bytes.fromhex(name).decode("utf-8") or "none"))
     elif command == "chips":
         Need(words,0,0,"chips")
         for i,(n,v) in enumerate(zip(CHIPS,link.Command("CHIPS").split())): print("{0:8} {1}".format(n,v),end = "\n" if i % 6 == 5 else "   ")

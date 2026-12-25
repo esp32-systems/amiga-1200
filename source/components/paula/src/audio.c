@@ -14,10 +14,12 @@
 //
 
 #include <string.h>
+#include <math.h>
 #include "paula_module.h"
 #include "alice_module.h"
 
 #define RING                (4096)                                                  // Samples waiting to be played, a power of 2
+#define FILTER_HERTZ        (3275)                                                  // 3dB down there, when the power light is bright
 #define AHEAD               (1100)                                                  // How many there usually are
 
 typedef struct {
@@ -36,9 +38,13 @@ static int rate = 48000,separation = 100;
 static uint32_t step = 0,into = 0;                                                  // Clocks in a sample, and into this one (x 256)
 static int32_t sum[2];
 static bool filterOn = true;
-static int32_t filtered[2][2],last[2];
+static float before1[2][2],before2[2][2],mix[5];                                     // The filter's : what went in and out, one and two ago
 
-void AUDSetRate(int hertz) { rate = hertz;step = (uint32_t)((uint64_t)AMI_CLOCK * 256 / hertz); }
+void AUDSetRate(int hertz) {
+    rate = hertz;step = (uint32_t)((uint64_t)AMI_CLOCK * 256 / hertz);
+    const float w = tanf((float)M_PI * FILTER_HERTZ / hertz),d = 1 / (1 + (float)M_SQRT2 * w + w * w); // Two poles, flat till it falls
+    mix[0] = mix[2] = w * w * d;mix[1] = 2 * mix[0];mix[3] = 2 * (w * w - 1) * d;mix[4] = (1 - (float)M_SQRT2 * w + w * w) * d;
+}
 void AUDSetFilter(bool on) { filterOn = on; }
 void AUDSetSeparation(int percent) { separation = percent; }
 int AUDGetSeparation(void) { return separation; }
@@ -47,6 +53,7 @@ void AUDReset(void) {
     memset(channel,0,sizeof(channel));
     for (int i = 0;i < 4;i++) channel[i].period = 0xFFFF;
     if (step == 0) AUDSetRate(rate);
+    memset(before1,0,sizeof(before1));memset(before2,0,sizeof(before2));
 }
 
 static void KEEPINRAM(_Fetch)(int n) {
@@ -67,7 +74,7 @@ void AUDChangedDMA(uint16_t was) {
             c->hasNext = false;c->isOn = true;c->isManual = false;c->isLow = true;c->count = 0;
             _Fetch(n);
             PAUSetRequest(INT_AUD0 + n);                                            // (It has what it needs : they can be changed.)
-        } else { c->isOn = false;c->out = 0; }
+        } else c->isOn = false;                                                     // (What it puts out stays where it was.)
     }
 }
 
@@ -94,7 +101,7 @@ static void KEEPINRAM(_Next)(int n) {
     const int attached = (paula.adkcon >> n) & 0x11;
     if (c->isLow) {
         if (!c->hasNext) {                                                          // The CPU didn't give it another
-            if (c->isManual) { c->isOn = c->isManual = false;c->out = 0;return; }
+            if (c->isManual) { c->isOn = c->isManual = false;return; }
         } else { c->data = c->next;c->hasNext = false; }
         if (c->isManual) PAUSetRequest(INT_AUD0 + n);
         c->isLow = false;
@@ -114,12 +121,6 @@ static void KEEPINRAM(_Put)(void) {
     for (int s = 0;s < 2;s++) {
         int32_t v = sum[s] / (int32_t)(step >> 8);
         sum[s] = 0;
-        last[s] = v;
-        if (filterOn) {                                                             // Two poles, at about 3.3kHz
-            filtered[s][0] += ((v << 4) - filtered[s][0]) * 23 >> 6;
-            filtered[s][1] += (filtered[s][0] - filtered[s][1]) * 23 >> 6;
-            v = filtered[s][1] >> 4;
-        }
         ring[ringIn & (RING - 1)][s] = v;
     }
     if (ringIn - ringOut < RING - 1) ringIn++;
@@ -131,14 +132,14 @@ void KEEPINRAM(AUDLine)(void) {
     memset(bins,0,sizeof(bins));
     for (int n = 0;n < 4;n++) {
         CHANNEL *c = &channel[n];
-        if (!c->isOn) continue;
         if (c->isDMA && !c->hasNext) _Fetch(n);                                     // Its word for this line
         const int side = (n == 0 || n == 3) ? 0 : 1;
         uint32_t at = before;                                                       // Along the samples, x 256
         int left = AMI_LINE;
+        if (!c->isOn && c->out == 0) continue;
         while (left > 0) {
-            if (c->count <= 0) { _Next(n);if (!c->isOn) break; }
-            int run = (c->count < left) ? c->count : left;
+            if (c->isOn && c->count <= 0) _Next(n);
+            int run = (c->isOn && c->count < left) ? c->count : left;
             c->count -= run;left -= run;
             const int v = c->out * c->volume * 2;                                   // 14 bits, so two fit
             uint32_t length = run << 8;
@@ -162,6 +163,15 @@ void KEEPINRAM(AUDLine)(void) {
 }
 
 /**
+ * @brief      The filter, on one side's sample. It is always worked out, so it can go on at any time. Core 1 does it.
+ */
+static inline int _Filter(int s,int v) {
+    const float in = v,out = mix[0] * in + mix[1] * before1[s][0] + mix[2] * before2[s][0] - mix[3] * before1[s][1] - mix[4] * before2[s][1];
+    before2[s][0] = before1[s][0];before2[s][1] = before1[s][1];before1[s][0] = in;before1[s][1] = out;
+    return !filterOn ? v : (out > 32767) ? 32767 : (out < -32768) ? -32768 : (int)out;
+}
+
+/**
  * @brief      The sound output wants some. The two clocks aren't quite the same, so it is stretched by a sample now and then.
  */
 void AUDFill(int16_t *stereo,int frames) {
@@ -171,15 +181,15 @@ void AUDFill(int16_t *stereo,int frames) {
     if (have > AHEAD * 3) { ringOut += have - AHEAD;have = AHEAD; }                 // Far too many : it was run faster
     if (!isPlaying && have < AHEAD) have = 0; else isPlaying = true;
     if (have < (uint32_t)frames) isPlaying = false;
-    const int extra = (have > AHEAD + AHEAD / 2) ? 1 : (have < AHEAD / 2) ? -1 : 0;
+    const int extra = (have > AHEAD * 2) ? 1 : (have < AHEAD / 3) ? -1 : 0;
     for (int i = 0;i < frames;i++) {
         if (have > 0 && !(extra < 0 && i == frames / 2)) {
             held[0] = ring[ringOut & (RING - 1)][0];held[1] = ring[ringOut & (RING - 1)][1];
             ringOut++;have--;
         }
         if (extra > 0 && i == frames / 2 && have > 0) { ringOut++;have--; }
-        const int mid = (held[0] + held[1]) / 2;
-        stereo[i * 2] = mid + (held[0] - mid) * separation / 100;
-        stereo[i * 2 + 1] = mid + (held[1] - mid) * separation / 100;
+        const int left = _Filter(0,held[0]),right = _Filter(1,held[1]),mid = (left + right) / 2;
+        stereo[i * 2] = mid + (left - mid) * separation / 100;
+        stereo[i * 2 + 1] = mid + (right - mid) * separation / 100;
     }
 }

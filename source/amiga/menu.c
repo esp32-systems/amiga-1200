@@ -31,6 +31,7 @@
 #include "input.h"
 #include "amiga_module.h"
 #include "floppy_module.h"
+#include "gayle_module.h"
 #include "paula_module.h"
 #include "display_module.h"
 #include "sound_module.h"
@@ -140,6 +141,32 @@ static void _Next1(int direction) { _NextDisk(1); }
 static void _Next2(int direction) { _NextDisk(2); }
 static void _Next3(int direction) { _NextDisk(3); }
 
+static void _HardDrive(int n,char *buffer,int size) {
+    if (HDFWhere(n)[0] == '\0') { snprintf(buffer,size,"None");return; }
+    _Shorten(buffer,_Last(HDFWhere(n)),COLUMNS - VALUE_COLUMN);
+}
+static void _HardDrive0(char *buffer,int size) { _HardDrive(0,buffer,size); }
+static void _HardDrive1(char *buffer,int size) { _HardDrive(1,buffer,size); }
+
+static int newSize = 50;                                                            // Megabytes
+static void _New(char *buffer,int size) { snprintf(buffer,size,"%dM",newSize); }
+static void _ChangeNew(int direction) {
+    static const int sizes[] = { 10,20,50,100,200,500 };
+    int i = 0;
+    while (i < 5 && sizes[i] < newSize) i++;
+    newSize = sizes[(i + direction + 6) % 6];
+}
+static void _MakeNew(void) {                                                        // The first name that isn't there
+    char name[32];
+    FSOBJECTINFO info;
+    int n = 1;
+    do snprintf(name,sizeof(name),"/amiga/drive%d.hdf",n++); while (FSStatus(name,&info) == 0 && n < 100);
+    FSCreateDirectory("/amiga");
+    if (!HDFCreate(name,newSize)) { _Say("It can't be made");return; }
+    for (int i = 0;i < HDF_DRIVES;i++) if (HDFWhere(i)[0] == '\0' && HDFInsert(i,name)) { settingsChanged = true;_Say("Restart it, then format DH%d with Workbench",i);return; }
+    _Say("%s has been made",name);
+}
+
 static void _Drives(char *buffer,int size) { snprintf(buffer,size,"%d",FLPGetDrives()); }
 static void _ChangeDrives(int direction) { FLPSetDrives((FLPGetDrives() - 1 + direction + 4) % 4 + 1);_Say("Restart it now"); }
 static void _DriveSpeed(char *buffer,int size) { if (FLPGetSpeed() == 1) snprintf(buffer,size,"As a real one"); else snprintf(buffer,size,"%d times",FLPGetSpeed()); }
@@ -203,6 +230,8 @@ static void _Browse0(void) { _Browse(0); }
 static void _Browse1(void) { _Browse(1); }
 static void _Browse2(void) { _Browse(2); }
 static void _Browse3(void) { _Browse(3); }
+static void _Browse4(void) { _Browse(4); }
+static void _Browse5(void) { _Browse(5); }
 
 static const ITEM items[] = {
     { "DF0",_Disk0,_Next0,_Browse0 },
@@ -211,6 +240,9 @@ static const ITEM items[] = {
     { "DF3",_Disk3,_Next3,_Browse3 },
     { "Drives",_Drives,_ChangeDrives,NULL },
     { "Drives' speed",_DriveSpeed,_ChangeDriveSpeed,NULL },
+    { "Hard drive 0",_HardDrive0,NULL,_Browse4 },
+    { "Hard drive 1",_HardDrive1,NULL,_Browse5 },
+    { "New hard drive",_New,_ChangeNew,_MakeNew },
     { NULL,NULL,NULL,NULL },
     { "Restart",NULL,NULL,_Reset },
     { "Off and on again",NULL,NULL,_PowerOff },
@@ -249,8 +281,11 @@ static int _Compare(const void *a,const void *b) {
     return strcasecmp(ea->name,eb->name);
 }
 
+static const char *_Where(int what) { return (what < FLP_DRIVES) ? FLPWhere(what) : HDFWhere(what - FLP_DRIVES); }
+
 static bool _IsWanted(const char *name) {
-    static const char *types[] = { ".adf",".adz",".zip",".gz",NULL };
+    static const char *disks[] = { ".adf",".adz",".zip",".gz",NULL },*drives[] = { ".hdf",".hda",".img",NULL };
+    const char **types = (browsingFor < FLP_DRIVES) ? disks : drives;
     const char *type = strrchr(name,'.');
     if (type == NULL) return false;
     for (const char **t = types;*t != NULL;t++) if (strcasecmp(type,*t) == 0) return true;
@@ -287,16 +322,17 @@ static void _Browse(int what) {
     FSOBJECTINFO info;
     if (directory[0] != '\0') strcpy(last,directory);
     else if (FSStatus("/amiga",&info) == 0) strcpy(last,"/amiga");
-    if (FLPWhere(what)[0] == '/' && strlen(FLPWhere(what)) < sizeof(last)) {        // It starts where the disk is
-        strcpy(last,FLPWhere(what));
+    browsingFor = what;
+    if (_Where(what)[0] == '/' && strlen(_Where(what)) < sizeof(last)) {        // It starts where the disk is
+        strcpy(last,_Where(what));
         char *slash = strrchr(last,'/');
         slash[(slash == last) ? 1 : 0] = '\0';
     }
     strcpy(directory,last);
-    browsing = true;browsingFor = what;
+    browsing = true;
     _ReadDirectory();
     for (int i = 0;i < entryCount;i++) {                                            // and on it
-        const char *name = _Last(FLPWhere(what));
+        const char *name = _Last(_Where(what));
         const int length = strlen(entries[i].name);
         if (strncmp(name,entries[i].name,length) == 0 && (name[length] == '\0' || name[length] == '#')) entry = i;
     }
@@ -337,7 +373,10 @@ static void _ChooseEntry(void) {
     if (name[1] != '\0') strcat(name,"/");
     strcat(name,e->name);
     if (e->isDirectory) { strcpy(directory,name);_ReadDirectory();return; }         // Into one
-    if (strcmp(e->name,NO_DISK) == 0) FLPInsert(browsingFor,NULL);
+    if (browsingFor >= FLP_DRIVES) {
+        if (!HDFInsert(browsingFor - FLP_DRIVES,(strcmp(e->name,NO_DISK) == 0) ? NULL : name)) { _Say("It can't be used, or it is the other one");return; }
+        _Say("Restart it now");
+    } else if (strcmp(e->name,NO_DISK) == 0) FLPInsert(browsingFor,NULL);
     else if (!_Insert(browsingFor,name)) { _Say("It can't be used");return; }
     settingsChanged = true;browsing = false;
 }
@@ -372,7 +411,7 @@ static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink
  * @brief      Work out what is shown, and draw it.
  */
 static void _Draw(void) {
-    static const char *titles[] = { "DF0","DF1","DF2","DF3" };
+    static const char *titles[] = { "DF0","DF1","DF2","DF3","Hard drive 0","Hard drive 1" };
     const char *title = !browsing ? "Amiga 1200" : titles[browsingFor];
     memset(text,' ',sizeof(text));
     for (int row = 0;row < ROWS;row++) text[row][COLUMNS] = '\0';
@@ -401,7 +440,7 @@ static void _Draw(void) {
         }
     }
     _Print(ROWS - 2,(COLUMNS - (int)strlen(message)) / 2,message);
-    const char *prompt = browsing ? "RETURN chooses, ESC goes back, a letter goes to it" : items[selected].choose != NULL && items[selected].change != NULL ? "RETURN chooses a disk, right the next, DELETE takes it out" : "RETURN or arrows change, ESC closes";
+    const char *prompt = browsing ? "RETURN chooses, ESC goes back, a letter goes to it" : items[selected].choose == _MakeNew ? "Right for its size, RETURN makes it" : items[selected].choose != NULL && items[selected].change != NULL ? "RETURN chooses a disk, right the next, DELETE takes it out" : "RETURN or arrows change, ESC closes";
     _Print(ROWS - 1,(COLUMNS - (int)strlen(prompt)) / 2,prompt);
 
     uint8_t *fb = DSPGetFrameBuffer();
