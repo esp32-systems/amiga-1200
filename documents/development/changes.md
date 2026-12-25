@@ -4,16 +4,18 @@ What has changed, newest first. Commits have the detail.
 
 ## 25th December 2026
 
-### v1.0
+### v1.1
 
-It was released, and its repository made public, when its own files had been tried on the PC and the board.
-
-### More memory, NTSC, and a directory as a drive (after v1.0)
+A CD32, more memory for the A500, NTSC, and a directory as a drive.
 
 - **An A500 can have 1MB of chip RAM.** More than 8MB of fast RAM wasn't sensible : a 68EC020 has 24 address lines, and there is no room for it.
 - **NTSC**, for both machines.
 - **It can be a CD32** : Akiko, a CD as CUE and BIN or ISO with its music, the seven buttons, and the memory that is kept (`../components/akiko.md`). It was worked out from the CD32's own ROM. A mistake that the first tries didn't find : an interrupt that was waiting at a reset stayed on, so it didn't start again after a CD was changed.
 - **`/amiga/drive` can be a drive**, on both machines, and they can start from it (`../components/folder.md`). Two mistakes, for the next one who writes such a ROM. A library's function was called with Exec's address in A6, which put the drive in the wrong list and wrote over address 4. Kickstart 1.3 has another way in, so only 3.1 crashed. And AmigaDOS gives `C:Dir` with the lock for `C:`, so what is before the `:` is to be left out, and doesn't mean the root.
+
+### v1.0
+
+It was released, and its repository made public, when its own files had been tried on the PC and the board.
 
 ### An A500 as well
 
