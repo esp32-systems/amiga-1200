@@ -23,8 +23,7 @@ It can be used, but is shared, so wait if it is busy. The faults below come firs
 
 - **Dream Zone** starts only at some drive speeds. It is a race, and why isn't known.
 - **Panza Kick Boxing** starts with the drive at 1 and 2 times, but not 4 or 8.
-- **Chambers of Shaolin** gets further in FS-UAE.
-- **Clystron, Future Basket and AnotherWorld** show something different from FS-UAE, and haven't been looked into.
+- **Clystron and Future Basket** show something different from FS-UAE, and haven't been looked into.
 
 ## Differences
 

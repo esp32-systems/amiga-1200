@@ -9,7 +9,8 @@
 //
 //      GRAB_SECONDS is how long after it starts, and GRAB_FILE the PPM file to write. With several (as 10,20,30) each file has
 //      its number after it. GRAB_DO is what to press, as games.py's -d : "15:lmb,20:fire,30:key3A,40:m10/20"
-//
+//      GRAB_FIND is "address=bytes", both in hex : its chip RAM, if those bytes are at that address, goes to the file's name
+//      with ".mem" after it.
 //
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
@@ -19,8 +20,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/uio.h>
 #include <SDL2/SDL.h>
 #include <GL/gl.h>
+
+#define CHIP_SIZE           (0x200000)
 
 static void _Key(int code,int isDown) {                                             // (SDL's codes are USB's)
     SDL_Event e;
@@ -61,6 +65,39 @@ static void _DoWhatIsDue(double now) {
     last = now;
 }
 
+static int _Copy(void *to,unsigned long from,size_t count) {
+    struct iovec a = { to,count },b = { (void *)from,count };
+    return process_vm_readv(getpid(),&a,1,&b,1,0) == (ssize_t)count;
+}
+
+static void _SaveMemory(const char *name) {
+    unsigned char want[64];
+    char *p = NULL,line[500],file[520];
+    if (getenv("GRAB_FIND") == NULL) return;
+    const unsigned long address = strtoul(getenv("GRAB_FIND"),&p,16);
+    size_t count = 0;
+    unsigned value;
+    for (p++;count < sizeof(want) && sscanf(p,"%2x",&value) == 1;p += 2) want[count++] = value;
+    FILE *maps = fopen("/proc/self/maps","r");
+    while (fgets(line,sizeof(line),maps) != NULL) {
+        unsigned long from,to;
+        char mode[8];
+        if (sscanf(line,"%lx-%lx %7s",&from,&to,mode) != 3 || strncmp(mode,"rw",2) != 0 || strstr(line,"/dev/") != NULL) continue;
+        if (to - from < CHIP_SIZE || to - from > 0x20000000) continue;
+        unsigned char *all = malloc(to - from),*end = all + (to - from) - CHIP_SIZE; // (Some of it can't be read : so ask, and don't look)
+        const int isRead = _Copy(all,from,to - from);
+        for (unsigned char *at = all;isRead && (at = memmem(at,to - from - (at - all),want,count)) != NULL;at++) {
+            if (at - address < all || at - address > end) continue;
+            snprintf(file,sizeof(file),"%s.mem",name);
+            FILE *f = fopen(file,"wb");
+            fwrite(at - address,1,CHIP_SIZE,f);fclose(f);
+            break;
+        }
+        free(all);
+    }
+    fclose(maps);
+}
+
 static void _Grab(SDL_Window *window) {
     static Uint32 first = 0;
     static const char *want = NULL;
@@ -82,6 +119,7 @@ static void _Grab(SDL_Window *window) {
     fprintf(f,"P6\n%d %d\n255\n",w,h);
     for (int y = h - 1;y >= 0;y--) for (int x = 0;x < w;x++) fwrite(p + (y * w + x) * 4,1,3,f);
     fclose(f);free(p);
+    _SaveMemory(name);
     want = strchr(want,',');
     if (want++ == NULL) _exit(0);
 }
