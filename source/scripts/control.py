@@ -465,6 +465,7 @@ def Main():
   reset [cold]                  reset, or as if it had been switched off
   sound                         what was played in the last 10ms
   machine [n]                   which it is, 1200 or 500 (an A500, from its own ROM)
+  build [pal|ntsc] [fast] [chip]   the television, megabytes of fast RAM, and K of an A500's chip RAM, from reset cold
   turbo [n]                     the CPU's speed, 1 to 8 times
   drive [drive] [name]          the same for the hard drives, 0 and 1 : an HDF. Then reset cold
   disk [drive] [name]           what is in the drives, or change it : an ADF, or - for none
@@ -590,6 +591,11 @@ def Run(link,words,args):
             link.Command("MACHINE","{0:X}".format(int(words[0].upper().lstrip("A"))));time.sleep(0.5)
         is_ = int(link.Command("MACHINE"),16);print("An A{0}".format(is_))
         if words and str(is_) != words[0].upper().lstrip("A"): raise ControlError("The other's ROM isn't in /roms/amiga")
+    elif command == "build":
+        Need(words,0,3,"build [pal | ntsc] [fast megabytes] [chip K]")
+        if words: words[0] = "1" if words[0].lower() == "ntsc" else "0"
+        ntsc,fast,chip = [ int(n,16) for n in link.Command("BUILD",*[ "{0:X}".format(int(w)) for w in words ]).split() ]
+        print("{0}, {1}M of fast RAM, and {2}K of chip RAM as an A500{3}".format("NTSC" if ntsc else "PAL",fast,chip," : from reset cold" if words else ""))
     elif command == "turbo":
         Need(words,0,1,"turbo [n]")
         print("The CPU : {0} times".format(int(link.Command("TURBO",*words),16)))

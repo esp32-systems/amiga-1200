@@ -42,6 +42,8 @@ void AMISetModel(int model);                                                    
 uint32_t AMIGetFast(void);                                                          // What it is to be
 bool AMISetFast(uint32_t size);                                                     // From the next reset
 int AMIGetChip(void);                                                               // An A500's chip RAM, in K : 512 or 1024
+bool AMIGetNTSC(void);
+void AMISetNTSC(bool on);                                                           // From the next cold reset
 void AMISetChip(int kilobytes);                                                     // From the next cold reset
 void AMIReset(bool isCold);
 void AMIRunFrame(bool draw);

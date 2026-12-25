@@ -34,6 +34,7 @@ CHIPSET bus;
 
 static uint32_t wantedFast = 0;
 static uint32_t wantedChip = AMI_OLD_CHIP;
+static bool wantsNTSC = false;
 static int wantedModel = 1200;
 static bool fastIsConfigured;                                                       // Kickstart has said where it is
 
@@ -198,6 +199,8 @@ void AMISetModel(int model) { wantedModel = (model == 500) ? 500 : 1200; }
 uint32_t AMIGetFast(void) { return wantedFast; }
 
 bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
+bool AMIGetNTSC(void) { return wantsNTSC; }
+void AMISetNTSC(bool on) { wantsNTSC = on; }
 int AMIGetChip(void) { return wantedChip >> 10; }
 void AMISetChip(int kilobytes) { wantedChip = (kilobytes == 1024) ? AMI_OLD_CHIP * 2 : AMI_OLD_CHIP; }
 
@@ -272,6 +275,7 @@ void AMIReset(bool isCold) {
             if (wantedFast != 0 && (amiga.fast = _Allocate(wantedFast)) != NULL) amiga.fastSize = wantedFast;
         }
         if (amiga.fast != NULL) memset(amiga.fast,0,amiga.fastSize);
+        bus.isNTSC = bus.isSixty = wantsNTSC;bus.clock = wantsNTSC ? BUS_NTSC_CLOCK : BUS_PAL_CLOCK;bus.length = 227;
         bus.isOld = wantedModel == 500;amiga.chipSize = bus.isOld ? wantedChip : BUS_CHIP_SIZE;
         bus.isBigAgnus = bus.isOld && amiga.chipSize > AMI_OLD_CHIP;
         bus.high = (amiga.chipSize - 1) >> 16;bus.mask = amiga.chipSize - 2;

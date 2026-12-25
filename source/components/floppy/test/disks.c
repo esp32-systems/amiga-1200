@@ -127,7 +127,7 @@ static void _Signals(void) {
 
 int main(int argc,char *argv[]) {
     uint32_t size;
-    bus.chip = calloc(1,BUS_CHIP_SIZE);
+    bus.chip = calloc(1,BUS_CHIP_SIZE);bus.clock = BUS_PAL_CLOCK;bus.length = 227;
     alice.dmacon = DMA_MASTER | DMA_DISK;paula.disk.sync = 0x4489;paula.adkcon = 0x0400;
     if (strcmp(argv[1],"unpack") == 0) {
         const int n = FLPCountDisks(argv[2]);

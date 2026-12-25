@@ -19,7 +19,7 @@ P.Assemble("memory.asm",new)
 data = open(new,"rb").read().ljust(0x80000,b"\0")
 if not os.path.exists(rom) or open(rom,"rb").read() != data: open(rom,"wb").write(data)
 P.SCENES.clear()
-theirs = Read(P.Theirs("memory",rom,__import__("os").environ.get("M","A500")).load(),lambda x,y : (x + P.SHIFT[0],y * 2 + P.SHIFT[1]))
+theirs = Read(P.Theirs("memory",rom,"A500").load(),lambda x,y : (x + P.SHIFT[0],y * 2 + P.SHIFT[1]))
 ours = Read(P.Ours("memory",rom,[ "-machine","500" ]).load(),lambda x,y : (112 + (x >> 1) * 3 + (x & 1) * 2,y * 45 // 16 + 1))
 print("{0:<10}{1:>8}{2:>8}".format("","Ours","FS-UAE"))
 for i,n in enumerate(PLACES + PORTS):

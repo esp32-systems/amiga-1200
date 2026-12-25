@@ -34,14 +34,14 @@ typedef struct {
 static CHANNEL channel[4];
 static int16_t ring[RING][2];
 static volatile uint32_t ringIn = 0,ringOut = 0;
-static int rate = 48000,separation = 100;
+static int rate = 48000,clockWas = 0,separation = 100;
 static uint32_t step = 0,into = 0;                                                  // Clocks in a sample, and into this one (x 256)
 static int32_t sum[2];
 static bool filterOn = true;
 static float before1[2][2],before2[2][2],mix[5];                                    // The filter's : what went in and out, one and two ago
 
 void AUDSetRate(int hertz) {
-    rate = hertz;step = (uint32_t)((uint64_t)BUS_CLOCK * 256 / hertz);
+    rate = hertz;clockWas = BUS_CLOCK;step = (uint32_t)((uint64_t)BUS_CLOCK * 256 / hertz);
     const float w = tanf((float)M_PI * FILTER_HERTZ / hertz),d = 1 / (1 + (float)M_SQRT2 * w + w * w); // Two poles, flat till it falls
     mix[0] = mix[2] = w * w * d;mix[1] = 2 * mix[0];mix[3] = 2 * (w * w - 1) * d;mix[4] = (1 - (float)M_SQRT2 * w + w * w) * d;
 }
@@ -52,7 +52,7 @@ int AUDGetSeparation(void) { return separation; }
 void AUDReset(void) {
     memset(channel,0,sizeof(channel));
     for (int i = 0;i < 4;i++) channel[i].period = 0xFFFF;
-    if (step == 0) AUDSetRate(rate);
+    if (clockWas != BUS_CLOCK) AUDSetRate(rate);
     memset(before1,0,sizeof(before1));memset(before2,0,sizeof(before2));
 }
 

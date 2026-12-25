@@ -39,6 +39,7 @@
 //      SPRITES                     OK then each sprite's pointer
 //      RESET [1]                   As the three keys do, or 1 for as if it had been switched off
 //      TURBO [<n>]                 OK <n> : the CPU's speed, 1 to 8 times
+//      BUILD [<ntsc> [<fast> [<chip>]]]  OK and the three : 0 or 1, megabytes, and K for an A500. From the next cold reset
 //      MACHINE [<n>]               OK <n> : 1200 or 500 (in hex as well). It changes in the next frame, if its ROM is there
 //      TYPE <text>                 Type it, as if on its keyboard
 //      DISK <drive> [<name>]       OK <name> : what is in a drive, 0 to 3, or put one in, or - for none
@@ -388,6 +389,17 @@ static void _Machine(void) {
     _Reply("OK");_AddText(" %X",AMIGetModel());
 }
 
+/**
+ * @brief      BUILD [ntsc [fast [chip]]] : PAL or NTSC, megabytes of fast RAM, and K of an A500's chip RAM. From the next cold reset.
+ */
+static void _Build(void) {
+    uint32_t n;
+    if (_Number(1,&n)) AMISetNTSC(n != 0);
+    if (_Number(2,&n)) AMISetFast(n << 20);
+    if (_Number(3,&n)) AMISetChip(n);
+    _Reply("OK");_AddText(" %X",AMIGetNTSC());_AddText(" %X",AMIGetFast() >> 20);_AddText(" %X",AMIGetChip());
+}
+
 static void _Turbo(void) {
     uint32_t n;
     if (_Number(1,&n)) AMISetTurbo(n);
@@ -569,6 +581,7 @@ static void _Execute(void) {
     else if (strcmp(word,"IO") == 0) _IO();
     else if (strcmp(word,"TURBO") == 0) _Turbo();
     else if (strcmp(word,"MACHINE") == 0) _Machine();
+    else if (strcmp(word,"BUILD") == 0) _Build();
     else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"MOUSE") == 0) _Mouse();

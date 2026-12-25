@@ -12,15 +12,17 @@
 //      Alice, Lisa, Paula and Gayle are one set, joined by one bus. This is that bus, so that none of them has to know the
 //      machine. There is no code here : each function has to be in the machine that they are in (components/amiga).
 //
-//      Time is in colour clocks (cck), 3.546895MHz, since it started.
+//      Time is in colour clocks (cck), 3.546895MHz for PAL, since it started.
 //
 
 #pragma once
 #include "common_module.h"
 
-#define BUS_CLOCK           (3546895)                                               // Colour clocks a second (PAL)
-#define BUS_LINE            (227)                                                   // One line
-#define BUS_LINES           (313)                                                   // A long frame's
+#define BUS_PAL_CLOCK       (3546895)                                               // Colour clocks a second
+#define BUS_NTSC_CLOCK      (3579545)
+#define BUS_CLOCK           (bus.clock)
+#define BUS_LINE            (bus.length)                                            // This line : 227, but NTSC's are 228 in turn
+#define BUS_LINES           (bus.isSixty ? 263 : 313)                               // A long frame's
 #define BUS_CHIP_SIZE       (0x200000)
 #define BUS_NEVER           (INT64_MAX)
 
@@ -30,6 +32,10 @@ typedef struct {
     uint8_t *chip;                                                                  // Chip RAM : words in the host's order
     int64_t due[EVENT_COUNT];                                                       // When each is next to be done
     int64_t lineStart;                                                              // When the present line began
+    int clock;                                                                      // Colour clocks a second
+    int length;                                                                     // and in the present line
+    bool isNTSC;                                                                    // The clock, and what it starts as
+    bool isSixty;                                                                   // NTSC's lines and frames : the later chips can change it
     bool isOld;                                                                     // An A500's chips, and not an A1200's
     bool isBigAgnus;                                                                // An A500's later Agnus, for 1MB of chip RAM
     uint32_t mask;                                                                  // What an address for the chips can be, and even

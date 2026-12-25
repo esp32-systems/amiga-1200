@@ -36,6 +36,8 @@ static int volume = USUAL_VOLUME;
 int SETGetVolume(void) { return volume; }
 void SETSetVolume(int percent) { volume = percent;SNDSetVolume(percent); }
 
+static int _GetNTSC(void) { return AMIGetNTSC(); }
+static void _SetNTSC(int n) { AMISetNTSC(n != 0); }
 static int _GetFast(void) { return AMIGetFast() >> 20; }
 static void _SetFast(int n) { if (n == 0 || n == 1 || n == 2 || n == 4 || n == 8) AMISetFast(n << 20); }
 
@@ -65,6 +67,7 @@ static const struct {
 } settings[] = {
     { "machine",500,1200,AMIGetModel,AMISetModel },
     { "chip",512,1024,AMIGetChip,AMISetChip },                                      // An A500's, in K
+    { "ntsc",0,1,_GetNTSC,_SetNTSC },
     { "fast",0,8,_GetFast,_SetFast },                                               // Megabytes
     { "turbo",1,8,AMIGetTurbo,AMISetTurbo },
     { "drives",1,4,FLPGetDrives,FLPSetDrives },

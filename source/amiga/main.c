@@ -16,6 +16,7 @@
 //          -hd0 -hd1 <file>    A hard drive (HDF), on the storage
 //          -rom <file>         Another Kickstart (from the PC, not the storage)
 //          -machine <n>        1200 or 500
+//          -ntsc <n>           1 is an NTSC Amiga, 0 a PAL one
 //          -chip <n>           Kilobytes of an A500's chip RAM : 512 or 1024
 //          -fast <n>           Megabytes of fast RAM : 0, 1, 2, 4 or 8
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
@@ -153,6 +154,7 @@ static void _Options(void) {
         if ((strcmp(option,"-hd0") == 0 || strcmp(option,"-hd1") == 0) && !HDFInsert(option[3] - '0',value)) LOG("%s can't be used as a hard drive",value);
         if (strncmp(option,"-adf",4) == 0 && option[4] >= '0' && option[4] < '4') _InsertFile(option[4] - '0',value);
         if (strcmp(option,"-machine") == 0) AMISetModel(atoi(value));
+        if (strcmp(option,"-ntsc") == 0) AMISetNTSC(atoi(value) != 0);
         if (strcmp(option,"-chip") == 0) AMISetChip(atoi(value));
         if (strcmp(option,"-fast") == 0) AMISetFast(atoi(value) << 20);
         if (strcmp(option,"-speed") == 0) AMISetSpeed(atoi(value));

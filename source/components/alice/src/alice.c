@@ -19,7 +19,7 @@ ALICE alice;
 #define FIRST_FETCH         (0x18)                                                  // Nothing is fetched outside these
 #define LAST_FETCH          (0xD8)
 #define SPRITE_FETCH        (0x15)                                                  // Sprite 0's first
-#define BLANK_END           (25)                                                    // The sprites' first line
+#define BLANK_END           (bus.isSixty ? 20 : 25)                                 // The sprites' first line
 
 // *******************************************************************************************
 //
@@ -210,7 +210,10 @@ static void _Window(void) {
 }
 
 int ALCStartFrame(void) {
-    alice.isLong = (alice.bplcon0 & 4) ? !alice.isLong : true;                      // Interlaced : long and short in turn
+    if (alice.bplcon0 & 4) alice.isLong = !alice.isLong;                            // Interlaced : long and short in turn. Or as it was
+    const bool wasSixty = bus.isSixty;
+    bus.isSixty = alice.beamconSet ? !(alice.beamcon & 0x20) : bus.isNTSC;          // (PAL is a bit of BEAMCON0)
+    if (bus.isSixty != wasSixty) LSARedraw();
     alice.lines = alice.isLong ? BUS_LINES : BUS_LINES - 1;
     alice.line = -1;alice.inWindow = false;
     ALCCopperJump(0);
@@ -243,8 +246,8 @@ static uint16_t _Set(uint16_t old,uint16_t d) { return (d & 0x8000) ? old | (d &
 uint16_t KEEPINRAM(ALCRead)(int reg) {
     switch (reg) {
         case 0x002: return (alice.dmacon & 0x07FF) | (alice.blit.busy ? 0x4000 : 0) | (alice.blit.zero ? 0x2000 : 0);
-        case 0x004: {                                                               // VPOSR : an A1200's Alice, PAL, or an A500's first Agnus
-            return (alice.isLong ? 0x8000 : 0) | (bus.isBigAgnus ? 0x2000 : bus.isOld ? 0 : 0x2300) | ((alice.line >> 8) & 7);
+        case 0x004: {                                                               // VPOSR : an A1200's Alice, or an A500's Agnus
+            return (alice.isLong ? 0x8000 : 0) | (bus.isNTSC ? 0x1000 : 0) | ((!bus.isOld && bus.length != 227) ? 0x80 : 0) | (bus.isBigAgnus ? 0x2000 : bus.isOld ? 0 : 0x2300) | ((alice.line >> 8) & 7);
         }
         case 0x006: return ((alice.line & 0xFF) << 8) | BUSBeam();
         case 0x00A: return CTRReadPort(0);
@@ -310,7 +313,7 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
         case 0x100: _SetControl(d,beam);LSAWrite(reg,d,beam);break;
         case 0x108: _FetchTo(beam);alice.modulo[0] = d & 0xFFFE;break;
         case 0x10A: _FetchTo(beam);alice.modulo[1] = d & 0xFFFE;break;
-        case 0x1DC: alice.beamcon = d;break;
+        case 0x1DC: alice.beamcon = d;alice.beamconSet = true;break;
         case 0x1FC: _FetchTo(beam);alice.fmode = d;LSAWrite(reg,d,beam);break;
         default:
             if (reg >= 0xE0 && reg < 0x100) {

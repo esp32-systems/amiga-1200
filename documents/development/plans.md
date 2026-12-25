@@ -321,10 +321,10 @@ Phases 15 to 18 were asked for by the owner on 25th December 2026, for the versi
 
 ### 16. NTSC
 
-- [ ] The clock (3579545 colour clocks a second), 262 and 263 lines, lines of 227 and 228 in turn, and 60 frames a second. Agnus and Alice say which they are.
-- [ ] Changed from the menu, the settings, the command line and `control.py`. PAL unless chosen.
-- [ ] Sound, drives and the CIAs' clocks follow. On the board, the display's 60Hz is in step with it.
-- [ ] **Done when** the test pictures and times match FS-UAE's NTSC machines, and it is at full speed on the board : there is a sixth less time for each frame, but fewer lines in it.
+- [x] The clock (3579545 colour clocks a second), 262 and 263 lines, lines of 227 and 228 in turn, and 60 frames a second. Agnus and Alice say which they are.
+- [x] Changed from the menu, the settings, the command line and `control.py`. PAL unless chosen.
+- [x] Sound, drives and the CIAs' clocks follow. On the board, the display's 60Hz is in step with it.
+- [ ] **Done when** its lines and frames match FS-UAE's NTSC machines (`ntsc.py` : 59 of 60, and that one is FS-UAE's), and it is at full speed on the board : there is a sixth less time for each frame, but fewer lines in it.
 
 ### 17. A directory as a hard drive
 

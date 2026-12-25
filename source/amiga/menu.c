@@ -178,6 +178,8 @@ static void _ChangeMachine(int direction) {
     if (APPChangeModel(model)) _Say("It is an A%d now, just turned on",model); else _Say("The A%d's ROM isn't in /roms/amiga",model);
 }
 
+static void _Television(char *buffer,int size) { snprintf(buffer,size,"%s",AMIGetNTSC() ? "NTSC, 60Hz" : "PAL, 50Hz"); }
+static void _ChangeTelevision(int direction) { AMISetNTSC(!AMIGetNTSC());_Say("Turn it off and on now"); }
 static void _Fast(char *buffer,int size) { if (AMIGetFast() == 0) snprintf(buffer,size,"None"); else snprintf(buffer,size,"%dM",(int)(AMIGetFast() >> 20)); }
 static void _Chip(char *buffer,int size) { snprintf(buffer,size,"%s",(AMIGetModel() != 500) ? "2M" : (AMIGetChip() == 1024) ? "1M, and 512K more" : "512K, and 512K more"); }
 static void _ChangeChip(int direction) {
@@ -258,6 +260,7 @@ static const ITEM items[] = {
     { "Restart",NULL,NULL,_Reset },
     { "Off and on again",NULL,NULL,_PowerOff },
     { "Machine",_Machine,_ChangeMachine,NULL },
+    { "Television",_Television,_ChangeTelevision,NULL },
     { "Chip RAM",_Chip,_ChangeChip,NULL },
     { "Fast RAM",_Fast,_ChangeFast,NULL },
     { "Processor",_Turbo,_ChangeTurbo,NULL },

@@ -122,6 +122,7 @@ static void KEEPINRAM(_RunLine)(void) {
     PAULine();
     CIATick(&cia2);
     bus.lineStart += BUS_LINE;
+    if (bus.isSixty) bus.length ^= 227 ^ 228; else bus.length = 227;
 }
 
 /**
@@ -144,7 +145,7 @@ void KEEPINRAM(AMIRunFrame)(bool draw) {
 //
 // *******************************************************************************************
 
-#define FRAME_CLOCKS    ((uint64_t)BUS_LINE * BUS_LINES)
+#define FRAME_CLOCKS    ((uint64_t)(bus.isSixty ? 455 : 454) * BUS_LINES / 2)       // (NTSC's lines are 227 and a half)
 #define SEEN_US         (16000)                                                     // Faster than real : drawn this often,
 #define LATE_US         (40000)                                                     // and when late, this often
 

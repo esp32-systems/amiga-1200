@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include "lisa_module.h"
 #include "display_module.h"
+#include "chipset_module.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -161,8 +162,11 @@ void KEEPINRAM(LSASprite)(int n,int beam,const uint16_t *a,const uint16_t *b) {
 #define X_BASE              (64)                                                    // The buffers start here
 #define X_COUNT             (448)
 #define CHANGE_X            (0)                                                     // From a write to where it is seen
-#define VIEW_TOP            (0x2C)
-#define VIEW_LINES          (256)
+//
+//      PAL's 256 lines are 2 or 3 rows each, and NTSC's 240 are 3, which fills the display as a television would.
+//
+#define VIEW_TOP            (bus.isSixty ? 24 : 0x2C)
+#define VIEW_LINES          (bus.isSixty ? 240 : 256)
 
 static uint16_t con0,con1,con2,con3 = 0x0C00,con4 = 0x0011,fetchMode,diwStart,diwStop,diwHigh,clxcon,clxcon2;
 static bool diwHighSet;
@@ -860,8 +864,9 @@ static void KEEPINRAM(_Draw)(LINE *l) {
     if (!isSeen) return;
     _Show(to,shown,viewLeft + viewWidth);
     int from,end;                                                                   // Lines are 2 or 3 rows, to fill 720
-    if (con0 & 4) { const int n = y * 2 + (l->isLong ? 0 : 1);from = n * 45 / 32;end = (n + 1) * 45 / 32; }
-    else { from = y * 45 / 16;end = (y + 1) * 45 / 16; }
+    const int rows = bus.isSixty ? 48 : 45;                                         // Sixteenths, in a line
+    if (con0 & 4) { const int n = y * 2 + (l->isLong ? 0 : 1);from = n * rows / 32;end = (n + 1) * rows / 32; }
+    else { from = y * rows / 16;end = (y + 1) * rows / 16; }
     DSPRowOutput(row,left,viewWidth * 9,from,end - from);
 }
 

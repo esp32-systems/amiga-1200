@@ -31,6 +31,7 @@ typedef struct {
     int line,lines;                                                                 // The beam, and how many this frame has
     bool isLong;                                                                    // A long frame
     uint16_t dmacon,fmode,beamcon;
+    bool beamconSet;                                                                // It has been written, so says if it is PAL
     uint16_t bplcon0,ddfStart,ddfStop,diwStart,diwStop,diwHigh;
     bool diwHighSet;                                                                // It was written since the others
     int windowTop,windowBottom;
