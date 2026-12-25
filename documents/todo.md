@@ -12,8 +12,9 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 It can be used, but is shared, so wait if it is busy. The faults below come first (the owner, 25th December 2026).
 
-- **Put the ROM on its SD card** before anything else : `control.py roms`, after the upload. The version on the board now has Kickstart built in, and the next one doesn't.
-- The screen that says the ROM is missing.
+- The Kickstart ROM is on its SD card now. The version of 25th December (96b7ea3) starts from it, at 50 frames a second, with 75% of core 0 in use at Kickstart's own screen.
+- `pictures/board.py`, for the bitplane and copper changes of 25th December : not run yet, as another project needed the board.
+- The screen that says the ROM is missing : start it with the ROM renamed. `reset cold` isn't enough, as it keeps the ROM it has.
 - The speed of the ten games again. What the chips share moved to `components/chipset`, which should change nothing, but it was only built, not measured.
 - A real gamepad and a USB mouse, in play. The menu.
 - UFO. A whole hard drive, not one partition. `/roms/amiga/kick.rom`.
