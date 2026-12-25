@@ -91,6 +91,7 @@ static void _Slow(int width,int height) {
 int main(int argc,char *argv[]) {
     const int count = (argc > 1) ? atoi(argv[1]) : 1000000;
     seed = (argc > 2) ? atoi(argv[2]) : 1;
+    bus.mask = BUS_CHIP_SIZE - 2;bus.high = 0x1F;
     bus.chip = calloc(1,BUS_CHIP_SIZE + 64);before = calloc(1,BUS_CHIP_SIZE + 64);after = calloc(1,BUS_CHIP_SIZE + 64);
     for (int i = 0;i < BUS_CHIP_SIZE;i += 4) *(uint32_t *)(bus.chip + i) = _Random();
     memcpy(after,bus.chip,BUS_CHIP_SIZE);
