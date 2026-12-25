@@ -37,7 +37,7 @@ CTRLALT = ["AI","DI","IX","AW","AL"]
 #
 #       Cycles to work out an address and read it ; how many more words it has ; and to write a MOVE's destination.
 #
-EACYCLES = { "Dn":0,"An":0,"AI":4,"PI":4,"PD":5,"DI":5,"IX":6,"AW":4,"AL":4,"PCDI":5,"PCIX":6,"IMM":0 }
+EACYCLES = { "Dn":0,"An":0,"AI":4,"PI":4,"PD":5,"DI":5,"IX":5,"AW":4,"AL":5,"PCDI":5,"PCIX":5,"IMM":0 }
 ADDRESSCYCLES = { "AI":2,"PI":2,"PD":2,"DI":2,"IX":4,"AW":2,"AL":4,"PCDI":2,"PCIX":4 }
 WRITECYCLES = { "Dn":0,"AI":2,"PI":2,"PD":3,"DI":3,"IX":5,"AW":2,"AL":4 }
 
@@ -188,7 +188,7 @@ def genmove():
                     lines += address(dst,"rx",size)
                 lines += write(dst,"rx",size,"src")
                 add("MOVE."+size,cid("MOVE",size,src,dst),[((line << 12) | sm | dm,sf | df)],lines,
-                    2 + EACYCLES[src] + WRITECYCLES[dst] - (3 if EACYCLES[src] and dst != "Dn" else 0),words(src,size) + words(dst,size),"move.{0} %E{0},%F{0}".format(size))
+                    2 + EACYCLES[src] + WRITECYCLES[dst] - (6 if EACYCLES[src] and dst != "Dn" else 0),words(src,size) + words(dst,size),"move.{0} %E{0},%F{0}".format(size))
             if size != "b":
                 add("MOVEA."+size,cid("MOVEA",size,src),[((line << 12) | sm | (1 << 6),sf | (7 << 9))],
                     read(src,"ry",size,"src") + ["AREG(rx) = {0};".format(signextend(size,"src"))],
@@ -234,7 +234,7 @@ def genarithmetic():
                     work,value = operation(op,size)
                     add(op+"."+size,cid(op,size,"Dn",dst),[((line << 12) | ((4 + sizebits(size)) << 6) | dm,df | (7 << 9))],
                         ["src = {0};".format(dreg(size,"rx"))] + read(dst,"ry",size,"dst") + work + write(dst,"ry",size,value),
-                        3 + EACYCLES[dst],words(dst,size),"{0}.{1} %Dx,%E{1}".format(op.lower(),size))
+                        1 + EACYCLES[dst],words(dst,size),"{0}.{1} %Dx,%E{1}".format(op.lower(),size))
         if op in ("ADD","SUB","CMP"):                                           # ADDA SUBA CMPA
             for size,opmode in (("w",3),("l",7)):
                 for src in ALL:
@@ -251,7 +251,7 @@ def genarithmetic():
             work,value = operation("EOR",size)
             add("EOR."+size,cid("EOR",size,"Dn",dst),[(0xB000 | ((4 + sizebits(size)) << 6) | dm,df | (7 << 9))],
                 ["src = {0};".format(dreg(size,"rx"))] + read(dst,"ry",size,"dst") + work + write(dst,"ry",size,value),
-                (2 if dst == "Dn" else 4) + EACYCLES[dst],words(dst,size),"eor.{0} %Dx,%E{0}".format(size))
+                (2 if dst == "Dn" else 1) + EACYCLES[dst],words(dst,size),"eor.{0} %Dx,%E{0}".format(size))
     for op,bits in (("OR",0x0000),("AND",0x0200),("SUB",0x0400),("ADD",0x0600),("EOR",0x0A00),("CMP",0x0C00)):
         for size in "bwl":                                                      # Immediates
             for dst in DATAALT + (["PCDI","PCIX"] if op == "CMP" else []):
@@ -263,7 +263,7 @@ def genarithmetic():
                     work,value = operation(op,size)
                     lines += work + write(dst,"ry",size,value)
                 add(op+"."+size,cid(op+"I",size,dst),[(bits | (sizebits(size) << 6) | dm,df)],lines,
-                    (2 if dst == "Dn" or op == "CMP" else 3) + EACYCLES[dst],words("IMM",size) + words(dst,size),
+                    (2 if dst == "Dn" or op == "CMP" else 1) + EACYCLES[dst],words("IMM",size) + words(dst,size),
                     "{0}i.{1} %I{1},%E{1}".format(op.lower(),size))
     for op,bits,sym in (("OR",0x0000,"|"),("AND",0x0200,"&"),("EOR",0x0A00,"^")):  # To CCR and SR
         add(op+"ItoCCR",cid(op+"ItoCCR"),[(bits | 0x3C,0)],
@@ -284,7 +284,7 @@ def genarithmetic():
                     work,value = operation(op,size)
                     lines += read(dst,"ry",size,"dst") + work + write(dst,"ry",size,value)
                 add(op+"."+size,cid(op+"Q",size,dst),[(bits | (sizebits(size) << 6) | dm,df | (7 << 9))],lines,
-                    (2 if dst in ("Dn","An") else 4) + EACYCLES[dst],words(dst,size),"{0}q.{1} %q9,%E{1}".format(op.lower(),size))
+                    (2 if dst in ("Dn","An") else 1) + EACYCLES[dst],words(dst,size),"{0}q.{1} %q9,%E{1}".format(op.lower(),size))
     for op,line in (("ADDX",0xD),("SUBX",0x9)):
         for size in "bwl":
             work = ["res = {0}({1},{2},{3});".format(op,top(size,"src"),top(size,"dst"),32 - BITS[size])]

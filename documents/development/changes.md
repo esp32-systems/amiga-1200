@@ -4,6 +4,10 @@ What has changed, newest first. Commits have the detail.
 
 ## 25th December 2026
 
+### Instruction times
+
+Copies from memory to memory, and sums done in memory, cost too much. A subroutine called from a loop was charged as if it were never in the cache. The costs now go with FS-UAE's (`times.py`, the cache on, no picture) : copies went from 16% slow to 4%, calls with MOVEM from 24% to 13%, and indexed sums from 18% to 12%. With the cache off, copies are now 17% quick, where they were 7%. The 68020's tests pass. Of 171 games tried in the old version and the new, none went blank that wasn't already. Not yet tried on the board.
+
 ### Planes changed inside a fetch
 
 Each plane has its own clock in a fetch, so a change of BPLCON0 inside one moves on the pointers of only those that came. Before, a fetch was all or nothing. FS-UAE's pictures gave the delays : 4 clocks in low resolution and 2 in high. `pictures.py late` went from 54,099 pixels different to 849, and `switch` from 27,760 to 7,848.
