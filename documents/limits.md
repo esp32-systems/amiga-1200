@@ -8,7 +8,7 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 - **A floating point unit or an MMU.** An A1200 has neither.
 - **PCMCIA, the serial and parallel ports, and light pens.** Programs find them there with nothing connected.
 - **DMS and IPF disks, and RP2 files.** 45 DMS and 6 IPF are in the collection. ADF, ADZ, ZIPs of them, and extended ADFs (read only) are what it knows.
-- **LHA files**, or games as loose files.
+- **LHA and LZX files.** Games as loose files work from the directory drive, once they are unpacked.
 - **Encoded ROMs**, as some editions of Amiga Forever have (`roms.md`).
 
 ## Where it differs from a real A1200

@@ -10,7 +10,7 @@ An emulator of the Amiga 1200, and of an A500 for the games that need one (`bus.
 
 ## Where it is now
 
-**It works, on the PC and the board.** All of the plan's phases are done, but for the owner listening to a tune on the PC. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
+**It works, on the PC and the board.** v1.0 is released, and its repository is public. Phases 15 to 17 (more memory, NTSC, and a directory as a drive) are done since. Phase 18, the CD32, waits for its ROMs from the owner, who has also still to listen to a tune on the PC. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
 
 ## What to do next
 
@@ -22,7 +22,7 @@ An emulator of the Amiga 1200, and of an A500 for the games that need one (`bus.
 - **The board isn't yours.** It is `/dev/ttyACM0`, and is shared with the other projects. It can be used, but only when nobody else is : look for anything with the port open, or uploading, and wait (the owner, 25th December 2026). `make compile` builds for it without touching it.
 - **On the board's SD card**, touch only `/amiga` and `/roms/amiga`. The rest is the owner's.
 - **A program must work on the PC before it is tried on the board.**
-- **Never commit a ROM, Workbench or a game.** They are in `roms/` and `disks/`, which git ignores. The history was written again without them : `github.md`. There is no remote yet, so commit, and don't push until the owner says where.
+- **Never commit a ROM, Workbench or a game.** They are in `roms/` and `disks/`, which git ignores. The history was written again without them : `github.md`. What is pushed is public at once.
 - The owner's games are in `/tmp/h/paulscottrobson/Games/Amiga`. **That directory is only read.** What is tried is copied to `disks/` first.
 - Other emulators are read for facts, and run to compare with. **None of their code is copied.** Code from the owner's own projects can be, and is listed in `sources.md`. Don't change the other projects.
 - Documents are in short plain sentences, and all are `.md`. If something the user can see changes, change its document in the same commit.

@@ -56,6 +56,8 @@ Programs from outside, on the PC unless it says the board. Tests of the emulator
 | Reading COPJMP jumps, as writing it does | Innocent Until Caught |
 | Extended ADFs | Some with their own kind of track |
 
+**Games made of loose files**, from the directory drive with Workbench 3.1, on the PC, 25th December 2026. Charly The Merc, FaYoh, Battle Othello and Revenge get to their own screens. Doom gets to its list of screen modes, and both of James Bond's to a question about the display. Battle Duel wants a font from Workbench's Fonts disk. Battle Craft fails with 80000020, and does the same in FS-UAE. None were played.
+
 **The number of drives matters.** The test had always fitted four, and Kickstart gives each one some chip RAM. Old loaders go to a fixed place, which is then in use. 33 of the 129 were only this. So there is now one drive, and any other that has a disk in when the machine is reset.
 
 **So a result with the wrong set-up was called the game's fault.** Several had been put down as failing in both emulators, when it was only that both had been run that way, or that a fault was still there : Alpha Wave, Centurion, Ghouls and Ghosts, Seven Cities of Gold, Gotcha, Cybernoid, Saint Dragon, Spirit of Excalibur, Ninja Mission, Jinks and Phobia. All of these run.

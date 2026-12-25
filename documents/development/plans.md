@@ -317,14 +317,14 @@ Phases 15 to 18 were asked for by the owner on 25th December 2026, for the versi
 - [x] An A500 with 1MB of chip RAM, and the Agnus that goes with it. The 512K at $C00000 stays.
 - [x] Fast RAM on the A500 too, 0 to 8MB. (It was there already, found by the same autoconfig. Kickstart 1.3 finds 8MB.)
 - [x] Is more than 8MB sensible on the A1200 ? **No.** Its 68EC020 has 24 address lines, so all there is ends at $FFFFFF, and 8MB fills the space that autoconfig has for RAM. More would need a 68020 with all its addresses, which every memory access would pay for in speed, and Kickstart would need telling of it. Nothing in the collection is known to want it.
-- [ ] **Done when** Kickstart 1.3 and 3.1 find each size, Body Blows Galactic starts on the A500 (it does : its logo, and then a black screen, as in FS-UAE's with 1MB), and the speeds on the board are known.
+- [x] **Done when** Kickstart 1.3 and 3.1 find each size, Body Blows Galactic starts on the A500 (it does : its logo, and then a black screen, as in FS-UAE's with 1MB), and the speeds on the board are known. (Rainbow Islands with 1MB keeps 50, at 76% of core 0.)
 
 ### 16. NTSC
 
 - [x] The clock (3579545 colour clocks a second), 262 and 263 lines, lines of 227 and 228 in turn, and 60 frames a second. Agnus and Alice say which they are.
 - [x] Changed from the menu, the settings, the command line and `control.py`. PAL unless chosen.
 - [x] Sound, drives and the CIAs' clocks follow. On the board, the display's 60Hz is in step with it.
-- [ ] **Done when** its lines and frames match FS-UAE's NTSC machines (`ntsc.py` : 59 of 60, and that one is FS-UAE's), and it is at full speed on the board : there is a sixth less time for each frame, but fewer lines in it.
+- [x] **Done when** its lines and frames match FS-UAE's NTSC machines (`ntsc.py` : 59 of 60, and that one is FS-UAE's), and it is at full speed on the board : there is a sixth less time for each frame, but fewer lines in it. (60 frames, all shown : Workbench 79% of core 0, Banshee 79, Project-X 92 and Aladdin 95.)
 
 ### 17. A directory as a hard drive
 
@@ -334,7 +334,7 @@ Phases 15 to 18 were asked for by the owner on 25th December 2026, for the versi
 - [x] The file system : AmigaDOS's packets, answered in C from the storage component. Reading, writing, making, renaming, deleting, listing, and how much is free.
 - [x] What FAT can't keep (protection bits, comments, some letters in names) goes in a small text file beside them.
 - [x] On the A1200 and the A500.
-- [ ] **Done when** Workbench 1.3 and 3.1 start from a directory, a game's loose files run from one, files written by the Amiga read back the same on a PC, and pulling the power out loses no more than what was being written.
+- [x] **Done when** Workbench 1.3 and 3.1 start from a directory, a game's loose files run from one, files written by the Amiga read back the same on a PC, and pulling the power out loses no more than what was being written. (All on the PC, and 3.1 and the files on the board, at 50 frames while it copies. The last was tried by killing the PC version at four moments. The board's power hasn't been pulled, for the sake of the owner's card.)
 
 ### 18. The CD32
 

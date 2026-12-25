@@ -458,7 +458,7 @@ def Main():
   ls [dir]                      list the storage (SD card)
   get <file> [local]            copy a file from the storage
   put <local> ... [file|dir/]   copy a file to the storage, or several into a directory
-  rm <file> ...                 delete files, or empty directories
+  rm [-r] <file> ...            delete files, or empty directories. -r : and all that is in them
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
   roms [local dir]              put the ROMs in /roms/amiga (from build/roms/amiga)
@@ -541,9 +541,16 @@ def Run(link,words,args):
             storage.WriteAll(name,data,Progress(name,len(data)))
             print("{0} : {1} bytes".format(name,len(data)))
     elif command == "rm":
-        Need(words,1,999,"rm <file> ...")
-        for name in words:
+        Need(words,1,999,"rm [-r] <file> ...")
+        def Remove(name):                                                           # All that is in it first
+            entries = storage.List(name.rsplit("/",1)[0] or "/")
+            if (name.rsplit("/",1)[-1],True) in [ (n,d) for n,d,_ in entries ]:
+                for n,_,_ in storage.List(name): Remove(name + "/" + n)
             storage.Delete(name)
+        everything = words[0] == "-r"
+        for name in words[1:] if everything else words:
+            if everything: Remove(name.rstrip("/"))
+            else: storage.Delete(name)
     elif command == "mv":
         Need(words,2,2,"mv <old> <new>")
         storage.Rename(words[0],words[1])

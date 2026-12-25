@@ -28,7 +28,7 @@ build/amiga -headless -speed 0 -frames 700 -screenshot 1.ppm
 build/amiga -storage disks/workbench -df0 /wb31-boot.adf -headless -speed 0 -frames 2500 -screenshot 2.ppm
 ```
 
-2. Run the tests in `tests.md`. Only what is in `../limits.md` may differ.
+2. Run the tests in `tests.md`, `source/tests/files/directory.py` too. Only what is in `../limits.md` may differ.
 3. When GitHub has built it, `python3 source/scripts/flash.py` puts its file on the board, if the owner says that the board can be used. Then the same two, with `control.py` : `disk`, `reset`, `shot`, and `cores` for the speed, which should be 50 frames a second.
 
 If all that is right :

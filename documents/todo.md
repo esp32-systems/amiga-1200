@@ -18,7 +18,6 @@ None are known. The six games that differed from FS-UAE have been looked into : 
 
 ## Not done
 
-- DMS disks (45 in the collection), IPF, RP2, and games as loose files.
-- NTSC.
+- DMS disks (45 in the collection), IPF and RP2. LHA and LZX.
 - Encoded ROMs from Amiga Forever, with their `rom.key`.
 - Core 0 : the decoder's table is in slow memory. A smaller one would fit inside the chip.
