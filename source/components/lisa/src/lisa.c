@@ -60,12 +60,17 @@ static bool isLow = false,readsColours = false;
 static void _Draw(LINE *l);
 #ifndef RUNTIME
 static TaskHandle_t task = NULL;
+static volatile bool isAsleep = false;
+#define WAKE_AT             (4)                                                     // So many lines wait for it to be woken early
+
+static inline void _Wake(void) { if (isAsleep) { isAsleep = false;xTaskNotifyGive(task); } }
 #endif
 
 void KEEPINRAM(LSAWait)(void) {
     #ifndef RUNTIME
     if (xTaskGetCurrentTaskHandle() == task) return;                                // (It is Lisa asking : for the display.)
-    while (done != made) vTaskDelay(1);
+    if (done != made) _Wake();
+    while (done != made) if (xPortGetCoreID() != 0) vTaskDelay(1);                  // (On core 0 it is never long : 24 lines at most.)
     #endif
 }
 bool LSAReady(void) { return made - done < 4; }
@@ -89,6 +94,7 @@ void KEEPINRAM(LSAEndLine)(void) {
     #else
     __sync_synchronize();
     made++;
+    if (made - done >= WAKE_AT) _Wake();
     #endif
 }
 
@@ -156,7 +162,7 @@ static struct { uint16_t position,control;uint16_t a[4],b[4];int words;bool isAr
 static uint8_t raw[X_COUNT * 4 + 64] __attribute__((aligned(4)));                   // The planes' bits for each pixel
 static uint8_t indexes[X_COUNT * 4 + 64] __attribute__((aligned(4)));               // Then its colour
 static uint8_t chunky[2][X_COUNT * 4 + 256] __attribute__((aligned(4)));            // Each playfield, before it is scrolled
-static uint16_t over[X_COUNT * 4 + 64];                                             // Sprites : colour, and which pair from bit 8
+static uint16_t over[X_COUNT * 4 + 64] __attribute__((aligned(4)));                        // Sprites : colour, and which pair from bit 8
 static uint8_t touched[X_COUNT * 4 + 64];                                           // For collisions : which pairs are there
 static uint32_t spread[256][2];                                                     // A byte's bits, a byte each
 
@@ -328,6 +334,7 @@ static void KEEPINRAM(_Convert)(int from,int to,bool inWindow) {
 //
 // *******************************************************************************************
 
+static bool isColliding;                                                            // Is touched[] wanted for this line ?
 static int overFrom,overTo;                                                         // What of over[] is used, in the buffer's pixels
 
 /**
@@ -347,22 +354,30 @@ static void KEEPINRAM(_Sprites)(int from,int to) {
         const int bank = (n & 1) ? (con4 & 15) << 4 : con4 & 0xF0,oddBank = (con4 & 15) << 4;
         const int width = sprite[n].words * 16;
         if (at < overFrom) overFrom = (at < 0) ? 0 : at;
-        for (int i = 0;i < width;i++) {
-            const int w = i >> 4,bit = 15 - (i & 15);
-            int v = ((sprite[n].a[w] >> bit) & 1) | (((sprite[n].b[w] >> bit) & 1) << 1),c = 0;
+        const int last = at + ((width << resolution) >> sub),limit = X_COUNT << resolution,pair = 1 << (n >> 1);
+        if (last > overTo) overTo = last;
+        const bool isMixed = isAttached && !isBoth && !(n & 1),isTouching = isColliding && (!(n & 1) || (clxcon & (0x1000 << (n >> 1))));
+        const int up = (isAttached && !isBoth && (n & 1)) ? 2 : 0,colour = 0x8000 | ((n >> 1) << 8) | (isAttached ? oddBank : bank + (n >> 1) * 4);
+        for (int k = 0;k < width;k += 8) {                                          // 8 pixels at once : most are often empty
+            const int w = k >> 4,down = 8 - (k & 8);
+            const uint32_t *a = spread[(sprite[n].a[w] >> down) & 0xFF],*b = spread[(sprite[n].b[w] >> down) & 0xFF];
+            union { uint32_t w[2];uint8_t b[8]; } v = { { a[0] | (b[0] << 1),a[1] | (b[1] << 1) } };
             if (isBoth) {
-                v |= (((sprite[n | 1].a[w] >> bit) & 1) << 2) | (((sprite[n | 1].b[w] >> bit) & 1) << 3);
-                c = oddBank + v;
-            } else if (isAttached) { if (n & 1) v <<= 2;c = oddBank + v; }
-            else c = bank + (n >> 1) * 4 + v;
-            const int start = at + ((i << resolution) >> sub),end = at + (((i + 1) << resolution) >> sub);
-            for (int p = start;p < end;p++) {
-                if (p < 0 || p >= X_COUNT << resolution || v == 0) continue;
-                const int o = 0x8000 | ((n >> 1) << 8) | c;                         // (A pair that isn't together mixes where it is.)
-                over[p] = (isAttached && !isBoth && !(n & 1) && ((over[p] ^ o) & 0xFFF0) == 0) ? over[p] | o : o;
-                if (!(n & 1) || (clxcon & (0x1000 << (n >> 1)))) touched[p] |= 1 << (n >> 1);
+                a = spread[(sprite[n | 1].a[w] >> down) & 0xFF];b = spread[(sprite[n | 1].b[w] >> down) & 0xFF];
+                v.w[0] |= (a[0] << 2) | (b[0] << 3);v.w[1] |= (a[1] << 2) | (b[1] << 3);
             }
-            if (end > overTo) overTo = end;
+            if ((v.w[0] | v.w[1]) == 0) continue;
+            for (int i = 0;i < 8;i++) {
+                if (v.b[i] == 0) continue;
+                const int o = colour | (v.b[i] << up);                              // (A pair that isn't together mixes where it is.)
+                int p = at + (((k + i) << resolution) >> sub),end = at + (((k + i + 1) << resolution) >> sub);
+                if (p < 0) p = 0;
+                if (end > limit) end = limit;
+                for (;p < end;p++) {
+                    over[p] = (isMixed && ((over[p] ^ o) & 0xFFF0) == 0) ? over[p] | o : o;
+                    if (isTouching) touched[p] |= pair;
+                }
+            }
         }
     }
     if (overTo > X_COUNT << resolution) overTo = X_COUNT << resolution;
@@ -384,7 +399,11 @@ static void KEEPINRAM(_PutSprites)(void) {
         if (to > overTo) to = overTo;
         for (int i = from;i < to;i++) {
             const int o = over[i];
-            if (o == 0) continue;
+            if (o == 0) {                                                           // (Two at once)
+                while (i + 2 < to && !(i & 1) && *(const WORD32 *)(over + i) == 0) i += 2;
+                if (over[i] == 0) continue;
+                i--;continue;
+            }
             const int r = raw[i],pair = (o >> 8) & 3;
             bool isSeen = r == 0 || segments[s].mode <= MODE_BLACK;
             if (!isSeen) isSeen = isDual ? (dualFront[r] == 0 || pair < ((dualFront[r] == 1) ? one : two)) : pair < two;
@@ -601,6 +620,7 @@ static void KEEPINRAM(_Draw)(LINE *l) {
         }
         return;
     }
+    isColliding = wantCollisions > 0;
     firstData = 1000;
     resolution = 0;                                                                 // As fine as the finest of it
     for (int i = 0;i < l->changes;i++) if (l->change[i].reg == REG_FETCH) {
@@ -634,7 +654,7 @@ static void KEEPINRAM(_Draw)(LINE *l) {
         if (c->reg >= 0x140 && c->reg < 0x180) {
             x += 2;                                                                 // (A sprite about to start still does.)
             if (x > spritesTo) {
-                if (overTo == 0) { memset(over,0,sizeof(over[0]) * (X_COUNT << resolution));memset(touched,0,X_COUNT << resolution);overTo = 1; }
+                if (overTo == 0) { memset(over,0,sizeof(over[0]) * (X_COUNT << resolution));if (isColliding) memset(touched,0,X_COUNT << resolution);overTo = 1; }
                 _Sprites(spritesTo,x);spritesTo = x;
             }
         } else if (x > convertedTo && c->reg != 0x102 && c->reg != 0x098 && c->reg != 0x10E) {
@@ -646,11 +666,11 @@ static void KEEPINRAM(_Draw)(LINE *l) {
     bool anySprites = overTo != 0;
     for (int n = 0;n < 8;n++) anySprites |= sprite[n].isArmed;
     if (anySprites) {
-        if (overTo == 0) { memset(over,0,sizeof(over[0]) * (X_COUNT << resolution));memset(touched,0,X_COUNT << resolution); }
+        if (overTo == 0) { memset(over,0,sizeof(over[0]) * (X_COUNT << resolution));if (isColliding) memset(touched,0,X_COUNT << resolution); }
         _Sprites(spritesTo,1000);
         _PutSprites();
     }
-    if (wantCollisions > 0) { if (!anySprites) memset(touched,0,X_COUNT << resolution);_Collide(); }
+    if (isColliding) { if (!anySprites) memset(touched,0,X_COUNT << resolution);_Collide(); }
     //
     //      Then the colours. (The bank they are for is as it was at each, so that is followed again.)
     //
@@ -684,7 +704,10 @@ static void KEEPINRAM(_Draw)(LINE *l) {
 #ifndef RUNTIME
 static void _Task(void *p) {
     while (true) {
-        if (done == made) { vTaskDelay(1);continue; }
+        if (done == made) {                                                         // Asleep for a tick, or till some are waiting
+            isAsleep = true;ulTaskNotifyTake(pdTRUE,1);isAsleep = false;
+            continue;
+        }
         while (done != made) { _Draw(&lines[done % LINES]);__sync_synchronize();done++; }
     }
 }
