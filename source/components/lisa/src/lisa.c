@@ -220,16 +220,44 @@ static inline __attribute__((always_inline)) void _ToPixels(const uint8_t *from,
     }
 }
 
+/**
+ * @brief      All the planes at once : 8 pixels are an 8 x 8 square of bits, turned over. Plane 0 is the last byte, so that
+ *             it is turned about the other diagonal, and the first pixel comes out as the first byte.
+ */
+static inline __attribute__((always_inline)) void _Turn(const uint8_t *from,uint8_t *to,const int planes,int stride,int bytes) {
+    WORD32 *out = (WORD32 *)to;
+    for (int x = 0;x < bytes;x++) {
+        uint32_t l = 0,h = 0,t;
+        const uint8_t *b = from + (x ^ 1);
+        h = (uint32_t)*b << 24;
+        if (planes > 1) { b += stride;h |= (uint32_t)*b << 16; }
+        if (planes > 2) { b += stride;h |= (uint32_t)*b << 8; }
+        if (planes > 3) { b += stride;h |= *b; }
+        if (planes > 4) { b += stride;l = (uint32_t)*b << 24; }
+        if (planes > 5) { b += stride;l |= (uint32_t)*b << 16; }
+        if (planes > 6) { b += stride;l |= (uint32_t)*b << 8; }
+        if (planes > 7) { b += stride;l |= *b; }
+        t = (h ^ (h >> 9)) & 0x00550055;h ^= t ^ (t << 9);
+        t = (h ^ (h >> 18)) & 0x00003333;h ^= t ^ (t << 18);
+        if (planes > 4) {
+            t = (l ^ (l >> 9)) & 0x00550055;l ^= t ^ (t << 9);
+            t = (l ^ (l >> 18)) & 0x00003333;l ^= t ^ (t << 18);
+        }
+        t = (l ^ (h >> 4)) & 0x0F0F0F0F;l ^= t;h ^= t << 4;
+        *out++ = l;*out++ = h;
+    }
+}
+
 static void KEEPINRAM(_ToPixelsAll)(const uint8_t *from,uint8_t *to,int planes,int stride,int bytes) {
     switch (planes) {                                                               // (Each is its own loop.)
-        case 1:     _ToPixels(from,to,1,stride,bytes,0,1);break;
-        case 2:     _ToPixels(from,to,2,stride,bytes,0,1);break;
-        case 3:     _ToPixels(from,to,3,stride,bytes,0,1);break;
-        case 4:     _ToPixels(from,to,4,stride,bytes,0,1);break;
-        case 5:     _ToPixels(from,to,5,stride,bytes,0,1);break;
-        case 6:     _ToPixels(from,to,6,stride,bytes,0,1);break;
-        case 7:     _ToPixels(from,to,7,stride,bytes,0,1);break;
-        case 8:     _ToPixels(from,to,8,stride,bytes,0,1);break;
+        case 1:     _Turn(from,to,1,stride,bytes);break;
+        case 2:     _Turn(from,to,2,stride,bytes);break;
+        case 3:     _Turn(from,to,3,stride,bytes);break;
+        case 4:     _Turn(from,to,4,stride,bytes);break;
+        case 5:     _Turn(from,to,5,stride,bytes);break;
+        case 6:     _Turn(from,to,6,stride,bytes);break;
+        case 7:     _Turn(from,to,7,stride,bytes);break;
+        case 8:     _Turn(from,to,8,stride,bytes);break;
     }
 }
 

@@ -98,3 +98,49 @@
 - **Not a mistake** : Breathless's HDF gives up with 30, and does in FS-UAE too.
 - Fast RAM of 1, 2, 4 and 8MB is seen by Workbench and holds files.
 - The menu makes a new drive, and was only tried on the PC.
+
+## Phase 10 : speed
+
+- **The ten games on the board** : all at 50 frames a second in play, with every frame shown. The table is in `limits.md`. The pictures were fetched from the board and looked at.
+- **Quicker drawing changes nothing** : `source/tests/pictures` gives the same as before each change, and four games gave the same 45 pictures each, old against new.
+- `source/tests/pictures/turbo.py` : 17 kinds of program are 2.00, 3.98 to 4.00, and 7.8 to 8.0 times as quick. The blitter's time is the same to 3%. The board gives the PC's 21 figures at 1 and 8 times, and is within a clock at 2 and 4.
+
+### Mistakes it found
+
+- **The board stopped for ever in Deluxe Galaga.** A line that is only worked out for its collisions took a display row and never gave it back. When all had gone, both cores waited for each other. The PC never runs out of rows, so its version now stops with a message if one is taken and not used.
+- Turbo lost the odd cycles at the end of each stretch, and the wait for a CIA didn't allow for it.
+- F10 opened the debugger, but is a key on the Amiga. It is Scroll Lock now.
+- HAM took 18ms of the 20 for a frame, so every other one was dropped (Dungeon Master II). It takes 12 now.
+
+## Phase 11 : real programs
+
+`source/tests/games/sweep.py` starts every game in the collection, about 1,890, presses keys, buttons and the mouse, and keeps pictures. **None has crashed the emulator.** Those with nothing on the screen at the end were run beside FS-UAE, set up as an A1200 and pressed the same.
+
+**Of 129 that ended blank at first, 59 now run**, by what is below. The other 70 were looked at beside FS-UAE. In the first comparison FS-UAE had four drives with every game, as ours had, and each drive takes chip RAM that old loaders need : those results were wrong and it was done again with a drive for each disk. Most of the 70 do the same in both. These do not, or are not certain :
+
+- **Dream Zone** starts in FS-UAE, and here only at some drive speeds : 2, 4, 5, 7, 12 and 14 times, but not at 1, 3, 6, 8, 10 or 16. When it fails its process is waiting for an answer from DOS, and the drives' processes are idle. Why is not known.
+- **Clystron, Future Basket and AnotherWorld** show something different from FS-UAE, and have not been looked into.
+- **Chambers of Shaolin** gets further in FS-UAE. Its title moves the stack, and its last RTS then goes to address 0. It runs through what its loader left in low memory, and whether it lives depends on the timing. Here it does with the drives at 16 times, one of the two copies does at 1, and neither at 8.
+
+### Mistakes it found
+
+| What | Seen in |
+| --- | --- |
+| DF0 must say what it is when its motor is off, which looks like "ready" | Bobs Bad Day |
+| A drive that is chosen just as the motor signal goes off is on | Bobs Bad Day |
+| The custom chips are at all of $DFxxxx, not only $DFF000 | Dennis, which uses $DF009C |
+| A display window whose right comes before its left never shuts | Dragon Wars, Arnhem, Omniplay Basketball |
+| Reading COPJMP jumps, as writing it does | Innocent Until Caught |
+| Extended ADFs | Some with their own kind of track |
+
+**The number of drives matters.** The test had always fitted four, and Kickstart gives each one some chip RAM. Old loaders go to a fixed place, which is then in use. 33 of the 129 were only this. So there is now one drive, and any other that has a disk in when the machine is reset.
+
+**So a result with the wrong set-up was called the game's fault.** Several had been put down as failing in both emulators, when it was only that both had been run that way, or that a fault was still there : Alpha Wave, Centurion, Ghouls and Ghosts, Seven Cities of Gold, Gotcha, Cybernoid, Saint Dragon, Spirit of Excalibur, Ninja Mission, Jinks and Phobia. All of these run.
+
+### Games not at fault, and not ours
+
+- Deluxe Galaga AGA (Vigdal) has a broken picture, and so has Monster Grand Slam. Both do in FS-UAE.
+- Worms - The Directors Cut starts again while loading on a stock A1200, in both. With 4MB of fast RAM it gets to its menu.
+- Galaga Deluxe stops at a virus checker's warning, in both.
+- Soccer Kid shows green rubbish and then nothing, in both.
+- Breathless's floppies have a menu before the game : Escape goes on from it. Its first question is answered with OK.
