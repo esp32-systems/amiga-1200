@@ -56,6 +56,7 @@ void KEEPINRAM(BUSSchedule)(BUSEVENT event,int64_t at) {
 #define CHIP_CYCLES         (12)                                                    // To use it, 7 more than an instruction counts,
 #define WRITE_CYCLES        (9)                                                     // to write to it : the CPU goes on before it is done,
 #define FETCH_CYCLES        (4)                                                     // and for a word of code, 2 more
+#define OLD_CYCLES          (8)                                                     // A 68000 : 4 of its own, for any of them
 
 void KEEPINRAM(BUSSetCosts)(void) {
     int scale = 16;                                                                 // Sixteenths
@@ -68,8 +69,14 @@ void KEEPINRAM(BUSSetCosts)(void) {
     }
     if (alice.blit.busy && !alice.blit.isWaiting) scale = (alice.dmacon & DMA_BLITTERFIRST) ? scale * 6 : scale * 9 / 4;
     static int last = 0;
-    if (scale == last && cpu.fetchOther != 0) return;
-    last = scale;
+    static bool wasOld = false;
+    if (scale == last && wasOld == bus.isOld && cpu.fetchChip + cpu.fetchOther + cpu.chipWait != 0) return;
+    last = scale;wasOld = bus.isOld;
+    if (bus.isOld) {                                                                // Its own cycles have the usual time in them
+        const int wait = OLD_CYCLES * scale / 16 - OLD_CYCLES;
+        CPUSetCosts(wait,wait,wait,0);
+        return;
+    }
     CPUSetCosts(CHIP_CYCLES * scale / 16 - 5,WRITE_CYCLES * scale / 16 - 5,FETCH_CYCLES * scale / 16 - 2,2);
 }
 

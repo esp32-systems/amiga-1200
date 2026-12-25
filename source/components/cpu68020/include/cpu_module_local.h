@@ -19,6 +19,7 @@ typedef void (*CPUHANDLER)(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cy
 //
 typedef struct _CPUPattern {
     uint16_t match,free,handler,name;
+    uint8_t is68000;                                                                // It has it too
 } CPUPATTERN;
 
 extern const CPUPATTERN cpuPatterns[];
@@ -29,4 +30,7 @@ extern const char *const cpuFormats[];                                          
 extern const uint16_t cpuHandlerFormats[];
 extern uint16_t *cpuDecode;                                                         // For each opcode, its handler (0 : illegal)
 
+extern const CPUHANDLER cpuHandlers000[];                                           // The 68000's (cpu_68000.c)
+
 bool CPUInitialiseDecoder(void);
+void cpuFillDecoder(bool is68000);

@@ -30,8 +30,18 @@ bool CPUInitialiseDecoder(void) {
     if (cpuDecode == NULL) { LOG("The decoder is in slow memory");cpuDecode = calloc(65536,sizeof(uint16_t)); }
     #endif
     if (cpuDecode == NULL) return false;
+    cpuFillDecoder(false);
+    return true;
+}
+
+/**
+ * @brief      For one processor or the other. What the 68000 hasn't got is illegal.
+ */
+void cpuFillDecoder(bool is68000) {
+    memset(cpuDecode,0,65536 * sizeof(uint16_t));
     for (int i = 0;i < cpuPatternCount;i++) {
         const CPUPATTERN *p = &cpuPatterns[i];
+        if (is68000 && !p->is68000) continue;
         uint32_t sub = p->free;
         while (true) {                                                              // Each value of the free bits
             cpuDecode[p->match | sub] = p->handler;
@@ -39,7 +49,6 @@ bool CPUInitialiseDecoder(void) {
             sub = (sub - 1) & p->free;
         }
     }
-    return true;
 }
 
 /**

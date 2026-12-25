@@ -9,7 +9,9 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      single <tests.txt> ...          As the QL project's convert.py makes them
+//      single [68000] <tests.txt> ...          As the QL project's convert.py makes them
+//
+//      With 68000 it is that processor. Then the frames and cycles are compared, and for an address error, that there was one.
 //
 //      Not compared : tests that end in an address error (a 68020 has none for data) ; the frame of any other exception
 //      (it is longer) ; MOVE from SR in user mode (privileged now) ; MOVEM -(An) with An in its list ; the cycles.
@@ -70,25 +72,32 @@ int main(int argc,char *argv[]) {
     if (memory == NULL || !CPUInitialise(&machine,memory,0x200000)) return 2;
     CPUShowChip(false);
     CPUSetPages(0,256,memory,NULL);                                                 // Writes all come to us
-    for (int f = 1;f < argc;f++) {
+    const bool is68000 = argc > 1 && strcmp(argv[1],"68000") == 0;
+    CPUSetModel(is68000,0x200000);
+    if (is68000) CPUShowChip(false);
+    for (int f = is68000 ? 2 : 1;f < argc;f++) {
         FILE *in = fopen(argv[f],"r");
         if (in == NULL) return 2;
+        int slow = 0,ourTime = 0,theirTime = 0;
+        char slowName[64] = "";
         int tests = 0,failures = 0,exceptions = 0,skipped = 0,shown = 0;
         while (fgets(line,sizeof(line),in) != NULL) {
             if (line[0] != 'T') continue;
-            const bool isError = line[2] == 'A';
+            bool isError = line[2] == 'A';
             snprintf(name,sizeof(name),"%.200s",line + 4);
-            if (fgets(line,sizeof(line),in) == NULL || !_ReadState(line,&b) || fgets(line,sizeof(line),in) == NULL || !_ReadState(line,&a)) break;
+            if (fgets(line,sizeof(line),in) == NULL || !_ReadState(line,&b) || fgets(line,sizeof(line),in) == NULL || !_ReadState(line,&a) || fgets(line,sizeof(line),in) == NULL) break;
+            const int length = atoi(line + 2);
+            if (is68000) isError = isError && a.reg[18] != b.reg[18] && (a.reg[17] & 0x2000) && a.reg[16] <= b.reg[16] - 14 + 8 && a.reg[16] != b.reg[16];
             const uint16_t op = b.prefetch[0];
             tests++;
-            if (isError || ((op & 0xFFC0) == 0x40C0 && !(b.reg[17] & 0x2000)) || ((op & 0xFFB8) == 0x48A0 && (b.prefetch[1] & (0x80 >> (op & 7))))) { skipped++;continue; }
+            if (!is68000 && (isError || ((op & 0xFFC0) == 0x40C0 && !(b.reg[17] & 0x2000)) || ((op & 0xFFB8) == 0x48A0 && (b.prefetch[1] & (0x80 >> (op & 7)))))) { skipped++;continue; }
             for (int i = 0;i < b.ram;i++) memory[b.address[i] ^ 1] = b.value[i];
             for (int i = 0;i < 2;i++) *(uint16_t *)(memory + ((b.reg[18] + i * 2) & 0xFFFFFE)) = b.prefetch[i];
             static const char *bad[] = { "e502 [ASL.b Q, D2] 1583","e502 [ASL.b Q, D2] 1761","80ef [DIVU (d16, A7), D0] 5745" };
             bool isBad = false;                                                     // Wrong in the suite : the QL project found them
             for (int i = 0;i < 3;i++) isBad |= strncmp(name,bad[i],strlen(bad[i])) == 0;
-            if (isBad || op == 0x4E73 || ((op & 0xF0FF) == 0x60FF)) { skipped++;continue; } // RTE's frame, and Bcc.L
-            if (_IsNewIndex(name,b.reg[18])) { skipped++;continue; }
+            if (isBad || (!is68000 && (op == 0x4E73 || ((op & 0xF0FF) == 0x60FF)))) { skipped++;continue; } // RTE's frame, and Bcc.L
+            if (!is68000 && _IsNewIndex(name,b.reg[18])) { skipped++;continue; }
             CPUSetSR(0x2700);
             cpu.usp = b.reg[15];cpu.isp = cpu.r[15] = b.reg[16];cpu.vbr = 0;
             CPUSetSR(b.reg[17]);
@@ -96,13 +105,21 @@ int main(int argc,char *argv[]) {
             cpu.irqLevel = 0;cpu.stopped = cpu.halted = cpu.nmiTaken = false;
             CPUSetPC(b.reg[18]);
             writeCount = 0;
-            CPUExecute(1);
+            const int cycles = CPUExecute(1) / 2;
+            if (isError) {
+                const uint32_t vector = (*(uint16_t *)(memory + 12) << 16 | *(uint16_t *)(memory + 14)) & 0xFFFFFE,sp = a.reg[16];
+                exceptions++;
+                const bool hasA7 = strstr(name,"A7") != NULL || strstr(name,"[JSR") != NULL || strstr(name,"[MOVEM") != NULL; // (Where it had got to with A7)
+                if (CPUGetPC() != vector || (!hasA7 && cpu.r[15] != sp)) { failures++;if (shown++ < 3) printf("%.40s : no address error, PC %X, SSP %X not %X\n",name,(unsigned)CPUGetPC(),(unsigned)cpu.r[15],(unsigned)sp); }
+                continue;
+            }
+            if (is68000 && cycles != length && (op & 0xF0C0) != 0x80C0) { slow++;ourTime = cycles;theirTime = length;snprintf(slowName,sizeof(slowName),"%.50s",name); }
             uint32_t now[19];
             for (int i = 0;i < 15;i++) now[i] = cpu.r[i];
             now[17] = CPUGetSR();now[18] = CPUGetPC();
             now[15] = (now[17] & 0x2000) ? cpu.usp : cpu.r[15];now[16] = (now[17] & 0x2000) ? cpu.r[15] : cpu.isp;
-            if (now[17] & 0x5000) { skipped++;continue; }                           // M or T0 : a 68000 has neither
-            const bool isException = (a.reg[16] == b.reg[16] - 6 || ((op & 0xF1C0) == 0x4180 && now[18] == ((*(uint16_t *)(memory + 24) << 16 | *(uint16_t *)(memory + 26)) & 0xFFFFFF))) && (a.reg[17] & 0x2000);
+            if (!is68000 && (now[17] & 0x5000)) { skipped++;continue; }                           // M or T0 : a 68000 has neither
+            const bool isException = !is68000 && (a.reg[16] == b.reg[16] - 6 || ((op & 0xF1C0) == 0x4180 && now[18] == ((*(uint16_t *)(memory + 24) << 16 | *(uint16_t *)(memory + 26)) & 0xFFFFFF))) && (a.reg[17] & 0x2000);
             uint32_t ignore = 0;
             if ((op & 0xF138) == 0xE020 && (op & 0xC0) != 0xC0 && (int)(b.reg[(op >> 9) & 7] & 63) > (8 << ((op >> 6) & 3))) ignore = 0x11; // ASR by a lot
             if ((op & 0xF0C0) == 0x80C0) ignore |= (a.reg[17] & 2) ? 0x0D : 0;      // DIV that overflows
@@ -128,6 +145,7 @@ int main(int argc,char *argv[]) {
             if (why[0] != '\0') { failures++;if (shown++ < 3) printf("%.40s SR %X :%s\n",name,(unsigned)b.reg[17],why); }
         }
         fclose(in);
+        if (slow != 0) printf("Time %d of %d, as %s : %d not %d\n",slow,tests,slowName,ourTime,theirTime);
         printf("tests %d failures %d exceptions %d skipped %d %s\n",tests,failures,exceptions,skipped,strrchr(argv[f],'/') + 1);
     }
     return 0;

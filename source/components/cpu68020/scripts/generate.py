@@ -19,6 +19,9 @@
 #       The C uses the names in cpu_execute.h. The cycles are the 68020's with the instruction in its cache, roughly.
 #       Reaching chip RAM, and fetching words that aren't in the cache, are added as it runs.
 #
+#       The same file makes the 68000's : cpu_68000.c includes it with other macros. NEXT's third figure is the 68000's
+#       cycles, from Motorola's tables, with all of its reads and writes in them. Instructions it hasn't got have 0.
+#
 # *******************************************************************************************
 # *******************************************************************************************
 
@@ -138,6 +141,76 @@ DECLARE = [ ("ea","uint32_t ea;"),("src","uint32_t src;"),("dst","uint32_t dst;"
 #           %rR %rq %rh %ru %rc bits 12-15 as Dn or An, 12-14 as Dn, 0-2 as Dn, 6-8 as Dn, 0-11 as a control register
 #           %rf                 a bit field's {offset:width}
 #
+#
+#       The 68000's cycles, by the handler's name, or None if it hasn't the instruction. Shifts, MOVEM and MULU add more as they
+#       run. DIVU and DIVS are an average.
+#
+OLDEA = { "Dn":(0,0),"An":(0,0),"AI":(4,8),"PI":(4,8),"PD":(6,10),"DI":(8,12),"IX":(10,14),"AW":(8,12),"AL":(12,16),"PCDI":(8,12),"PCIX":(10,14),"IMM":(4,8) }
+OLDADDRESS = { "AI":0,"DI":4,"IX":8,"AW":4,"AL":8,"PCDI":4,"PCIX":8 }               # LEA's, less 4
+OLDSIMPLE = { "MOVEQ":4,"SWAP":4,"EXTW":4,"EXTL":4,"EXG_DD":6,"EXG_AA":6,"EXG_DA":6,"NOP":4,"RESET":132,"STOP":4,"TRAPV":4,"TRAP":0,"MOVEtoUSP":4,
+              "MOVEfromUSP":4,"RTS":16,"RTR":20,"RTE":20,"LINKW":16,"UNLK":12,"BRA_b":10,"BRA_w":10,"BSR_b":18,"BSR_w":18 }
+
+def old(cname):
+    n = cname[1:]
+    if n in OLDSIMPLE: return OLDSIMPLE[n]
+    p = n.split("_");op = p[0];rest = p[1:]
+    if op.startswith("BF") or op in ("CAS","CAS2","CHK2","MULL","DIVL","PACK","UNPK","MOVES","MOVECfrom","MOVECto","MOVEfromCCR","BKPT","RTD","LINKL","EXTBL"): return None
+    if op.startswith("TRAP"): return None
+    if op.startswith("DB"): return 12
+    if op[0] == "B" and op[1:] in CCNAMES: return { "b":8,"w":12,"l":None }[rest[0]]
+    if op in ("BRA","BSR"): return None                                         # (Their longs)
+    if op.endswith("ItoCCR") or op.endswith("ItoSR"): return 20
+    size = rest[0] if rest and rest[0] in ("b","w","l") else "w"
+    if rest and rest[0] in ("b","w","l"): rest = rest[1:]
+    isLong = size == "l"
+    def ea(mode): return OLDEA[mode][isLong]
+    if op == "MOVE":
+        to = "AI" if rest[1] == "PD" else rest[1]                               # (Writing to -(An) is no slower.)
+        return 4 + ea(rest[0]) + ea(to)
+    if op == "MOVEA": return 4 + ea(rest[0])
+    if op == "MOVEP": return 24 if isLong else 16
+    if op == "MOVEM": return (8 if rest[0] == "tomem" else 12) + (6 if rest[1] in ("IX","PCIX") else OLDADDRESS.get(rest[1],0))
+    if op in ("ADDX","SUBX"): return (8 if isLong else 4) if rest[0] == "Dn" else (30 if isLong else 18)
+    if op in ("ABCD","SBCD"): return 6 if rest[0] == "Dn" else 18
+    if op == "CMPM": return 20 if isLong else 12
+    if op in ("ADDA","SUBA"): return 4 + 4 + ea(rest[0]) if not isLong else (8 if rest[0] in ("Dn","An","IMM") else 6) + ea(rest[0])
+    if op == "CMPA": return 6 + ea(rest[0])
+    if op in ("ADD","SUB","AND","OR","EOR","CMP"):
+        if op == "EOR" and rest[1] == "Dn": return 8 if isLong else 4
+        if rest[1] != "Dn": return (12 if isLong else 8) + ea(rest[1])
+        if not isLong: return 4 + ea(rest[0])
+        return (6 if op == "CMP" or rest[0] not in ("Dn","An","IMM") else 8) + ea(rest[0])
+    if op in ("ADDI","SUBI","ANDI","ORI","EORI","CMPI"):
+        if rest[0] in ("PCDI","PCIX"): return None
+        if rest[0] == "Dn": return ((14 if op == "CMPI" else 16) if isLong else 8)
+        return ((12 if isLong else 8) if op == "CMPI" else (20 if isLong else 12)) + ea(rest[0])
+    if op in ("ADDQ","SUBQ"):
+        if rest[0] == "An": return 8
+        return ((8 if isLong else 4) if rest[0] == "Dn" else (12 if isLong else 8)) + ea(rest[0])
+    if op == "MULU" or op == "MULS": return 38 + OLDEA[rest[0]][0]
+    if op == "DIVU": return 132 + OLDEA[rest[0]][0]
+    if op == "DIVS": return 150 + OLDEA[rest[0]][0]
+    if op == "TST": return None if rest[0] in ("An","PCDI","PCIX","IMM") else 4 + ea(rest[0])
+    if op in ("NEGX","CLR","NEG","NOT"): return ((6 if isLong else 4) if rest[0] == "Dn" else (12 if isLong else 8)) + ea(rest[0])
+    if op == "TAS": return 4 if rest[0] == "Dn" else 10 + OLDEA[rest[0]][0]
+    if op == "NBCD": return 6 if rest[0] == "Dn" else 8 + OLDEA[rest[0]][0]
+    if op[0] == "S" and op[1:] in CCNAMES: return 4 if rest[0] == "Dn" else 8 + OLDEA[rest[0]][0]
+    if op in SHIFTCYCLES:                                                       # (cname has mem, or a size)
+        return 8 + OLDEA[rest[1]][0] if rest[0] == "mem" else (8 if isLong else 6)
+    if op in ("BTST","BCHG","BCLR","BSET"):
+        more = 4 if rest[0] == "imm" else 0
+        if rest[1] == "Dn": return { "BTST":6,"BCHG":6,"BCLR":8,"BSET":6 }[op] + more           # (And 2 for bits 16 to 31)
+        if rest[1] == "IMM": return 10
+        return (4 if op == "BTST" else 8) + more + OLDEA[rest[1]][0]
+    if op == "LEA": return { "IX":12,"PCIX":12 }.get(rest[0],4 + OLDADDRESS[rest[0]])
+    if op == "PEA": return { "IX":20,"PCIX":20 }.get(rest[0],12 + OLDADDRESS[rest[0]])
+    if op == "JMP": return { "AI":8,"DI":10,"IX":14,"AW":10,"AL":12,"PCDI":10,"PCIX":14 }[rest[0]]
+    if op == "JSR": return { "AI":16,"DI":18,"IX":22,"AW":18,"AL":20,"PCDI":18,"PCIX":22 }[rest[0]]
+    if op in ("MOVEtoCCR","MOVEtoSR"): return 12 + OLDEA[rest[0]][0]
+    if op == "MOVEfromSR": return 6 if rest[0] == "Dn" else 8 + OLDEA[rest[0]][0]
+    if op == "CHK": return None if isLong else 10 + OLDEA[rest[0]][0]
+    raise ValueError(cname)
+
 def add(name,cname,matches,lines,cycles,count,dis,end = "NEXT",slow = False):
     body = []
     text = "\n".join(lines)
@@ -146,16 +219,16 @@ def add(name,cname,matches,lines,cycles,count,dis,end = "NEXT",slow = False):
             body.append(declaration)
     body += lines
     if end == "NEXT":
-        body.append("NEXT({0},{1});".format(cycles,count + 1))
+        body.append("NEXT({0},{1},{2});".format(cycles,count + 1,old(cname) or 0))
     elif end == "LEAVE":
-        body.append("cyc -= {0};LEAVE();".format(cycles))
+        body.append("TAKE({0},{1});LEAVE();".format(cycles,old(cname) or 0))
     handlers.append((cname,name,body,dis,slow))
     number = len(handlers)                                                      # (0 is illegal.)
     if name not in names:
         names.append(name)
     for match,free in matches:
         assert match & free == 0,cname
-        patterns.append((match,free,number,name))
+        patterns.append((match,free,number,name,old(cname) is not None))
 
 def cid(*parts):
     return "_" + "_".join(str(p) for p in parts if p != "")
@@ -306,9 +379,9 @@ def genarithmetic():
             sm,sf = eafield(src)
             lines = read(src,"ry","w","src")
             if op == "MULU":
-                lines += ["res = src * DREG16(rx);","DREG(rx) = res;","LOGIC(res);"]
+                lines += ["TAKE(0,2 * __builtin_popcount(src));","res = src * DREG16(rx);","DREG(rx) = res;","LOGIC(res);"]
             elif op == "MULS":
-                lines += ["res = (uint32_t)((int32_t)(int16_t)src * (int32_t)(int16_t)DREG16(rx));","DREG(rx) = res;","LOGIC(res);"]
+                lines += ["TAKE(0,2 * __builtin_popcount((src ^ (src << 1)) & 0xFFFF));","res = (uint32_t)((int32_t)(int16_t)src * (int32_t)(int16_t)DREG16(rx));","DREG(rx) = res;","LOGIC(res);"]
             else:
                 lines += ["if (UNLIKELY(!_{0}(c,src,&DREG(rx)))) {{ EXCEPTION(5,2,PCOF(pc),PCOF(start));LEAVE(); }}".format(op)]
                 lines = ["const uint16_t *start = pc - 1;"] + lines
@@ -353,7 +426,7 @@ def gensingle():
         for dst in DATAALT:
             dm,df = eafield(dst)
             add("Scc",cid("S"+CCNAMES[cc],dst),[(0x50C0 | (cc << 8) | dm,df)],
-                ([] if dst == "Dn" else address(dst,"ry","b")) + ["src = ({0}) ? 0xFF : 0;".format(CONDITIONS[cc])] + write(dst,"ry","b","src"),
+                ([] if dst == "Dn" else address(dst,"ry","b")) + ["src = ({0}) ? 0xFF : 0;".format(CONDITIONS[cc])] + (["if (src != 0) TAKE(0,2);"] if dst == "Dn" else []) + write(dst,"ry","b","src"),
                 4 + WRITECYCLES[dst],words(dst,"b"),"s{0} %Eb".format(CCNAMES[cc].lower()))
 
 # *******************************************************************************************
@@ -371,10 +444,10 @@ def genshifts():
             for size in "bwl":
                 base = 0xE000 | (direction << 8) | (sizebits(size) << 6) | (kind << 3)
                 add(op+"."+size,cid(op,size,"imm"),[(base,0x0E07)],
-                    ["cnt = ((rx - 1) & 7) + 1;","res = _{0}(c,{1},cnt,{2},true);".format(op,dreg(size,"ry"),BITS[size])] + write("Dn","ry",size,"res"),
+                    ["cnt = ((rx - 1) & 7) + 1;","TAKE(0,2 * cnt);","res = _{0}(c,{1},cnt,{2},true);".format(op,dreg(size,"ry"),BITS[size])] + write("Dn","ry",size,"res"),
                     SHIFTCYCLES[op],0,"{0}.{1} %q9,%Dy".format(op.lower(),size))
                 add(op+"."+size,cid(op,size,"reg"),[(base | 0x20,0x0E07)],
-                    ["cnt = DREG(rx) & 63;","res = _{0}(c,{1},cnt,{2},false);".format(op,dreg(size,"ry"),BITS[size])] + write("Dn","ry",size,"res"),
+                    ["cnt = DREG(rx) & 63;","TAKE(0,2 * cnt);","res = _{0}(c,{1},cnt,{2},false);".format(op,dreg(size,"ry"),BITS[size])] + write("Dn","ry",size,"res"),
                     SHIFTCYCLES[op] + (2 if op in ("LSR","LSL") else 0),0,"{0}.{1} %Dx,%Dy".format(op.lower(),size))
             for dst in MEMALT:
                 dm,df = eafield(dst)
@@ -400,6 +473,7 @@ def genbits():
                 lines = ["src = 1u << ({0} & {1});".format("DREG(rx)" if dynamic else "F16()",31 if dst == "Dn" else 7)]
                 lines += read(dst,"ry",size,"dst") + ["c->fz = dst & src;"]
                 if op != "BTST":
+                    if dst == "Dn": lines += ["TAKE(0,(src >> 16) ? 2 : 0);"]
                     lines += write(dst,"ry",size,sym)
                 add(op,cid(op,"dyn" if dynamic else "imm",dst),[(match,free)],lines,4 + EACYCLES[dst] + (0 if op == "BTST" or dst == "Dn" else 2),
                     words(dst,"b") + (0 if dynamic else 1),"{0} {1},%Eb".format(op.lower(),"%Dx" if dynamic else "%Ib"))
@@ -458,7 +532,7 @@ def genbranches():
             ["base = PCOF(pc);","src = (uint32_t)(int32_t)(int16_t)F16();",
              "if (!({0})) {{".format(CONDITIONS[cc]),
              "    res = (DREG16(ry) - 1) & 0xFFFF;DREG16(ry) = res;",
-             "    if (LIKELY(res != 0xFFFF)) { BRANCH(base + src);NEXT(8,2); }","}","ENDLOOP((int32_t)src);"],
+             "    if (LIKELY(res != 0xFFFF)) { BRANCH(base + src);NEXT(8,2,10); }","}","ENDLOOP((int32_t)src);"],
             8,1,"db{0} %Dy,%Jw".format("ra" if cc == 1 else CCNAMES[cc].lower()))
         for form,free,get,count in (("b",0x00FF,"src = (uint32_t)(int32_t)(int8_t)op;",0),
                                     ("w",0,"src = (uint32_t)(int32_t)(int16_t)F16();",1),("l",0,"src = F32();",2)):
@@ -471,7 +545,7 @@ def genbranches():
                 add("Bcc",cid("BRA",form),[(match,free)],lines + ["BRANCH(base + src);"],6,count,"bra{0} %J{1}".format(suffix,form))
             else:
                 add("Bcc",cid("B"+CCNAMES[cc],form),[(match,free)],
-                    lines + ["if ({0}) {{ BRANCH(base + src);NEXT(6,{1}); }}".format(CONDITIONS[cc],count + 1),"ENDLOOP((int32_t)src);"],
+                    lines + ["if ({0}) {{ BRANCH(base + src);NEXT(6,{1},10); }}".format(CONDITIONS[cc],count + 1),"ENDLOOP((int32_t)src);"],
                     4,count,"b{0}{1} %J{2}".format(BCCNAMES[cc],suffix,form))
     for mode in CONTROL:
         m,f = eafield(mode)
@@ -505,19 +579,19 @@ def genmovem():
             if mode == "PD":                                                    # (An itself : what it will be after one)
                 lines += ["ea = AREG(ry);",
                           "for (const uint32_t *r = c->r + 15;src != 0;src >>= 1,r--) {",
-                          "    if (src & 1) {{ ea -= {0};dst = *r;if (r == &AREG(ry)) dst -= {0};WR{1}(ea,dst);cyc -= 2; }}".format(n,BITS[size]),
+                          "    if (src & 1) {{ ea -= {0};dst = *r;if (r == &AREG(ry)) dst -= PREDECREMENT({0});WR{1}(ea,dst);TAKE(2,{0} * 2); }}".format(n,BITS[size]),
                           "}","AREG(ry) = ea;"]
             else:
                 lines += address(mode,"ry",size) + \
                          ["for (const uint32_t *r = c->r;src != 0;src >>= 1,r++) {",
-                          "    if (src & 1) {{ WR{1}(ea,*r);ea += {0};cyc -= 2; }}".format(n,BITS[size]),"}"]
+                          "    if (src & 1) {{ WR{1}(ea,*r);ea += {0};TAKE(2,{0} * 2); }}".format(n,BITS[size]),"}"]
             add("MOVEM."+size,cid("MOVEM",size,"tomem",mode),[(0x4880 | (szbit << 6) | m,f)],lines,4 + WRITECYCLES[mode],1 + words(mode,size),
                 "movem.{0} %Km%L{1},%E{0}".format(size,"r" if mode == "PD" else "n"))
         for mode in ["AI","PI","DI","IX","AW","AL","PCDI","PCIX"]:
             m,f = eafield(mode)
             lines = ["src = F16();"] + (["ea = AREG(ry);"] if mode == "PI" else address(mode,"ry",size))
             lines += ["for (uint32_t *r = c->r;src != 0;src >>= 1,r++) {",
-                      "    if (src & 1) {{ dst = {0};*r = dst;ea += {1};cyc -= 2; }}".format(signextend(size,rd(size,"ea")),n),"}"]
+                      "    if (src & 1) {{ dst = {0};*r = dst;ea += {1};TAKE(2,{1} * 2); }}".format(signextend(size,rd(size,"ea")),n),"}"]
             if mode == "PI":
                 lines += ["AREG(ry) = ea;"]
             add("MOVEM."+size,cid("MOVEM",size,"toreg",mode),[(0x4C80 | (szbit << 6) | m,f)],lines,6 + EACYCLES[mode],1 + words(mode,size),
@@ -567,7 +641,7 @@ def genmisc():
     for dst in DATAALT:
         dm,df = eafield(dst)
         where = [] if dst == "Dn" else address(dst,"ry","w")
-        add("MOVEfromSR",cid("MOVEfromSR",dst),[(0x40C0 | dm,df)],["PRIVILEGED();"] + where + ["src = CPUGetSR();"] + write(dst,"ry","w","src"),
+        add("MOVEfromSR",cid("MOVEfromSR",dst),[(0x40C0 | dm,df)],["PRIVILEGED10();"] + where + ["src = CPUGetSR();"] + write(dst,"ry","w","src"),
             8 + WRITECYCLES[dst],words(dst,"w"),"move SR,%Ew",slow = True)
         add("MOVEfromCCR",cid("MOVEfromCCR",dst),[(0x42C0 | dm,df)],where + ["src = CPUGetSR() & 0xFF;"] + write(dst,"ry","w","src"),
             4 + WRITECYCLES[dst],words(dst,"w"),"move CCR,%Ew",slow = True)
@@ -686,7 +760,7 @@ def writefiles(includeDir,srcDir):
             for line in body:
                 h.write("    " + line + "\n")
             h.write("}\n\n")
-        h.write("static const CPUHANDLER cpuHandlers[{0}] = {{\n    _ILLEGAL,\n".format(len(handlers) + 1))
+        h.write("#ifndef CPU_TABLE\n#define CPU_TABLE static\n#endif\nCPU_TABLE const CPUHANDLER cpuHandlers[{0}] = {{\n    _ILLEGAL,\n".format(len(handlers) + 1))
         for cname,name,body,dis,slow in handlers:
             h.write("    {0},\n".format(cname))
         h.write("};\n")
@@ -702,8 +776,8 @@ def writefiles(includeDir,srcDir):
         c.write("const char *const cpuFormats[] = {\n" + "".join('    "{0}",\n'.format(f) for f in formats) + "};\n\n")
         table(c,"const uint16_t","cpuHandlerFormats",[(formats.index(dis),cname) for cname,name,body,dis,slow in handlers])
         c.write("const CPUPATTERN cpuPatterns[] = {\n")
-        for match,free,handler,name in patterns:
-            c.write("    {{ 0x{0:04X},0x{1:04X},{2},{3} }},\n".format(match,free,handler,names.index(name)))
+        for match,free,handler,name,isOld in patterns:
+            c.write("    {{ 0x{0:04X},0x{1:04X},{2},{3},{4} }},\n".format(match,free,handler,names.index(name),int(isOld)))
         c.write("}};\n\nconst int cpuPatternCount = {0};\n".format(len(patterns)))
 
 genmove()

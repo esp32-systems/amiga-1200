@@ -22,7 +22,7 @@ typedef struct {
 extern uint8_t *musMemory;                                                          // 64K, words in the host's order
 extern bool musInterrupted;                                                         // It took one after the instruction
 
-void MUSInitialise(uint8_t *memory);
+void MUSInitialise(uint8_t *memory,bool is68000);
 void MUSSetState(const MUSSTATE *s);
 void MUSGetState(MUSSTATE *s);
-void MUSStep(int irqLevel);
+int MUSStep(int irqLevel);                                                         // Gives its cycles

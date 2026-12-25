@@ -464,6 +464,7 @@ def Main():
 
   reset [cold]                  reset, or as if it had been switched off
   sound                         what was played in the last 10ms
+  machine [n]                   which it is, 1200 or 500 (an A500, from its own ROM)
   turbo [n]                     the CPU's speed, 1 to 8 times
   drive [drive] [name]          the same for the hard drives, 0 and 1 : an HDF. Then reset cold
   disk [drive] [name]           what is in the drives, or change it : an ADF, or - for none
@@ -582,6 +583,13 @@ def Run(link,words,args):
     elif command == "mouse":
         Need(words,2,3,"mouse <across> <down> [buttons]")
         link.Command("MOUSE",*[ "{0:X}".format(int(w) & 0xFFFF) for w in words ])
+    elif command == "machine":
+        Need(words,0,1,"machine [1200 | 500]")
+        if words:
+            if words[0].upper().lstrip("A") not in ("1200","500"): raise ControlError("It can be 1200 or 500")
+            link.Command("MACHINE","{0:X}".format(int(words[0].upper().lstrip("A"))));time.sleep(0.5)
+        is_ = int(link.Command("MACHINE"),16);print("An A{0}".format(is_))
+        if words and str(is_) != words[0].upper().lstrip("A"): raise ControlError("The other's ROM isn't in /roms/amiga")
     elif command == "turbo":
         Need(words,0,1,"turbo [n]")
         print("The CPU : {0} times".format(int(link.Command("TURBO",*words),16)))

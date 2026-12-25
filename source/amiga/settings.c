@@ -63,6 +63,7 @@ static const struct {
     int (*get)(void);
     void (*set)(int value);
 } settings[] = {
+    { "machine",500,1200,AMIGetModel,AMISetModel },
     { "fast",0,8,_GetFast,_SetFast },                                               // Megabytes
     { "turbo",1,8,AMIGetTurbo,AMISetTurbo },
     { "drives",1,4,FLPGetDrives,FLPSetDrives },

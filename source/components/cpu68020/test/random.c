@@ -9,7 +9,9 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      random <runs> <seed> [<run to show>]
+//      random <runs> <seed> [<run to show>] [68000]
+//
+//      With 68000 it is that processor, and the cycles are compared too, as Musashi has them right for it.
 //
 //      Every address is the same 64K, over and over, so all of memory can be compared each time. Half the runs have
 //      it as chip RAM, and half as pages, so both ways of reaching it are tried.
@@ -32,6 +34,7 @@
 
 static uint8_t *ours,*theirs;
 static uint64_t seed;
+static bool is68000 = false;
 
 void COMPrint(char *format,...) { }                                                 // (The core's log)
 
@@ -71,6 +74,7 @@ static void _NewRun(MUSSTATE *s) {
     for (int i = 8;i < 16;i++) s->r[i] = (_Random() & 0xFFFFFF) & (_Chance(80) ? ~1u : ~0u);
     s->usp = _Random() & 0xFFFFFE;s->isp = _Random() & 0xFFFFFE;s->msp = _Random() & 0xFFFFFE;
     s->sr = (_Chance(70) ? 0x2000 : 0) | (_Chance(15) ? 0x1000 : 0) | (_Chance(5) ? 0x8000 : 0) | ((_Random() & 7) << 8) | (_Random() & 0x1F);
+    if (is68000) { s->sr &= 0xA71F;s->msp = 0; }
     if (!(s->sr & 0x2000)) s->sr &= ~0x1000;
     if (s->sr & 0x2000) { if (s->sr & 0x1000) s->r[15] = s->msp; else s->r[15] = s->isp; } else s->r[15] = s->usp;
     s->pc = CODE;
@@ -178,11 +182,14 @@ int main(int argc,char *argv[]) {
     ours = all;theirs = malloc(SIZE);
     if (!CPUInitialise(&machine,all,0x200000)) return 2;
     CPUSetPages(0,256,all,all);
-    MUSInitialise(theirs);
+    is68000 = argc > 4 && strcmp(argv[4],"68000") == 0;
+    CPUSetModel(is68000,0x200000);
+    MUSInitialise(theirs,is68000);
     const int badBCD = _TryBCD();
     if (badBCD != 0) { printf("BCD : %d sums are wrong, 1 failures\n",badBCD);return 1; }
     long instructions = 0,failures = 0,skipped = 0,interrupts = 0,odd = 0;
-    static long tried[2048];
+    static long tried[2048],wrong[2048];
+    static int ourTime[2048],theirTime[2048];
     for (long run = 0;run < runs && failures < MAXFAIL;run++) {
         seed = (first * 1000003 + run) * 0x9E3779B97F4A7C15ULL + 1;
         for (int i = 0;i < 8;i++) _Random();
@@ -209,13 +216,14 @@ int main(int argc,char *argv[]) {
             const bool isLong = kind == 1 || kind == 9 || kind == 10 || kind == 11;
             const int irq = _Chance(2) ? 1 + _Random() % 6 : 0;
             cpu.irqLevel = irq;
-            CPUExecute(1);
+            const int cycles = CPUExecute(1);
             cpu.irqLevel = 0;
-            MUSStep(irq);
+            const int musCycles = MUSStep(irq);
             instructions++;tried[cpuDecode[op]]++;
             if (irq > (int)((before.sr >> 8) & 7)) interrupts++;
             _GetOurs(&o);MUSGetState(&m);
-            if (cpu.halted || CPUGetPC() == HANDLERS + 12 || (m.pc & 1)) { odd++;break; } // Musashi has no address errors here
+            if (is68000 && ((o.isp - before.isp) & 0xFFFFFF) >= 0xFFFFE0 && m.isp == before.isp && ((before.isp - o.isp) & 0xFFFFFF) >= 14) { odd++;break; }
+            if (cpu.halted || (CPUGetPC() & 0xFFFF) == HANDLERS + 12 || (m.pc & 1)) { odd++;break; } // Musashi has no address errors here
             if (musInterrupted) break;                                              // (It looks after, and we look before.)
             //
             //      What Musashi doesn't do as a 68020 does : each is from Motorola's manual.
@@ -231,7 +239,7 @@ int main(int argc,char *argv[]) {
             //
             const uint16_t ext = second;
             const bool isManual = (op == 0x4E73 && (o.pc & 0xFFFF) == HANDLERS + 14 * 4) || (_Is(name,"CHK2") && (ext & 0x8000)) ||
-                ((op & 0xFFB8) == 0x48A0 && (ext & (0x80 >> (op & 7)))) || ((op & 0xFFF8) == 0xEDC0 && (ext & 0x800));
+                (!is68000 && (op & 0xFFB8) == 0x48A0 && (ext & (0x80 >> (op & 7)))) || ((op & 0xFFF8) == 0xEDC0 && (ext & 0x800));
             //
             //      The PC's top byte isn't kept by ours : there are only 24 address lines. So it may be missing on the stack.
             //
@@ -260,11 +268,22 @@ int main(int argc,char *argv[]) {
                 failures++;
                 break;
             }
+            const uint32_t to = o.pc & 0xFFFF;                                      // (Not those that ended in an exception)
+            if (is68000 && !before.stopped && cycles != musCycles * 2 && !(to >= HANDLERS && to < HANDLERS + 0x400) && op != 0x4E72 && op != 0x4E70) {
+                const int h = cpuDecode[op];
+                wrong[h]++;ourTime[h] = cycles / 2;theirTime[h] = musCycles;
+            }
             if (undefined != 0) { MUSSetState(&o); }
         }
     }
+    const char *last = "";                                                          // Those with other times, a line for each kind
+    for (int h = 1;h < 2048 && is68000;h++) if (wrong[h] != 0) {
+        const char *name = cpuNames[cpuHandlerNames[h]];char form[96] = "";for (int i = 0;i < cpuPatternCount;i++) if (cpuPatterns[i].handler == h) snprintf(form,sizeof(form),"%04X",cpuPatterns[i].match);
+        if (strncmp(name,"DIV",3) == 0 || strcmp(name,last) == 0) continue;
+        printf("Time : %-10s %s %d, Musashi's %d (%ld of %ld)\n",name,form,ourTime[h],theirTime[h],wrong[h],tried[h]);last = name;
+    }
     int never = 0;
-    for (int i = 0;i < cpuPatternCount;i++) if (tried[cpuPatterns[i].handler] == 0) never++;
+    for (int i = 0;i < cpuPatternCount;i++) if ((!is68000 || cpuPatterns[i].is68000) && tried[cpuPatterns[i].handler] == 0) never++;
     printf("%ld instructions, %ld interrupts, %ld ended at an odd address, %ld skipped, %d of %d handlers never tried, %ld failures\n",
            instructions,interrupts,odd,skipped,never,cpuPatternCount,failures);
     return failures != 0;

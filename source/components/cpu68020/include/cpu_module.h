@@ -58,6 +58,10 @@ typedef struct _CPUState {
     int32_t breakAddress[2];                                                        // -1 if not used
     bool breakHit;
     uint64_t totalCycles;
+    bool is68000;                                                                   // It is one, and not a 68020
+    bool isFault,isWriteFault;                                                      // 68000 : it used an odd address
+    uint32_t fault;                                                                 // which was this
+    int32_t counted;                                                                // What an instruction counts for reaching the bus
     uint8_t *readPage[CPU_PAGES];                                                   // The host's address of each page, or NULL
     uint8_t *writePage[CPU_PAGES];
 } CPUSTATE;
@@ -78,6 +82,7 @@ typedef struct _CPUMachine {                                                    
 
 bool CPUInitialise(const CPUMACHINE *machine,uint8_t *chip,uint32_t chipSize);      // false : not enough memory
 void CPUSetPages(int first,int count,uint8_t *read,uint8_t *write);                 // Either can be NULL
+void CPUSetModel(bool is68000,uint32_t chipSize);                                   // Then CPUReset()
 void CPUShowChip(bool on);                                                          // Chip RAM from 0, or the pages there
 void CPUReset(void);
 int CPUExecute(int cycles);                                                         // At least. Gives how many

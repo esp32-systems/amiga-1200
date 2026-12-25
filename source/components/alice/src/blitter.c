@@ -267,7 +267,7 @@ void ALCBlitterEvent(void) {
     if (alice.copper == COPPER_BLITTER) ALCCopperLine();
 }
 
-static uint32_t _High(uint32_t p,uint16_t d) { return (p & 0xFFFF) | ((d & 0x1F) << 16); }
+static uint32_t _High(uint32_t p,uint16_t d) { return (p & 0xFFFF) | ((d & bus.high) << 16); }
 static uint32_t _Low(uint32_t p,uint16_t d) { return (p & 0xFFFF0000) | (d & 0xFFFE); }
 
 void ALCBlitterWrite(int reg,uint16_t d) {

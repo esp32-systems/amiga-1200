@@ -81,7 +81,7 @@ void AUDChangedDMA(uint16_t was) {
 void AUDWrite(int n,int reg,uint16_t d) {
     CHANNEL *c = &channel[n];
     switch (reg) {
-        case 0:     c->start = (c->start & 0xFFFF) | ((d & 0x1F) << 16);break;
+        case 0:     c->start = (c->start & 0xFFFF) | ((d & bus.high) << 16);break;
         case 1:     c->start = (c->start & 0xFFFF0000) | (d & 0xFFFE);break;
         case 2:     c->length = d;break;
         case 3:     c->period = d;break;

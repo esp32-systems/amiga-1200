@@ -30,6 +30,8 @@ typedef struct {
     uint8_t *chip;                                                                  // Chip RAM : words in the host's order
     int64_t due[EVENT_COUNT];                                                       // When each is next to be done
     int64_t lineStart;                                                              // When the present line began
+    bool isOld;                                                                     // An A500's chips, and not an A1200's
+    uint16_t high;                                                                  // The bits there are in the top half of an address
 } CHIPSET;
 
 extern CHIPSET bus;

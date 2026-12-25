@@ -15,6 +15,8 @@
 //      BFE001  CIA A, odd bytes                                E80000  Autoconfig
 //      E00000  The ROM again                                   F80000  Kickstart
 //
+//      An A500 has 512K of chip RAM, which is there four times, and 512K more at C00000. It has no Gayle.
+//
 
 #include <string.h>
 #include "amiga_module.h"
@@ -31,6 +33,7 @@ AMIMACHINE amiga;
 CHIPSET bus;
 
 static uint32_t wantedFast = 0;
+static int wantedModel = 1200;
 static bool fastIsConfigured;                                                       // Kickstart has said where it is
 
 // *******************************************************************************************
@@ -99,9 +102,9 @@ static void KEEPINRAM(_WriteCIA)(uint32_t a,uint32_t d,int size) {
 static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
     switch (a >> 16) {
         case 0xBF:  return _ReadCIA(a,2);
-        case 0xDA:  return GAYRead(a,2);
-        case 0xDE:  return GAYReadIdentity(a) << 8;
-        case 0xDF:  cpu.cyc -= cpu.chipWait - 5;return ALCRead(a & 0x1FE);          // (All of the 64K : Dennis uses $DF009C)
+        case 0xDA:  return bus.isOld ? 0 : GAYRead(a,2);
+        case 0xDE:  return bus.isOld ? 0 : GAYReadIdentity(a) << 8;
+        case 0xDF:  cpu.cyc -= cpu.chipWait - cpu.counted;return ALCRead(a & 0x1FE);          // (All of the 64K : Dennis uses $DF009C)
         case 0xE8:  return (_ReadConfig(a) << 8) | 0xFF;
     }
     return 0;
@@ -110,16 +113,16 @@ static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
 static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
     switch (a >> 16) {
         case 0xBF:  _WriteCIA(a,d,2);break;
-        case 0xDA:  GAYWrite(a,d,2);break;
-        case 0xDE:  GAYWriteIdentity(a);break;
-        case 0xDF:  CPUTakeCycles(cpu.chipWait - 5);ALCWrite(a & 0x1FE,d,BUSBeam());break;
+        case 0xDA:  if (!bus.isOld) GAYWrite(a,d,2);break;
+        case 0xDE:  if (!bus.isOld) GAYWriteIdentity(a);break;
+        case 0xDF:  CPUTakeCycles(cpu.chipWait - cpu.counted);ALCWrite(a & 0x1FE,d,BUSBeam());break;
         case 0xE8:  _WriteConfig(a,d >> 8);break;
     }
 }
 
 static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
     if (size == 4 && (a & 0xFFF1FE) == 0xDFF004) {                                  // The beam : many games wait for a line with this
-        cpu.cyc -= (cpu.chipWait - 5) * 2;
+        cpu.cyc -= (cpu.chipWait - cpu.counted) * 2;
         const uint32_t h = ALCRead(4);
         return (h << 16) | ((alice.line & 0xFF) << 8) | BUSBeam();
     }
@@ -127,7 +130,7 @@ static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
     if (size == 2) return _Read16(a);
     const int page = a >> 16;
     if (page == 0xBF) return _ReadCIA(a,1);
-    if (page == 0xDA) return GAYRead(a,1);
+    if (page == 0xDA && !bus.isOld) return GAYRead(a,1);
     const uint32_t v = _Read16(a & ~1);
     return (a & 1) ? v & 0xFF : v >> 8;
 }
@@ -137,7 +140,7 @@ static void KEEPINRAM(_Write)(uint32_t a,uint32_t d,int size) {
     if (size == 2) { _Write16(a,d);return; }
     const int page = a >> 16;
     if (page == 0xBF) _WriteCIA(a,d,1);
-    else if (page == 0xDA) GAYWrite(a,d,1);
+    else if (page == 0xDA && !bus.isOld) GAYWrite(a,d,1);
     else _Write16(a & ~1,(d << 8) | d);                                             // (A byte is on both halves of the bus.)
 }
 
@@ -152,7 +155,8 @@ static void KEEPINRAM(_Write)(uint32_t a,uint32_t d,int size) {
  */
 void AMISetOverlay(bool on) {
     amiga.overlay = on;
-    CPUSetPages(0,32,bus.chip,bus.chip);
+    if (bus.isOld) for (int i = 0;i < 32;i += AMI_OLD_CHIP >> 16) CPUSetPages(i,AMI_OLD_CHIP >> 16,bus.chip,bus.chip);
+    else CPUSetPages(0,32,bus.chip,bus.chip);
     if (on) CPUSetPages(0,8,amiga.rom,bus.chip);
     CPUShowChip(!on);
     CPUSetPC(CPUGetPC());                                                           // (It may be running there.)
@@ -175,6 +179,8 @@ bool AMISetROM(const uint8_t *rom,uint32_t size) {
     return true;
 }
 
+int AMIGetModel(void) { return wantedModel; }
+void AMISetModel(int model) { wantedModel = (model == 500) ? 500 : 1200; }
 uint32_t AMIGetFast(void) { return wantedFast; }
 
 bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
@@ -210,6 +216,7 @@ static void _ResetDevices(void) {                                               
     ALCReset();PAUReset();GAYReset();FLPReset();KEYReset();
     fastIsConfigured = false;
     CPUSetPages(0x20,0x80,NULL,NULL);
+    CPUSetPages(0xC0,AMI_OLD_SLOW >> 16,bus.isOld ? amiga.slow : NULL,bus.isOld ? amiga.slow : NULL);
     AMISetOverlay(true);
 }
 
@@ -242,6 +249,11 @@ void AMIReset(bool isCold) {
             if (wantedFast != 0 && (amiga.fast = _Allocate(wantedFast)) != NULL) amiga.fastSize = wantedFast;
         }
         if (amiga.fast != NULL) memset(amiga.fast,0,amiga.fastSize);
+        bus.isOld = wantedModel == 500;bus.high = bus.isOld ? (AMI_OLD_CHIP - 1) >> 16 : 0x1F;
+        if (bus.isOld && amiga.slow == NULL) amiga.slow = _Allocate(AMI_OLD_SLOW);  // (NULL : it does without)
+        if (!bus.isOld) { free(amiga.slow);amiga.slow = NULL; }
+        if (amiga.slow != NULL) memset(amiga.slow,0,AMI_OLD_SLOW);
+        CPUSetModel(bus.isOld,bus.isOld ? AMI_OLD_CHIP : BUS_CHIP_SIZE);
     }
     _ResetDevices();
     CPUReset();

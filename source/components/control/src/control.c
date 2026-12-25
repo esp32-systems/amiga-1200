@@ -39,6 +39,7 @@
 //      SPRITES                     OK then each sprite's pointer
 //      RESET [1]                   As the three keys do, or 1 for as if it had been switched off
 //      TURBO [<n>]                 OK <n> : the CPU's speed, 1 to 8 times
+//      MACHINE [<n>]               OK <n> : 1200 or 500 (in hex as well). It changes in the next frame, if its ROM is there
 //      TYPE <text>                 Type it, as if on its keyboard
 //      DISK <drive> [<name>]       OK <name> : what is in a drive, 0 to 3, or put one in, or - for none
 //      DRIVE <drive> [<name>]      The same for a hard drive, 0 or 1. It is seen at the next reset
@@ -381,6 +382,12 @@ static void _Network(void) {
     _Reply("OK");_AddText(" %X ",NETGetState());strcat(reply,NETGetAddress());
 }
 
+static void _Machine(void) {
+    uint32_t n;
+    if (_Number(1,&n)) AMISetModel(n);
+    _Reply("OK");_AddText(" %X",AMIGetModel());
+}
+
 static void _Turbo(void) {
     uint32_t n;
     if (_Number(1,&n)) AMISetTurbo(n);
@@ -561,6 +568,7 @@ static void _Execute(void) {
     else if (strcmp(word,"SPRITES") == 0) _SpritePointers();
     else if (strcmp(word,"IO") == 0) _IO();
     else if (strcmp(word,"TURBO") == 0) _Turbo();
+    else if (strcmp(word,"MACHINE") == 0) _Machine();
     else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"MOUSE") == 0) _Mouse();

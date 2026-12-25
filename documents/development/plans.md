@@ -297,6 +297,19 @@ The owner, 25th December 2026 : "make this fit the standards in /aux/systems/com
 - [x] No ROM or Workbench in any commit. (The history was written again. The old one is kept, outside this directory.)
 - [ ] **When the board can be used** : its ROM on the SD card, the same games at the same speed, and the screen that asks for the ROM.
 
+### 14. An A500 as well
+
+Asked for by the owner on 25th December 2026, after Rainbow Islands crashed : it needs the 68000's shorter interrupt frames, and crashes in FS-UAE's A1200 too. It is FS-UAE's usual A500 : a 68000 at 7.09MHz, the first chips, 512K of chip RAM and 512K at $C00000, and Kickstart 1.3. The A1200's code and speed don't change.
+
+- [x] The 68000 : a second build of the instructions from the same generator, with its own times, frames, address errors and illegal instructions. Tested against Musashi's 68000, its cycles too. (And SingleStepTests' : 1,000,060 with no failures, and the same cycles but for DIV, CHK and ADDQ.L to An.)
+- [x] The machine : its memory, no Gayle, and the first chips (what they say they are, and what they don't have).
+- [x] Kickstart 1.3 from `/roms/amiga/amiga-os-130.rom`, only needed for the A500.
+- [ ] Changed from the menu, the settings, the command line and `control.py`.
+- [ ] Its times beside FS-UAE's A500 (`times.py`).
+- [ ] Rainbow Islands plays, on the PC and the board, and the A1200 is as it was, byte for byte.
+- [ ] The games that end blank on the A1200, tried on it.
+- [ ] The documents.
+
 ## The games
 
 1,955 files, 1.9GB (counted on 24th December 2026) : 1,905 ZIP, 32 ADF, 4 ADZ and 8 RP2, and a few texts. Eight ZIPs were looked in : five hold ADFs, two an HDF, and one loose files (Doom). Names below are from the directory's list. **None has been run.**

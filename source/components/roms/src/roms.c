@@ -137,4 +137,6 @@ bool ROMLoad(const char *machine,ROMFILE *roms,void (*idle)(void)) {
     return false;
 }
 
+bool ROMTry(const char *machine,ROMFILE *rom) { return rom->data != NULL || _LoadOne(machine,rom) == NULL; }
+
 void ROMFree(ROMFILE *rom) { free(rom->data);rom->data = NULL; }

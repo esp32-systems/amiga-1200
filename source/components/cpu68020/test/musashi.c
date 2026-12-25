@@ -24,10 +24,10 @@ void m68k_write_memory_32(unsigned int a,unsigned int d) { m68k_write_memory_16(
 
 static int _Acknowledge(int level) { musInterrupted = true;return M68K_INT_ACK_AUTOVECTOR; }
 
-void MUSInitialise(uint8_t *memory) {
+void MUSInitialise(uint8_t *memory,bool is68000) {
     musMemory = memory;
     m68k_init();
-    m68k_set_cpu_type(M68K_CPU_TYPE_68EC020);
+    m68k_set_cpu_type(is68000 ? M68K_CPU_TYPE_68000 : M68K_CPU_TYPE_68EC020);
     m68k_set_int_ack_callback(_Acknowledge);
     m68k_pulse_reset();
     m68ki_cpu.reset_cycles = 0;
@@ -54,11 +54,12 @@ void MUSGetState(MUSSTATE *s) {
     s->stopped = m68ki_cpu.stopped != 0;
 }
 
-void MUSStep(int irqLevel) {
+int MUSStep(int irqLevel) {
     musInterrupted = false;
     m68k_set_irq(irqLevel);
     SET_CYCLES(0);
     m68ki_check_interrupts();
-    m68k_execute(1);
+    const int cycles = m68k_execute(1);
     REG_PC &= 0xFFFFFF;                                                             // (24 address lines : ours keeps no more)
+    return cycles;
 }

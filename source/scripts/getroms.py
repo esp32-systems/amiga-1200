@@ -19,6 +19,7 @@ import hashlib,os,sys
 
 TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/amiga")
 ROMS = {                                                                        # SHA-256 of each
+    "amiga-os-130.rom":"ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53",
     "amiga-os-310-a1200.rom":"6d43840d4099a74170ea0f0425b6257c3891ebcaa39c4d1840075a9ab22b5707",
 }
 MOST = 0x80000 + 11                                                             # An encoded one is 11 bytes longer

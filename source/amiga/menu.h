@@ -21,5 +21,6 @@ int SETGetDisplay(void);
 bool SETIsTrying(void);
 void SETKeepDisplay(void);
 bool SETTryDisplay(void);
+bool APPChangeModel(int model);                                                     // main.c : 1200 or 500, now. false : it has no ROM
 int SETGetVolume(void);
 void SETSetVolume(int percent);

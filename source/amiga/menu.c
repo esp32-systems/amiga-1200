@@ -172,7 +172,16 @@ static void _ChangeDrives(int direction) { FLPSetDrives((FLPGetDrives() - 1 + di
 static void _DriveSpeed(char *buffer,int size) { if (FLPGetSpeed() == 1) snprintf(buffer,size,"As a real one"); else snprintf(buffer,size,"%d times",FLPGetSpeed()); }
 static void _ChangeDriveSpeed(int direction) { const int s = FLPGetSpeed();FLPSetSpeed(direction > 0 ? (s >= 8 ? 1 : s * 2) : (s <= 1 ? 8 : s / 2)); }
 
-static void _Fast(char *buffer,int size) { if (AMIGetFast() == 0) snprintf(buffer,size,"2M"); else snprintf(buffer,size,"2M and %dM fast",AMIGetFast() >> 20); }
+static void _Machine(char *buffer,int size) { snprintf(buffer,size,"%s",(AMIGetModel() == 500) ? "A500, for older games" : "A1200"); }
+static void _ChangeMachine(int direction) {
+    const int model = (AMIGetModel() == 500) ? 1200 : 500;
+    if (APPChangeModel(model)) _Say("It is an A%d now, just turned on",model); else _Say("The A%d's ROM isn't in /roms/amiga",model);
+}
+
+static void _Fast(char *buffer,int size) {
+    const char *usual = (AMIGetModel() == 500) ? "1M" : "2M";
+    if (AMIGetFast() == 0) snprintf(buffer,size,"%s",usual); else snprintf(buffer,size,"%s and %dM fast",usual,(int)(AMIGetFast() >> 20));
+}
 static void _ChangeFast(int direction) {
     static const int sizes[] = { 0,1,2,4,8 };
     int i = 0;
@@ -180,7 +189,7 @@ static void _ChangeFast(int direction) {
     AMISetFast(sizes[(i + direction + 5) % 5] << 20);_Say("Restart it now");
 }
 
-static void _Turbo(char *buffer,int size) { if (AMIGetTurbo() == 1) snprintf(buffer,size,"14MHz"); else snprintf(buffer,size,"%d times as quick",AMIGetTurbo()); }
+static void _Turbo(char *buffer,int size) { if (AMIGetTurbo() == 1) snprintf(buffer,size,"%s",(AMIGetModel() == 500) ? "68000, 7MHz" : "68020, 14MHz"); else snprintf(buffer,size,"%d times as quick",AMIGetTurbo()); }
 static void _ChangeTurbo(int direction) { const int t = AMIGetTurbo();AMISetTurbo(direction > 0 ? (t >= 8 ? 1 : t * 2) : (t <= 1 ? 8 : t / 2)); }
 
 #ifndef RUNTIME
@@ -246,8 +255,9 @@ static const ITEM items[] = {
     { NULL,NULL,NULL,NULL },
     { "Restart",NULL,NULL,_Reset },
     { "Off and on again",NULL,NULL,_PowerOff },
+    { "Machine",_Machine,_ChangeMachine,NULL },
     { "Memory",_Fast,_ChangeFast,NULL },
-    { "68020",_Turbo,_ChangeTurbo,NULL },
+    { "Processor",_Turbo,_ChangeTurbo,NULL },
     { "Speed",_Speed,_ChangeSpeed,NULL },
     #ifndef RUNTIME
     { "Display",_Display,NULL,_SwitchDisplay },

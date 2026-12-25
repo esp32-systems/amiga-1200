@@ -9,7 +9,8 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      The chips, time and events are joined by chipset_module.h. The 68020 does 4 cycles in each colour clock.
+//      The chips, time and events are joined by chipset_module.h. The 68020 does 4 cycles in each colour clock. An A500's 68000
+//      does 2, but its time is counted in the 68020's.
 //
 
 #pragma once
@@ -19,9 +20,11 @@
 
 #define AMI_CPU_CYCLES      (4)                                                     // 68020 cycles in one
 #define AMI_ROM_SIZE        (0x80000)
+#define AMI_OLD_CHIP        (0x80000)                                               // An A500 : its chip RAM,
+#define AMI_OLD_SLOW        (0x80000)                                               // and what is in its trapdoor
 
 typedef struct {
-    uint8_t *rom,*fast;                                                             // Words in the host's order
+    uint8_t *rom,*fast,*slow;                                                       // Words in the host's order
     uint32_t fastSize;                                                              // 0, or up to 8MB
     int64_t cpuTime;                                                                // In CPU cycles : before the run it is in
     int64_t runsTo;                                                                 // The CPU is running, up to here (or 0)
@@ -33,6 +36,8 @@ extern AMIMACHINE amiga;
 
 bool AMIInitialise(void);                                                           // Take its memory. false : there isn't enough
 bool AMISetROM(const uint8_t *rom,uint32_t romSize);                                // As in its file : 512K or 256K. false : it isn't one. Then reset
+int AMIGetModel(void);                                                              // What it is to be, 1200 or 500
+void AMISetModel(int model);                                                        // From the next cold reset, which needs its ROM first
 uint32_t AMIGetFast(void);                                                          // What it is to be
 bool AMISetFast(uint32_t size);                                                     // From the next reset
 void AMIReset(bool isCold);

@@ -243,8 +243,8 @@ static uint16_t _Set(uint16_t old,uint16_t d) { return (d & 0x8000) ? old | (d &
 uint16_t KEEPINRAM(ALCRead)(int reg) {
     switch (reg) {
         case 0x002: return (alice.dmacon & 0x07FF) | (alice.blit.busy ? 0x4000 : 0) | (alice.blit.zero ? 0x2000 : 0);
-        case 0x004: {                                                               // VPOSR : an A1200's Alice, PAL
-            return (alice.isLong ? 0x8000 : 0) | 0x2300 | ((alice.line >> 8) & 7);
+        case 0x004: {                                                               // VPOSR : an A1200's Alice, PAL, or an A500's first Agnus
+            return (alice.isLong ? 0x8000 : 0) | (bus.isOld ? 0 : 0x2300) | ((alice.line >> 8) & 7);
         }
         case 0x006: return ((alice.line & 0xFF) << 8) | BUSBeam();
         case 0x00A: return CTRReadPort(0);
@@ -252,14 +252,28 @@ uint16_t KEEPINRAM(ALCRead)(int reg) {
         case 0x00E: return LSAReadCollisions();
         case 0x088: case 0x08A:                                                     // Reading these jumps too (Innocent Until Caught)
             ALCCopperJump((reg - 0x88) / 2);return 0xFFFF;
-        case 0x07C: return 0x00F8;                                                  // Lisa
+        case 0x07C: return bus.isOld ? 0xFFFF : 0x00F8;                             // Lisa. The first Denise hasn't it
         default:    if (reg >= 0x180 && reg < 0x1C0) return LSAReadColour((reg - 0x180) / 2);
                     return PAURead(reg);
     }
 }
 
+//
+//      What an A500's chips haven't got. false : the register isn't there.
+//
+static bool _IsOld(int reg,uint16_t *d) {
+    switch (reg) {
+        case 0x05A: case 0x05C: case 0x05E: case 0x106: case 0x10C: case 0x10E: case 0x1DC: case 0x1E4: case 0x1FC: return false;
+        case 0x100: *d &= 0xFF0E;break;                                             // No eighth plane, or super high resolution
+        case 0x102: *d &= 0x00FF;break;
+        case 0x104: *d &= 0x007F;break;
+    }
+    return reg < 0x1C0;
+}
+
 void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
     if (reg >= 0x180 && reg < 0x1C0) { LSAWrite(reg,d,beam);return; }               // Colours, most often
+    if (bus.isOld && !_IsOld(reg,&d)) return;
     if (reg >= 0x40 && reg < 0x76) { ALCBlitterWrite(reg,d);return; }
     if (reg == 0x07E || (reg >= 0x9A && reg < 0xE0)) { PAUWrite(reg,d);return; }    // DSKSYNC, INTENA, INTREQ, ADKCON and sound
     switch (reg) {
@@ -267,7 +281,7 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
         case 0x02E: alice.copperDanger = (d & 2) != 0;break;
         case 0x080: case 0x084: {
             uint32_t *p = &alice.copperList[(reg - 0x80) / 4];
-            *p = (*p & 0xFFFF) | ((d & 0x1F) << 16);
+            *p = (*p & 0xFFFF) | ((d & bus.high) << 16);
             break;
         }
         case 0x082: case 0x086: {
@@ -301,10 +315,10 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
             if (reg >= 0xE0 && reg < 0x100) {
                 _FetchTo(beam);
                 uint32_t *p = &alice.planePointer[(reg - 0xE0) / 4];
-                *p = (reg & 2) ? (*p & 0xFFFF0000) | (d & 0xFFFE) : (*p & 0xFFFF) | ((d & 0x1F) << 16);
+                *p = (reg & 2) ? (*p & 0xFFFF0000) | (d & 0xFFFE) : (*p & 0xFFFF) | ((d & bus.high) << 16);
             } else if (reg >= 0x120 && reg < 0x140) {
                 uint32_t *p = &alice.spritePointer[(reg - 0x120) / 4];
-                *p = (reg & 2) ? (*p & 0xFFFF0000) | (d & 0xFFFE) : (*p & 0xFFFF) | ((d & 0x1F) << 16);
+                *p = (reg & 2) ? (*p & 0xFFFF0000) | (d & 0xFFFE) : (*p & 0xFFFF) | ((d & bus.high) << 16);
             } else if (reg >= 0x98 && reg < 0x180) {                                // Lisa's : planes' and sprites' registers
                 if (reg >= 0x140) {
                     const int n = (reg - 0x140) / 8;

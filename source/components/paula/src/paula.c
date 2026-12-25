@@ -78,7 +78,7 @@ uint16_t KEEPINRAM(PAURead)(int reg) {
 void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
     if (reg >= 0xA0 && reg < 0xE0) { AUDWrite((reg - 0xA0) >> 4,(reg & 15) >> 1,d);return; }
     switch (reg) {
-        case 0x020: paula.disk.pointer = (paula.disk.pointer & 0xFFFF) | ((d & 0x1F) << 16);break;
+        case 0x020: paula.disk.pointer = (paula.disk.pointer & 0xFFFF) | ((d & bus.high) << 16);break;
         case 0x022: paula.disk.pointer = (paula.disk.pointer & 0xFFFF0000) | (d & 0xFFFE);break;
         case 0x024:                                                                 // DSKLEN : it takes two the same to start
             if ((d & 0x8000) && (paula.disk.lastLength & 0x8000)) {

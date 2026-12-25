@@ -21,14 +21,15 @@ TRACE = -1
 JOBS = 1 2 3 4 5 6 7 8
 
 CFLAGS = -O2 -Wall -Wno-unused-variable -Wno-unused-function -DRUNTIME -DDEBUG -I../include -I../../common/include
-CORE = $(BUILD)/cpu_core.o $(BUILD)/cpu_decode.o $(BUILD)/cpu_patterns.o $(BUILD)/cpu_disassemble.o
+CORE = $(BUILD)/cpu_core.o $(BUILD)/cpu_68000.o $(BUILD)/cpu_decode.o $(BUILD)/cpu_patterns.o $(BUILD)/cpu_disassemble.o
 MUS = $(BUILD)/m68kcpu.o $(BUILD)/m68kops.o $(BUILD)/musashi.o $(BUILD)/softfloat.o
 
 test: $(BUILD)/random $(BUILD)/exceptions $(BUILD)/disassembly
 	$(BUILD)/exceptions
 	$(BUILD)/disassembly
 	@for s in $(JOBS); do $(BUILD)/random $(RUNS) $$s >$(BUILD)/random.$$s.txt 2>&1 & done ; wait ; \
-	 for s in $(JOBS); do tail -1 $(BUILD)/random.$$s.txt ; done ; ! grep -L " 0 failures" $(BUILD)/random.[0-9].txt | grep .
+	 for s in $(JOBS); do $(BUILD)/random $(RUNS) $$s -1 68000 >$(BUILD)/random.1$$s.txt 2>&1 & done ; wait ; \
+	 for s in $(JOBS); do tail -1 $(BUILD)/random.$$s.txt ; tail -1 $(BUILD)/random.1$$s.txt ; done ; ! grep -L " 0 failures" $(BUILD)/random.[0-9].txt $(BUILD)/random.1[0-9].txt | grep .
 
 one: $(BUILD)/random
 	$(BUILD)/random $(RUNS) $(SEED) $(TRACE)
@@ -83,6 +84,7 @@ $(SINGLE)/map.txt: | $(DOWNLOAD)
 
 single: $(BUILD)/single $(SINGLE)/map.txt
 	ls $(SINGLE)/*.txt | grep -v map.txt | xargs -P 8 -n 4 $(BUILD)/single >$(BUILD)/single.txt ; true
+	ls $(SINGLE)/*.txt | grep -v map.txt | xargs -P 8 -n 4 $(BUILD)/single 68000 >>$(BUILD)/single.txt ; true
 	@awk '/tests/ { t += $$2;f += $$4;e += $$6;k += $$8 } /tests/ && $$4 > 0 { print } END { print t,"tests,",f,"failures,",e,"exceptions,",k,"skipped";exit f != 0 }' $(BUILD)/single.txt
 
 $(BUILD)/random : random.c musashi.h $(CORE) $(MUS)

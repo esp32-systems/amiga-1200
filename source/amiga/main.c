@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      main.c
-//      Purpose :   The Amiga A1200.
+//      Purpose :   The Amiga A1200, and A500.
 //      Date :      25th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -15,6 +15,7 @@
 //          -adf0 ... -adf3 <file>      A disk, from the PC
 //          -hd0 -hd1 <file>    A hard drive (HDF), on the storage
 //          -rom <file>         Another Kickstart (from the PC, not the storage)
+//          -machine <n>        1200 or 500
 //          -fast <n>           Megabytes of fast RAM : 0, 1, 2, 4 or 8
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
 //          -turbo <n>          The CPU's speed only, 1 to 8 times
@@ -54,7 +55,8 @@
 #define READY_FRAMES    (1500)
 
 static ROMFILE roms[] = { { "amiga-os-310-a1200.rom",AMI_ROM_SIZE },{ NULL } };     // Kickstart 3.1
-#define OTHER_ROM       "/roms/amiga/kick.rom"                                      // Used instead, if it is there
+static ROMFILE oldROMs[] = { { "amiga-os-130.rom",AMI_ROM_SIZE / 2 },{ NULL } };    // An A500's, Kickstart 1.3
+#define OTHER_ROM       "/roms/amiga/kick.rom"                                      // Used instead for the A1200, if it is there
 
 static uint32_t framesWanted = 0,every = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL,*soundFile = NULL;
@@ -102,11 +104,30 @@ static bool _LoadROM(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
         if (strcmp(COMArgument(i),"-rom") == 0 && COMArgument(i + 1) != NULL && _FileROM(COMArgument(i + 1))) return true;
     }
-    if (_OtherROM()) return true;
+    if (AMIGetModel() == 1200 && _OtherROM()) return true;
+    ROMFILE *rom = (AMIGetModel() == 500) ? oldROMs : roms;
     CTLSetWaiting(true);
-    if (!ROMLoad("amiga",roms,CTLUpdate) || !AMISetROM(roms[0].data,roms[0].size)) return false;
-    ROMFree(&roms[0]);
+    if (!ROMLoad("amiga",rom,CTLUpdate) || !AMISetROM(rom->data,rom->size)) return false;
+    ROMFree(rom);
     CTLSetWaiting(false);
+    return true;
+}
+
+/**
+ * @brief      Be the other machine, from now, as if just turned on.
+ *
+ * @return     false if its ROM isn't there. Then nothing has changed
+ */
+bool APPChangeModel(int model) {
+    ROMFILE *rom = (model == 500) ? oldROMs : roms;
+    if (model != 1200 || !_OtherROM()) {
+        if (!ROMTry("amiga",rom)) { LOG("%s isn't there",rom->name);return false; }
+        const bool ok = AMISetROM(rom->data,rom->size);
+        ROMFree(rom);
+        if (!ok) return false;
+    }
+    AMISetModel(model);
+    AMIReset(true);
     return true;
 }
 
@@ -130,6 +151,7 @@ static void _Options(void) {
         if (strncmp(option,"-df",3) == 0 && option[3] >= '0' && option[3] < '4' && !FLPInsert(option[3] - '0',value)) LOG("%s can't be used as a disk",value);
         if ((strcmp(option,"-hd0") == 0 || strcmp(option,"-hd1") == 0) && !HDFInsert(option[3] - '0',value)) LOG("%s can't be used as a hard drive",value);
         if (strncmp(option,"-adf",4) == 0 && option[4] >= '0' && option[4] < '4') _InsertFile(option[4] - '0',value);
+        if (strcmp(option,"-machine") == 0) AMISetModel(atoi(value));
         if (strcmp(option,"-fast") == 0) AMISetFast(atoi(value) << 20);
         if (strcmp(option,"-speed") == 0) AMISetSpeed(atoi(value));
         if (strcmp(option,"-turbo") == 0) AMISetTurbo(atoi(value));
@@ -236,10 +258,10 @@ int MAINPROGRAM(void) {
     HIDInitialise();
     SNDInitialise();
     if (!AMIInitialise()) { LOG("Not enough memory");return 1; }                    // (Before it waits, and others take it)
-    if (!_LoadROM()) return 1;
     SETSetVolume(SETGetVolume());
     SETLoad();
     _Options();
+    if (!_LoadROM()) return 1;                                                      // (They say which machine.)
     AUDSetRate(SNDGetSampleFrequency());
     if (soundFile == NULL) SNDSetSource(AUDFill);
     INPInitialise();
@@ -258,6 +280,8 @@ int MAINPROGRAM(void) {
         const uint64_t from = COMClockMicroseconds();
         bool enough = false;
         CTLUpdate();
+        const int model = bus.isOld ? 500 : 1200;
+        if (AMIGetModel() != model && !APPChangeModel(AMIGetModel())) AMISetModel(model); // (control.py's MACHINE)
         if (MENUpdate()) {
             if (menuKeys != NULL && *menuKeys != '\0') {                            // (A test : a key at a time,
                 INPKey(strtol(menuKeys,&menuKeys,16),0,true);

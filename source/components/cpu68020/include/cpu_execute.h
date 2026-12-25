@@ -67,6 +67,12 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
 //
 // *******************************************************************************************
 
+#ifdef CPU_68000
+#define LONGS               (2)                                                     // How many times it uses the bus for one
+#else
+#define LONGS               (1)
+#endif
+
 #define RD8(address)  ({ uint32_t _a = (address),_v; \
     if (LIKELY(_a < c->limit)) { _v = *(BYTE8 *)(c->chip + (_a ^ 1));cyc -= c->chipWait; } \
     else { c->cyc = cyc;_v = SLOW1(cpuRead8,_a);cyc = c->cyc; } _v; })
@@ -75,7 +81,7 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
     else { c->cyc = cyc;_v = SLOW1(cpuRead16,_a);cyc = c->cyc; } _v; })
 #define RD32(address) ({ uint32_t _a = (address),_v; \
     if (LIKELY(_a < c->limit && !(_a & 1))) { const WORD16 *_p = (WORD16 *)(c->chip + _a); \
-        _v = ((uint32_t)_p[0] << 16) | _p[1];cyc -= c->chipWait; } \
+        _v = ((uint32_t)_p[0] << 16) | _p[1];cyc -= LONGS * c->chipWait; } \
     else { c->cyc = cyc;_v = SLOW1(cpuRead32,_a);cyc = c->cyc; } _v; })
 
 #define WR8(address,data)  { uint32_t _a = (address),_d = (data); \
@@ -86,7 +92,7 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
     else { c->cyc = cyc;(void)SLOW2(cpuWrite16,_a,_d);cyc = c->cyc; } }
 #define WR32(address,data) { uint32_t _a = (address),_d = (data); \
     if (LIKELY(_a < c->limit && !(_a & 1))) { WORD16 *_p = (WORD16 *)(c->chip + _a); \
-        _p[0] = _d >> 16;_p[1] = _d;cyc -= c->chipWriteWait; } \
+        _p[0] = _d >> 16;_p[1] = _d;cyc -= LONGS * c->chipWriteWait; } \
     else { c->cyc = cyc;(void)SLOW2(cpuWrite32,_a,_d);cyc = c->cyc; } }
 
 #define BSTEP(r)            (((r) == 7) ? 2 : 1)                                    // (A7)+ and -(A7) bytes move 2
@@ -94,11 +100,17 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
 //
 //      (d8,An,Xn), and all the 68020's longer forms if bit 8 is set. b is worked out before the extension is read.
 //
+#ifdef CPU_68000
+#define INDEX(b) ({ uint32_t _b = (b),_x = F16(),_i = c->r[_x >> 12]; \
+    if (!(_x & 0x800)) _i = (uint32_t)(int32_t)(int16_t)_i; \
+    _b + _i + (uint32_t)(int32_t)(int8_t)_x; })                                     // (It ignores the other bits.)
+#else
 #define INDEX(b) ({ uint32_t _b = (b),_x = F16(),_e; \
     if (LIKELY(!(_x & 0x100))) { \
         uint32_t _i = c->r[_x >> 12];if (!(_x & 0x800)) _i = (uint32_t)(int32_t)(int16_t)_i; \
         _e = _b + (_i << ((_x >> 9) & 3)) + (uint32_t)(int32_t)(int8_t)_x; \
     } else { c->cyc = cyc;c->pc = pc;_e = SLOW2(cpuFullIndex,_b,_x);pc = c->pc;cyc = c->cyc; } _e; })
+#endif
 
 // *******************************************************************************************
 //
@@ -114,7 +126,18 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
 #define TAIL                return
 #endif
 
-#define NEXT(cycles,words)  { cyc -= (cycles) + (words) * c->fetchCost; \
+//
+//      TAKE has the 68020's cycles, and the 68000's. Those are twice as long, and the time is kept in the 68020's.
+//
+#ifdef CPU_68000
+#define TAKE(cycles,old)    (cyc -= (old) * 2)
+#define PREDECREMENT(n)     (0)                                                     // MOVEM : An is stored as it was
+#else
+#define TAKE(cycles,old)    (cyc -= (cycles))
+#define PREDECREMENT(n)     (n)
+#endif
+
+#define NEXT(cycles,words,old) { TAKE(cycles,old);cyc -= (words) * c->fetchCost; \
                               if (UNLIKELY(cyc <= 0)) LEAVE(); \
                               op = *pc++; \
                               TAIL ((const CPUHANDLER *)c->handlers)[c->decode[op]](op,c,pc,cyc); }
@@ -125,6 +148,11 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
 #define GOTO(address) { uint32_t _t = (address); \
     if (LIKELY(_t - c->codeStart < c->codeSize && !(_t & 1))) pc = (const uint16_t *)(c->pcBase + _t); \
     else { c->cyc = cyc;c->pc = pc;(void)SLOW1(cpuFar,_t);pc = c->pc;cyc = c->cyc; } }
+#ifdef CPU_68000
+#define JUMP(address)       { GOTO(address);cyc -= 2 * c->fetchCost; }
+#define BRANCH(address)     JUMP(address)
+#define ENDLOOP(displacement)
+#else
 #define JUMP(address) { GOTO(address);if (pc < c->loopFrom || pc >= c->loopTo) c->fetchCost = c->fetchFull;cyc -= 2 * c->fetchCost; }
 //
 //      A branch that is taken : a short one backwards is a loop, which the cache holds. The cache is 256 bytes, so while in a
@@ -135,6 +163,7 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
     else if (pc < c->loopFrom || pc >= c->loopTo) c->fetchCost = c->fetchFull; \
     cyc -= 2 * c->fetchCost; }                                                      // (What it had read ahead is no use.)
 #define ENDLOOP(displacement) { if ((displacement) < 0) c->fetchCost = c->fetchFull; } // One not taken
+#endif
 
 // *******************************************************************************************
 //
@@ -147,6 +176,12 @@ void cpuException(int vector,int format,uint32_t pushedPC,uint32_t address);    
 #define EXCEPTION(vector,format,pushed,address) { c->cyc = cyc;c->pc = pc; \
                               cpuException(vector,format,pushed,address);pc = c->pc;cyc = c->cyc; }
 #define PRIVILEGED()        if (UNLIKELY(!c->s)) { EXCEPTION(8,0,PCOF(pc - 1),0);c->isTraced = false;cyc -= 20;LEAVE(); }
+
+#ifdef CPU_68000
+#define PRIVILEGED10()                                                              // Only from the 68010 on
+#else
+#define PRIVILEGED10()      PRIVILEGED()
+#endif
 
 #define PUSH32(v)           { uint32_t _p32 = (v);c->r[15] -= 4;WR32(c->r[15],_p32); }
 
