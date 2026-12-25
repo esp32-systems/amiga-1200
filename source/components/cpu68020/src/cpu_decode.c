@@ -27,7 +27,7 @@ bool CPUInitialiseDecoder(void) {
     cpuDecode = calloc(65536,sizeof(uint16_t));
     #else
     cpuDecode = heap_caps_calloc(65536,sizeof(uint16_t),MALLOC_CAP_INTERNAL);       // Read for every instruction
-    if (cpuDecode == NULL) cpuDecode = calloc(65536,sizeof(uint16_t));
+    if (cpuDecode == NULL) { LOG("The decoder is in slow memory");cpuDecode = calloc(65536,sizeof(uint16_t)); }
     #endif
     if (cpuDecode == NULL) return false;
     for (int i = 0;i < cpuPatternCount;i++) {

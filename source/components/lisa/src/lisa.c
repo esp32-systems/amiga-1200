@@ -48,7 +48,7 @@ typedef struct {
     uint8_t bytes[MAX_DATA];
 } LINE;
 
-static LINE *lines;
+static LINE lines[LINES];                                                           // Not allocated : 79K together is hard to find by then
 static volatile uint32_t made = 0,done = 0;                                         // How many lines
 static LINE *line;                                                                  // The one being made
 static bool isDrawing = false,isFirst = false;
@@ -394,6 +394,7 @@ static void KEEPINRAM(_Sprites)(int from,int to) {
         if (last > overTo) overTo = last;
         const bool isMixed = isAttached && !isBoth && !(n & 1),isTouching = isColliding && (!(n & 1) || (clxcon & (0x1000 << (n >> 1))));
         const int up = (isAttached && !isBoth && (n & 1)) ? 2 : 0,colour = 0x8000 | ((n >> 1) << 8) | (isAttached ? oddBank : bank + (n >> 1) * 4);
+        const bool isPlain = sub == resolution && !isMixed && !isTouching;           // One of its pixels is one of the line's
         for (int k = 0;k < width;k += 8) {                                          // 8 pixels at once : most are often empty
             const int w = k >> 4,down = 8 - (k & 8);
             const uint32_t *a = spread[(sprite[n].a[w] >> down) & 0xFF],*b = spread[(sprite[n].b[w] >> down) & 0xFF];
@@ -403,6 +404,19 @@ static void KEEPINRAM(_Sprites)(int from,int to) {
                 v.w[0] |= (a[0] << 2) | (b[0] << 3);v.w[1] |= (a[1] << 2) | (b[1] << 3);
             }
             if ((v.w[0] | v.w[1]) == 0) continue;
+            if (isPlain && at + k >= 0 && at + k + 8 <= limit) {
+                uint16_t *to = over + at + k;
+                #pragma GCC unroll 4
+                for (int h = 0;h < 2;h++,to += 4) {
+                    const uint32_t w = v.w[h];
+                    if (w == 0) continue;
+                    if (w & 0xFF) to[0] = colour | ((w & 0xFF) << up);
+                    if (w & 0xFF00) to[1] = colour | (((w >> 8) & 0xFF) << up);
+                    if (w & 0xFF0000) to[2] = colour | (((w >> 16) & 0xFF) << up);
+                    if (w >> 24) to[3] = colour | ((w >> 24) << up);
+                }
+                continue;
+            }
             for (int i = 0;i < 8;i++) {
                 if (v.b[i] == 0) continue;
                 const int o = colour | (v.b[i] << up);                              // (A pair that isn't together mixes where it is.)
@@ -433,6 +447,14 @@ static void KEEPINRAM(_PutSprites)(void) {
         if (from < overFrom) from = overFrom;
         if (from < (firstData - X_BASE) << resolution) from = (firstData - X_BASE) << resolution;
         if (to > overTo) to = overTo;
+        if (!isDual && segments[s].mode > MODE_BLACK) {                             // Most often
+            for (int i = from;i < to;i++) {
+                const int o = over[i];
+                if (o != 0) { if (raw[i] == 0 || ((o >> 8) & 3) < two) indexes[i] = o; }
+                else while (i + 2 < to && (i & 1) && *(const WORD32 *)(over + i + 1) == 0) i += 2;
+            }
+            continue;
+        }
         for (int i = from;i < to;i++) {
             const int o = over[i];
             if (o == 0) {                                                           // (Two at once)
@@ -563,6 +585,17 @@ static void KEEPINRAM(_OutHAM)(uint8_t *row,int from,int to_,bool is8) {
     if (heldAt != from) held = palette[0];
     heldAt = to_;
     uint32_t c = held;
+    if (resolution == 1 && overFrom >= overTo && ((from - viewLeft) & 3) == 0 && ((to_ - from) & 3) == 0) { // As below, at once
+        WORD32 *to = (WORD32 *)(row + (from - viewLeft) * 9);
+        #define NEXT(n,i)  { const uint32_t v = r[i] ^ flip;c = (c & hamKeep[v]) | hamAdd[v]; } const uint32_t n = c
+        for (const uint8_t *end = r + count;r < end;r += 8) {
+            NEXT(p0,0);NEXT(p1,1);NEXT(p2,2);FOUR(p0,MIX(p0,p1),p1,p2);
+            NEXT(p3,3);NEXT(p4,4);NEXT(p5,5);FOUR(MIX(p2,p3),p3,p4,MIX(p4,p5));
+            NEXT(p6,6);NEXT(p7,7);FOUR(p5,p6,MIX(p6,p7),p7);
+        }
+        held = c;
+        return;
+    }
     for (int x = 0;x < count;x++) { const uint32_t v = r[x] ^ flip;c = (c & hamKeep[v]) | hamAdd[v];rgb[x] = c; }
     held = c;
     const int end = (overTo - base < count) ? overTo - base : count;                // Sprites, if there are any here
@@ -791,13 +824,9 @@ void LSAReset(void) {
 }
 
 bool LSAInitialise(void) {
-    if (lines != NULL) return true;
-    #ifdef RUNTIME
-    lines = calloc(LINES,sizeof(LINE));
-    #else
-    lines = heap_caps_calloc(LINES,sizeof(LINE),MALLOC_CAP_INTERNAL);
-    #endif
-    if (lines == NULL) return false;
+    static bool isReady = false;
+    if (isReady) return true;
+    isReady = true;
     for (int i = 0;i < 256;i++) {
         uint8_t *p = (uint8_t *)spread[i];
         for (int b = 0;b < 8;b++) p[b] = (i >> (7 - b)) & 1;
