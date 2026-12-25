@@ -47,6 +47,7 @@ void AMIRunFrame(bool draw);
 void AMISchedule(AMIEVENT event,int64_t at);
 int64_t AMITime(void);                                                              // Now
 int AMIBeam(void);                                                                  // Colour clocks into the line, 0 to 226
+void AMISetBus(void);                                                               // How busy chip RAM is has changed
 void AMISetOverlay(bool on);
 
 static inline uint16_t AMIChip16(uint32_t a) { return *(uint16_t *)(amiga.chip + (a & (AMI_CHIP_SIZE - 2))); }

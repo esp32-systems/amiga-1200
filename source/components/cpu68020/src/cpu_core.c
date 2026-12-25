@@ -131,6 +131,25 @@ uint16_t CPUPeek16(uint32_t a) {
 //
 // *******************************************************************************************
 
+//
+//      What a word of code costs where it is : chip RAM is shared with the display, other memory isn't. With the cache off,
+//      a loop is as slow as anything else.
+//
+static void _FetchCosts(void) {
+    cpu.fetchFull = (cpu.codeStart < cpu.limit) ? cpu.fetchChip : cpu.fetchOther;
+    cpu.fetchLoop = (cpu.cacr & 1) ? 0 : cpu.fetchFull;
+}
+
+/**
+ * @brief      Extra cycles : each use of chip RAM, and for each word of code there, and elsewhere.
+ */
+void CPUSetCosts(int chip,int fetchChip,int fetchOther) {
+    const bool inLoop = cpu.fetchCost == cpu.fetchLoop && cpu.fetchLoop != cpu.fetchFull;
+    cpu.chipWait = chip;cpu.fetchChip = fetchChip;cpu.fetchOther = fetchOther;
+    _FetchCosts();
+    cpu.fetchCost = inLoop ? cpu.fetchLoop : cpu.fetchFull;
+}
+
 /**
  * @brief      Set the PC to anywhere (even). Pages that follow on in the host's memory are taken together.
  */
@@ -153,7 +172,7 @@ void CPUSetPC(uint32_t address) {
     }
     c->pc = (const uint16_t *)(c->pcBase + address);
     c->loopFrom = c->loopTo = NULL;
-    c->fetchCost = c->fetchFull;
+    _FetchCosts();c->fetchCost = c->fetchFull;
 }
 uint32_t CPUGetPC(void) { return (uint32_t)((uintptr_t)cpu.pc - cpu.pcBase); }
 
@@ -230,9 +249,7 @@ bool cpuGetControl(int n,uint32_t *value) {
     return true;
 }
 
-static void _CacheCosts(void) {                                                     // With the cache off, a loop is as slow
-    cpu.fetchLoop = (cpu.cacr & 1) ? 0 : cpu.fetchFull;                             // as anything else.
-}
+static void _CacheCosts(void) { _FetchCosts(); }
 
 bool cpuSetControl(int n,uint32_t value) {
     *_StackPointer() = cpu.r[15];

@@ -46,6 +46,29 @@ void KEEPINRAM(AMISchedule)(AMIEVENT event,int64_t at) {
     if (at < amiga.runsTo) CPUEndSoon();
 }
 
+//
+//      How much slower the CPU's use of chip RAM is, for the display and the blitter. It needs every other clock at most, so it
+//      only waits when bitplanes leave fewer than that. FS-UAE's times are the same, on average over a line.
+//
+#define CHIP_CYCLES         (12)                                                    // To use it, 7 more than an instruction counts,
+#define FETCH_CYCLES        (4)                                                     // and for a word of code, 2 more
+
+void KEEPINRAM(AMISetBus)(void) {
+    int scale = 16;                                                                 // Sixteenths
+    if (alice.inWindow && ALCDMA(DMA_BITPLANES)) {
+        const int region = alice.ddfStop - alice.ddfStart + 8,taken = ALCTakenClocks() - (ALCDMA(DMA_SPRITES) ? 16 : 0),left = region - taken;
+        if (region > 0 && left < region / 2) {
+            const int all = AMI_LINE - region + ((left > 0) ? left * 2 : 0);
+            scale = AMI_LINE * 16 / ((all < 40) ? 40 : all);
+        }
+    }
+    if (alice.blit.busy && !alice.blit.isWaiting) scale = (alice.dmacon & DMA_BLITTERFIRST) ? scale * 6 : scale * 9 / 4;
+    static int last = 0;
+    if (scale == last && cpu.fetchOther != 0) return;
+    last = scale;
+    CPUSetCosts(CHIP_CYCLES * scale / 16 - 5,FETCH_CYCLES * scale / 16 - 2,2);
+}
+
 static void KEEPINRAM(_Do)(AMIEVENT event) {
     const int64_t now = amiga.cpuTime / AMI_CPU_CYCLES;
     switch (event) {
@@ -64,6 +87,7 @@ static void KEEPINRAM(_Do)(AMIEVENT event) {
 static void KEEPINRAM(_RunLine)(void) {
     amiga.due[EVENT_LINE] = amiga.lineStart + AMI_LINE;
     ALCStartLine();
+    AMISetBus();
     while (true) {
         AMIEVENT next = EVENT_LINE;
         for (int i = 1;i < EVENT_COUNT;i++) if (amiga.due[i] < amiga.due[next]) next = i;

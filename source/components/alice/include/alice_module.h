@@ -46,11 +46,12 @@ typedef struct {
     bool copperDanger,copperSkip,copperPending;
     uint16_t copperRegister,copperData;                                             // Pending : a write the CPU could notice
     struct {                                                                        // The blitter
-        uint16_t con0,con1,firstMask,lastMask,a,b,c,bShifted;
+        uint16_t con0,con1,firstMask,lastMask,a,b,c,bShifted,bOld;
         uint32_t pointA,pointB,pointC,pointD;
         int16_t modA,modB,modC,modD;
         uint16_t height;
-        bool busy,zero;
+        bool busy,zero,isWaiting;                                                   // isWaiting : its DMA is off
+        int width,lines;                                                            // What it is to do
     } blit;
 } ALICE;
 
@@ -70,6 +71,8 @@ void ALCCopperLine(void);                                                       
 void ALCCopperJump(int list);
 bool ALCCopperCanRun(void);
 void ALCBlitterEvent(void);                                                         // It has finished
+void ALCBlitterCanRun(void);
+int ALCTakenClocks(void);                                                           // By bitplanes and sprites, in a line of the picture
 void ALCBlitterWrite(int reg,uint16_t d);
 void ALCBlitArea(int width,int height);                                             // Do one now (blitter.c), for its tests
 void ALCBlitLine(int length);

@@ -91,6 +91,15 @@ static void KEEPINRAM(_FetchSome)(int beam,int planes) {
     }
 }
 
+/**
+ * @brief      The clocks that a line of the picture, and its sprites, take from everything else.
+ */
+int ALCTakenClocks(void) {
+    int taken = ALCDMA(DMA_SPRITES) ? 16 : 0;
+    if (ALCDMA(DMA_BITPLANES) && alice.ddfStop >= alice.ddfStart) taken += (alice.ddfStop - alice.ddfStart + 8) * _Planes() / _AccessClocks();
+    return (taken > 200) ? 200 : taken;
+}
+
 static void KEEPINRAM(_FetchTo)(int beam) { _FetchSome(beam,_Planes()); }
 
 /**
@@ -236,6 +245,7 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
             const uint16_t was = alice.dmacon;
             alice.dmacon = _Set(was,d) & 0x07FF;
             if ((was ^ alice.dmacon) & (DMA_COPPER | DMA_MASTER)) { if (ALCCopperCanRun()) ALCCopperLine(); }
+            ALCBlitterCanRun();
             PAUChangedDMA(was);
             break;
         }

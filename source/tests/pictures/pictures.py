@@ -251,7 +251,7 @@ def Interlace(s):
 
 def Ours(name,rom):
     out = os.path.join(OUT,name + "-ours.ppm")
-    subprocess.run([ AMIGA,"-rom",rom,"-speed","0","-frames","200" if name == "collide" else "60","-screenshot",out ],cwd = OUT,timeout = 50,capture_output = True,check = True,
+    subprocess.run([ AMIGA,"-rom",rom,"-speed","0","-frames","200" if name not in SCENES else "60","-screenshot",out ],cwd = OUT,timeout = 50,capture_output = True,check = True,
                    env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy"))
     return Image.open(out).convert("RGB")
 
@@ -265,6 +265,35 @@ def Theirs(name,rom):
 
 SHIFT = (42,36)                                                                   # Where our first pixel is in FS-UAE's picture
 
+#
+#       Blits, or lines, for blits.asm : registers in the order it wants them.
+#
+def Blits(name,count):
+    r = random.Random(name);out = struct.pack(">H",count)
+    usual = [ 0x09F0,0x0FCA,0x0FE2,0x07CA,0x0BCA,0x0B0A,0x0BFA,0x0DFC,0x0100,0x01F0,0x0D3C ]
+    at = lambda : 0x10000 + r.randrange(80 * 150) * 2 + 80 * 25
+    for i in range(count):
+        if name == "lines":
+            dx,dy = r.randrange(1,200),r.randrange(1,100)
+            if r.random() < 0.5: dx = r.randrange(0,30)
+            big,small = max(dx,dy),min(dx,dy)
+            octant = r.randrange(8)
+            error = 4 * small - 2 * big
+            sign = 0x40 if error < 0 else 0
+            place = 0x10000 + r.randrange(100,150) * 80 + r.randrange(15,25) * 2
+            con0 = r.randrange(16) << 12 | 0x0B00 | r.choice([ 0xCA,0x4A,0x5A,0xFA,0xEA ])
+            con1 = r.choice([ 0,0,r.randrange(16) ]) << 12 | sign | octant << 2 | r.choice([ 0,0,2 ]) | 1
+            out += struct.pack(">7H4L4hH",con0,con1,0xFFFF,0xFFFF,0x8000,r.choice([ 0xFFFF,r.randrange(65536) ]),0,error & 0xFFFF,0,place,place,4 * (small - big),4 * small,80,80,((big + 1) << 6) | 2)
+        else:
+            con0 = r.choice(usual) | r.choice([ 0,r.randrange(16) << 12 ]) if r.random() < 0.7 else r.randrange(65536)
+            con1 = r.choice([ 0,r.randrange(16) << 12 | r.choice([ 0,2 ]),r.choice([ 0x0A,0x12,0x0E,0x16,0x08,0x10 ]) ])
+            if not con0 & 0x0E00: con1 &= ~0x18                                 # (Filling from nothing is different, and no use.)
+            w = r.randrange(1,20);m = [ 80 - w * 2 if r.random() < 0.6 else r.randrange(-10,30) * 2 for k in range(4) ]
+            p = [ at() for k in range(4) ]
+            if r.random() < 0.3: p[3] = p[r.randrange(3)] + r.randrange(-3,4) * 2
+            out += struct.pack(">7H4L4hH",con0,con1,r.choice([ 0xFFFF,r.randrange(65536) ]),r.choice([ 0xFFFF,r.randrange(65536) ]),r.randrange(65536),r.randrange(65536),r.randrange(65536),*p,*m,r.randrange(1,12) << 6 | w)
+    return out
+
 def Assemble(source,out):
     asl = os.environ.get("ASL","/aux/builds/asl-releases/asl")
     subprocess.run([ asl,"-q","-o",out + ".p",os.path.join(HERE,source) ],check = True)
@@ -272,7 +301,11 @@ def Assemble(source,out):
 
 def Compare(name):
     rom = os.path.join(OUT,name + ".rom")
-    if name == "collide":                                                       # A program, which shows what it read
+    if name in ("areas","lines"):
+        s = Scene(name)
+        Assemble("blits.asm",rom + ".new")
+        data = open(rom + ".new","rb").read().ljust(0x1000,b"\0") + Blits(name,400);open(rom + ".new","wb").write(data.ljust(0x80000,b"\0"))
+    elif name == "collide":                                                     # A program, which shows what it read
         s = Scene(name)
         Assemble("collide.asm",rom + ".new")
         data = open(rom + ".new","rb").read();open(rom + ".new","wb").write(data.ljust(0x80000,b"\0"))
@@ -307,7 +340,7 @@ if __name__ == "__main__":
     Assemble("loader.asm",os.path.join(OUT,"loader.bin"))
     flags = subprocess.run([ "sdl2-config","--cflags" ],capture_output = True,text = True).stdout.split()
     subprocess.run([ "gcc","-shared","-fPIC","-O2","-o",os.path.join(OUT,"grab.so"),os.path.join(HERE,"grab.c"),"-ldl" ] + flags,check = True)
-    names = sys.argv[1:] or list(SCENES) + [ "collide" ]
+    names = sys.argv[1:] or list(SCENES) + [ "collide","areas","lines" ]
     with concurrent.futures.ThreadPoolExecutor(6) as pool: results = list(pool.map(Compare,names))
     for bad,text in results: print(text)
     print("{0} of {1} pictures the same".format(sum(1 for bad,t in results if bad == 0),len(results)))

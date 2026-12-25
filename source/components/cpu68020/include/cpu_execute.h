@@ -125,13 +125,14 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
 #define GOTO(address) { uint32_t _t = (address); \
     if (LIKELY(_t - c->codeStart < c->codeSize && !(_t & 1))) pc = (const uint16_t *)(c->pcBase + _t); \
     else { c->cyc = cyc;c->pc = pc;(void)SLOW1(cpuFar,_t);pc = c->pc;cyc = c->cyc; } }
-#define JUMP(address) { GOTO(address);if (pc < c->loopFrom || pc >= c->loopTo) c->fetchCost = c->fetchFull; }
+#define JUMP(address) { GOTO(address);if (pc < c->loopFrom || pc >= c->loopTo) c->fetchCost = c->fetchFull;cyc -= 2 * c->fetchCost; }
 //
 //      A branch that is taken : a short one backwards is a loop, which the cache holds.
 //
 #define BRANCH(address) { const uint16_t *_was = pc;GOTO(address); \
     if (pc < _was && _was - pc <= 126) { c->fetchCost = c->fetchLoop;c->loopFrom = pc;c->loopTo = _was; } \
-    else if (pc < c->loopFrom || pc >= c->loopTo) c->fetchCost = c->fetchFull; }
+    else if (pc < c->loopFrom || pc >= c->loopTo) c->fetchCost = c->fetchFull; \
+    cyc -= 2 * c->fetchCost; }                                                      // (What it had read ahead is no use.)
 #define ENDLOOP(displacement) { if ((displacement) < 0) c->fetchCost = c->fetchFull; } // One not taken
 
 // *******************************************************************************************

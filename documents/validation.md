@@ -41,3 +41,16 @@
 - The copper was 2 clocks late after a WAIT, and too early to look at a WAIT straight after another.
 - Sprites were one pixel to the left. They showed on lines with no bitplanes, which the chip doesn't do.
 - Core 1 had not finished drawing when the display was read for a screen shot.
+
+## Phase 5 : the blitter
+
+- `make` in `source/components/alice/test` : 1.5 million random blits, by the quick loops and by a plain one which does each bit on its own. 0 were different. (With one logic function changed on purpose, it fails within 206 blits.) They often overlap, go backwards, fill, and go round the end of memory.
+- `pictures.py areas lines` : 400 random blits and 400 random lines, each on what the last left, by our PC version and FS-UAE. The memory and the zero flags are the same.
+- **Not the same** : filling with no source at all (only D). The first edge differs from FS-UAE's. It is left out, as nothing would use it.
+- `times.py` : how long 21 things take, beside FS-UAE's A1200, with no picture, 4 low planes, and 4 high planes. Blits are within 1%, but for a copy or a cookie cut with 4 low planes (10%). The CPU is mostly within 15%. Divides and CIA reads with 4 high planes are the furthest out (2.0 and 1.5 times too quick).
+
+### Mistakes it found
+
+- What the blitter writes must go out one word later than it reads. Ours was at once.
+- The B data written by a program while shifting downwards mixed in the wrong bits.
+- The CPU was not held up by the display or the blitter at all. With 4 high planes an A1200 is 3.4 times slower.

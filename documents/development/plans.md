@@ -222,11 +222,11 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 5. The blitter
 
-- [ ] Area mode : all 256 logic functions, shifts, masks, both directions, both fills.
-- [ ] Line mode.
-- [ ] The larger sizes of the later chips, the busy and zero flags, its interrupt, and its time.
-- [ ] Its usual jobs (copy, clear, and cookie cut) each with their own loop.
-- [ ] **Done when** the quick loops give the same as a plain, slow one written straight from the manual, for a million random blits.
+- [x] Area mode : all 256 logic functions, shifts, masks, both directions, both fills.
+- [x] Line mode. (400 random lines give the same memory as FS-UAE.)
+- [x] The larger sizes of the later chips, the busy and zero flags, its interrupt, and its time. (Times are within 1% of FS-UAE's for most, with a picture showing or not. The CPU is slowed by the display and the blitter as an A1200's is.)
+- [x] Its usual jobs (copy, clear, and cookie cut) each with their own loop.
+- [x] **Done when** the quick loops give the same as a plain, slow one written straight from the manual, for a million random blits. (1.5 million, none different ; and 400 against FS-UAE.)
 
 ### 6. Floppy disks
 

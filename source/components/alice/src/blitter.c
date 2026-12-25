@@ -52,47 +52,116 @@ static inline uint32_t _Fill(uint32_t d,bool isXor,uint32_t *carry) {
 }
 
 /**
- * @brief      The plain way, for any : a word at a time, straight from the manual.
+ * @brief      An area. What it writes is a word behind what it reads, so memory can be moved on to itself. This is made
+ *             into a loop for each usual job, by its constant arguments ; the last is for all the rest.
  */
-static uint32_t KEEPINRAM(_Plain)(int width,int height) {
-    const uint32_t con0 = alice.blit.con0,con1 = alice.blit.con1,f = con0 & 0xFF;
-    const bool isDown = (con1 & DESCENDING) != 0,isFill = (con1 & (FILL_OR | FILL_XOR)) != 0;
-    const int step = isDown ? -2 : 2,shiftA = con0 >> 12,shiftB = con1 >> 12;
-    uint32_t a = alice.blit.a,b = alice.blit.b,c = alice.blit.c,oldA = 0,oldB = 0,any = 0;
-    uint32_t pa = alice.blit.pointA,pb = alice.blit.pointB,pc = alice.blit.pointC,pd = alice.blit.pointD;
-    for (int y = 0;y < height;y++) {
-        uint32_t carry = (con1 & FILL_CARRY) ? 1 : 0;
-        for (int x = 0;x < width;x++) {
-            if (con0 & USE_A) { a = CHIP(pa);pa += step; }
-            uint32_t masked = a;
-            if (x == 0) masked &= alice.blit.firstMask;
-            if (x == width - 1) masked &= alice.blit.lastMask;
-            const uint32_t inA = isDown ? (((masked << 16) | oldA) >> (16 - shiftA)) & 0xFFFF : (((oldA << 16) | masked) >> shiftA) & 0xFFFF;
-            oldA = masked;
-            uint32_t inB = alice.blit.bShifted;
-            if (con0 & USE_B) {
-                b = CHIP(pb);pb += step;
-                inB = isDown ? (((b << 16) | oldB) >> (16 - shiftB)) & 0xFFFF : (((oldB << 16) | b) >> shiftB) & 0xFFFF;
-                oldB = b;
-                alice.blit.bShifted = inB;
+static inline __attribute__((always_inline)) uint32_t _Area(int width,int height,const uint32_t use,const uint32_t f,const bool isDown,const bool isFill,const bool isShifted) {
+    const int step = isDown ? -2 : 2;
+    const int shiftA = isShifted ? (isDown ? 16 - (alice.blit.con0 >> 12) : alice.blit.con0 >> 12) : 0;
+    const int shiftB = isShifted ? (isDown ? 16 - (alice.blit.con1 >> 12) : alice.blit.con1 >> 12) : 0;
+    const int modA = isDown ? -alice.blit.modA : alice.blit.modA,modB = isDown ? -alice.blit.modB : alice.blit.modB;
+    const int modC = isDown ? -alice.blit.modC : alice.blit.modC,modD = isDown ? -alice.blit.modD : alice.blit.modD;
+    const uint32_t con1 = alice.blit.con1,first = alice.blit.firstMask,last = alice.blit.lastMask;
+    uint8_t *const chip = amiga.chip;
+    uint32_t a = alice.blit.a,b = alice.blit.b,c = alice.blit.c,oldA = 0,oldB = 0,inB = alice.blit.bShifted,any = 0,d = 0;
+    uint32_t pa = alice.blit.pointA,pb = alice.blit.pointB,pc = alice.blit.pointC,pd = alice.blit.pointD,to = 0;
+    #define WORD(p)     (*(WORD16 *)(chip + ((p) & (AMI_CHIP_SIZE - 2))))
+    bool isWaiting = false;                                                         // d is still to be written, at to
+    for (int y = height;y > 0;y--) {
+        uint32_t carry = (con1 & FILL_CARRY) ? 1 : 0,mask = first;
+        for (int x = width;x > 0;x--) {
+            if (x == 1) mask &= last;
+            if (use & USE_A) { a = WORD(pa);pa += step; }
+            const uint32_t masked = a & mask;
+            uint32_t inA = masked;
+            mask = 0xFFFF;
+            if (isShifted) {
+                inA = (isDown ? ((masked << 16) | oldA) >> shiftA : ((oldA << 16) | masked) >> shiftA) & 0xFFFF;
+                oldA = masked;
             }
-            if (con0 & USE_C) { c = CHIP(pc);pc += step; }
-            uint32_t d = _Logic(f,inA,inB,c) & 0xFFFF;
+            if (use & USE_B) {
+                b = WORD(pb);pb += step;
+                inB = b;
+                if (isShifted) { inB = (isDown ? ((b << 16) | oldB) >> shiftB : ((oldB << 16) | b) >> shiftB) & 0xFFFF;oldB = b; }
+            }
+            if (use & USE_C) { c = WORD(pc);pc += step; }
+            if ((use & USE_D) && isWaiting) WORD(to) = d;
+            d = _Logic(f,inA,inB,c) & 0xFFFF;
             if (isFill) d = _Fill(d,(con1 & FILL_XOR) != 0,&carry);
             any |= d;
-            if (con0 & USE_D) { CHIP(pd) = d;pd += step; }
+            if (use & USE_D) { to = pd;pd += step;isWaiting = true; }
         }
-        if (isDown) { pa -= alice.blit.modA;pb -= alice.blit.modB;pc -= alice.blit.modC;pd -= alice.blit.modD; }
-        else { pa += alice.blit.modA;pb += alice.blit.modB;pc += alice.blit.modC;pd += alice.blit.modD; }
+        if (use & USE_A) pa += modA;
+        if (use & USE_B) pb += modB;
+        if (use & USE_C) pc += modC;
+        if (use & USE_D) pd += modD;
     }
-    if (con0 & USE_A) { alice.blit.a = a;alice.blit.pointA = ADDRESS(pa); }
-    if (con0 & USE_B) { alice.blit.b = b;alice.blit.pointB = ADDRESS(pb); }
-    if (con0 & USE_C) { alice.blit.c = c;alice.blit.pointC = ADDRESS(pc); }
-    if (con0 & USE_D) alice.blit.pointD = ADDRESS(pd);
+    if ((use & USE_D) && isWaiting) WORD(to) = d;
+    if (use & USE_A) { alice.blit.a = a;alice.blit.pointA = ADDRESS(pa); }
+    if (use & USE_B) { alice.blit.b = b;alice.blit.bShifted = inB;alice.blit.pointB = ADDRESS(pb); }
+    if (use & USE_C) { alice.blit.c = c;alice.blit.pointC = ADDRESS(pc); }
+    if (use & USE_D) alice.blit.pointD = ADDRESS(pd);
     return any;
 }
 
-void ALCBlitArea(int width,int height) { alice.blit.zero = _Plain(width,height) == 0; }
+//
+//      Set memory to the same word : D only, with nothing that changes along the row.
+//
+static uint32_t KEEPINRAM(_Set)(int width,int height,uint32_t d) {
+    uint32_t to = alice.blit.pointD;
+    const uint32_t two = d | (d << 16);
+    for (int y = height;y > 0;y--) {
+        WORD16 *p = &CHIP(to);
+        int n = width;
+        if ((uintptr_t)p & 2) { *p++ = d;n--; }
+        uint32_t __attribute__((may_alias)) *q = (void *)p;
+        for (;n >= 8;n -= 8,q += 4) { q[0] = two;q[1] = two;q[2] = two;q[3] = two; }
+        for (;n >= 2;n -= 2) *q++ = two;
+        if (n) *(WORD16 *)q = d;
+        to += width * 2 + alice.blit.modD;
+    }
+    alice.blit.pointD = ADDRESS(to);
+    return d;
+}
+
+static bool _FitsUp(uint32_t p,int width,int height,int mod) {                      // It doesn't go round the end of memory
+    const int64_t from = ADDRESS(p),to = from + (int64_t)(width * 2 + mod) * height;
+    return from + width * 2 <= AMI_CHIP_SIZE && to >= 0 && to + width * 2 <= AMI_CHIP_SIZE;
+}
+
+/**
+ * @brief      Do an area now, whichever way is quickest.
+ */
+void KEEPINRAM(ALCBlitArea)(int width,int height) {
+    const uint32_t con0 = alice.blit.con0,con1 = alice.blit.con1,f = con0 & 0xFF,use = con0 & 0x0F00;
+    const bool isDown = (con1 & DESCENDING) != 0,isFill = (con1 & (FILL_OR | FILL_XOR)) != 0;
+    const bool isWhole = (alice.blit.firstMask & alice.blit.lastMask) == 0xFFFF;
+    const bool isShifted = (con0 >> 12) != 0 || ((con1 >> 12) != 0 && (use & USE_B)) || isDown;
+    uint32_t any;
+    #define DO(u,g)     (isDown ? _Area(width,height,u,g,true,false,true) : isShifted ? _Area(width,height,u,g,false,false,true) : _Area(width,height,u,g,false,false,false))
+    if (isFill) any = _Area(width,height,use,f,isDown,true,true);
+    else if (use == USE_D && !isDown && (f == 0 || f == 0xFF || (isWhole && (con0 >> 12) == 0)) && _FitsUp(alice.blit.pointD,width,height,alice.blit.modD)) {
+        any = _Set(width,height,_Logic(f,alice.blit.a,alice.blit.bShifted,alice.blit.c) & 0xFFFF);
+    } else switch (use | f) {
+        case USE_A | USE_D | 0xF0:                  any = DO(USE_A | USE_D,0xF0);break; // Copy
+        case USE_A | USE_B | USE_C | USE_D | 0xCA:  any = DO(0x0F00,0xCA);break;    // B where A is, else C : a cookie cut
+        case USE_A | USE_B | USE_C | USE_D | 0xE2:  any = DO(0x0F00,0xE2);break;    // (and the other way)
+        case USE_B | USE_C | USE_D | 0xCA:          any = DO(0x0700,0xCA);break;    // With A only the masks : a copy to any bit
+        case USE_A | USE_C | USE_D | 0xCA:          any = DO(0x0B00,0xCA);break;    // Draw a shape in one colour
+        case USE_A | USE_C | USE_D | 0x0A:          any = DO(0x0B00,0x0A);break;    // Cut its hole
+        case USE_A | USE_C | USE_D | 0xFA:          any = DO(0x0B00,0xFA);break;    // Or it in
+        case USE_A | USE_B | USE_D | 0xFC:          any = DO(0x0D00,0xFC);break;
+        default:
+            switch (use) {
+                case USE_D:                 any = DO(USE_D,f);break;
+                case USE_A | USE_D:         any = DO(USE_A | USE_D,f);break;
+                case USE_A | USE_C | USE_D: any = DO(0x0B00,f);break;
+                case 0x0F00:                any = DO(0x0F00,f);break;
+                default:                    any = _Area(width,height,use,f,isDown,false,true);break;
+            }
+    }
+    alice.blit.zero = any == 0;
+}
 
 /**
  * @brief      A line, a pixel at a time. A's pointer is the error, and its modulos what is added to that.
@@ -138,20 +207,62 @@ void ALCBlitLine(int length) {
     alice.blit.zero = any == 0;
 }
 
-static void _Start(int width,int height) {
-    static const uint8_t clocks[16] = { 2,2,2,3,3,3,3,4,2,2,2,3,3,3,3,4 };          // For a word, by the channels in use
-    if (alice.blit.busy) ALCBlitterEvent();                                         // (Started while busy : the last one ends.)
-    int time;
-    if (alice.blit.con1 & LINE_MODE) { ALCBlitLine(height);time = height * 4; }
-    else { ALCBlitArea(width,height);time = width * height * clocks[(alice.blit.con0 >> 8) & 15]; }
-    alice.blit.busy = true;
-    AMISchedule(EVENT_BLITTER,ALCDMA(DMA_BLITTER) ? AMITime() + time + 4 : AMITime() + time + 4);
+/**
+ * @brief      How long it takes, as it has only the clocks that the picture, sprites and memory's refresh leave it.
+ */
+static int64_t _TimeFor(int clocks) {
+    const int lost = ALCTakenClocks(),free = AMI_LINE - 4 - lost;                   // In a line of the picture
+    int line = alice.line,beam = AMIBeam();
+    int64_t time = 0;
+    while (clocks > 0) {
+        const bool isPicture = line >= alice.windowTop && line < alice.windowBottom;
+        const int all = isPicture ? free : AMI_LINE - 4,here = all * (AMI_LINE - beam) / AMI_LINE;
+        if (here >= clocks) { time += (int64_t)clocks * AMI_LINE / all;break; }
+        clocks -= here;time += AMI_LINE - beam;
+        beam = 0;
+        if (++line >= alice.lines) line = 0;
+    }
+    return time;
 }
+
+/**
+ * @brief      Do it, and be busy for as long as it takes.
+ */
+static void KEEPINRAM(_Do)(void) {
+    static const uint8_t clocks[16] = { 2,2,2,3,3,3,3,4,2,2,2,3,3,3,3,4 };          // For a word, by the channels in use
+    const int width = alice.blit.width,height = alice.blit.lines;
+    int each = clocks[(alice.blit.con0 >> 8) & 15];
+    alice.blit.isWaiting = false;
+    alice.blit.bOld = 0;                                                            // (What is shifted in with the next word)
+    if (alice.blit.con1 & LINE_MODE) { ALCBlitLine(height);each = 4; }
+    else {
+        if ((alice.blit.con1 & (FILL_OR | FILL_XOR)) && !(alice.blit.con0 & USE_C)) each++; // (Filling takes one more, unless C has it.)
+        ALCBlitArea(width,height);
+    }
+    int all = each * ((alice.blit.con1 & LINE_MODE) ? height : width * height);
+    static const uint8_t isFull[16] = { 0,0,0,0,1,1,1,1,0,1,1,1,1,1,1,1 };          // It leaves the CPU nothing, so when they share
+    if (!(alice.dmacon & DMA_BLITTERFIRST) && !(alice.blit.con1 & LINE_MODE) && isFull[(alice.blit.con0 >> 8) & 15]) all += all / 4; // it takes longer
+    AMISchedule(EVENT_BLITTER,AMITime() + 3 + _TimeFor(all));
+    AMISetBus();
+}
+
+static void _Start(int width,int height) {
+    if (alice.blit.busy && !alice.blit.isWaiting) ALCBlitterEvent();                // (Started while busy : the last one ends.)
+    alice.blit.width = width;alice.blit.lines = height;
+    alice.blit.busy = alice.blit.isWaiting = true;
+    ALCBlitterCanRun();
+}
+
+/**
+ * @brief      Its DMA may have been turned on, or it has been started : one that is waiting can be done.
+ */
+void ALCBlitterCanRun(void) { if (alice.blit.isWaiting && ALCDMA(DMA_BLITTER)) _Do(); }
 
 void ALCBlitterEvent(void) {
     AMISchedule(EVENT_BLITTER,AMI_NEVER);
-    if (!alice.blit.busy) return;
+    if (!alice.blit.busy || alice.blit.isWaiting) return;
     alice.blit.busy = false;
+    AMISetBus();
     PAUSetRequest(INT_BLIT);
     if (alice.copper == COPPER_BLITTER) ALCCopperLine();
 }
@@ -192,9 +303,9 @@ void ALCBlitterWrite(int reg,uint16_t d) {
         case 0x70:  alice.blit.c = d;break;
         case 0x72: {                                                                // It is shifted as it is written
             const int shift = alice.blit.con1 >> 12;
-            alice.blit.bShifted = (alice.blit.con1 & DESCENDING) ? (((uint32_t)d << 16) | alice.blit.b) >> (16 - shift)
-                                                                 : (((uint32_t)alice.blit.b << 16) | d) >> shift;
-            alice.blit.b = d;
+            alice.blit.bShifted = (alice.blit.con1 & DESCENDING) ? (((uint32_t)d << 16) | alice.blit.bOld) >> (16 - shift)
+                                                                 : (((uint32_t)alice.blit.bOld << 16) | d) >> shift;
+            alice.blit.b = alice.blit.bOld = d;
             break;
         }
         case 0x74:  alice.blit.a = d;break;
