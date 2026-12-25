@@ -4,6 +4,10 @@ What has changed, newest first. Commits have the detail.
 
 ## 25th December 2026
 
+### Planes changed inside a fetch
+
+Each plane has its own clock in a fetch, so a change of BPLCON0 inside one moves on the pointers of only those that came. Before, a fetch was all or nothing. FS-UAE's pictures gave the delays : 4 clocks in low resolution and 2 in high. `pictures.py late` went from 54,099 pixels different to 849, and `switch` from 27,760 to 7,848.
+
 ### Six games that differed
 
 - **A window whose right is past the end of a line stays open into the next** (AnotherWorld's introduction). Whether it is open is now remembered, as in Lisa, and not worked out for each line.

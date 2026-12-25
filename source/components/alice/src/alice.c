@@ -36,6 +36,9 @@ static struct {
     int units;                                                                      // and how many units are in it
 } fetch;
 
+#define CONTROL_DELAY       (4)                                                     // From a write to BPLCON0 to the first access that it changes, in low resolution
+#define LATE_START          (3)                                                     // Planes that come on this soon after a fetch starts are in all of it
+
 static int _Planes(void) {
     const int n = (alice.bplcon0 >> 12) & 7;
     return (alice.bplcon0 & 0x10) ? 8 : n;
@@ -53,6 +56,16 @@ static int _UnitClocks(void) {
 }
 static int _AccessClocks(void) { return (8 >> _Resolution()) * _FetchWords(); }
 
+//
+//      Each plane has its own clock in the first 8 of an access (or in all of a shorter one). Plane 1 is the last, and it is when
+//      that comes that they are all shown.
+//
+static int _Slots(void) { const int clocks = _AccessClocks();return (clocks < 8) ? clocks : 8; }
+static int _Slot(int plane,int slots) {
+    static const int eight[8] = { 7,3,5,1,6,2,4,0 },four[8] = { 3,1,2,0,8,8,8,8 },two[8] = { 1,0,8,8,8,8,8,8 };
+    return (slots == 8) ? eight[plane] : (slots == 4) ? four[plane] : two[plane];
+}
+
 /**
  * @brief      Fetch what would have been, up to a place in the line. It is called before anything that changes it. One that
  *             is only partly done isn't counted, as plane 1 is the last, and that is when they are all shown.
@@ -69,9 +82,9 @@ static void KEEPINRAM(_FetchSome)(int beam,int planes) {
         fetch.begun = true;fetch.next = start;fetch.block = -1;fetch.units = 0;
         fetch.stop = start + ((stop - start + unit - 1) / unit + 1) * unit;         // It goes on for one more
     }
-    const int access = _AccessClocks();
+    const int access = _AccessClocks(),slots = _Slots();
     int units = 0;
-    for (int at = fetch.next;at < fetch.stop && at + access <= beam;at += access) units++;
+    for (int at = fetch.next;at < fetch.stop && at + slots <= beam;at += access) units++;
     if (units > 0 && planes > 0 && ALCDMA(DMA_BITPLANES)) {                         // (If not, the time still goes by.)
         const int bytes = _FetchWords() * 2 * units;
         int spare;
@@ -106,16 +119,39 @@ int ALCTakenClocks(void) {
 static void KEEPINRAM(_FetchTo)(int beam) { _FetchSome(beam,_Planes()); }
 
 /**
- * @brief      BPLCON0. A fetch that has begun has the new number of planes if it is near enough its start, else the fewer.
+ * @brief      BPLCON0. The access that it comes in the middle of has the old planes in the clocks before it, and the new in
+ *             those after. One that doesn't come keeps what it had. If plane 1 doesn't, or there are none now, then nothing
+ *             is shown.
  */
 static void KEEPINRAM(_SetControl)(uint16_t d,int beam) {
-    _FetchTo(beam);
-    const int before = _Planes();
+    const int at = beam + (CONTROL_DELAY >> _Resolution()),before = _Planes();
+    if (before == 0 && !fetch.begun && !fetch.ended && beam <= ((alice.ddfStart < FIRST_FETCH) ? FIRST_FETCH : alice.ddfStart) + LATE_START) { alice.bplcon0 = d;return; }
+    _FetchTo(at - 1);
     const bool isSame = ((alice.bplcon0 ^ d) & 0x8040) == 0;                        // The resolution
     alice.bplcon0 = d;
-    if (!isSame || fetch.ended || !fetch.begun || beam <= fetch.next + 3 || _AccessClocks() < 8) return;
-    const int after = _Planes();
-    _FetchSome(fetch.next + _AccessClocks(),(before < after) ? before : after);
+    const int after = _Planes(),slots = _Slots();
+    if (!isSame || before == after || fetch.ended || !fetch.begun || at <= fetch.next || fetch.next >= fetch.stop || !ALCDMA(DMA_BITPLANES)) return;
+    const int bytes = _FetchWords() * 2,most = (before > after) ? before : after;
+    bool comes[8] = { false };
+    int highest = 0;
+    for (int p = 0;p < most;p++) {
+        comes[p] = p < ((fetch.next + _Slot(p,slots) < at) ? before : after) && _Slot(p,slots) < slots;
+        if (comes[p]) highest = p + 1;
+    }
+    if (comes[0] && after > 0) {
+        int spare;
+        fetch.block = -1;
+        uint8_t *to = LSAAddFetch(&fetch.block,fetch.next,_Resolution(),alice.fmode & 3,highest,bytes,&spare);
+        for (int p = 0;p < highest && to != NULL;p++) {
+            const uint32_t from = alice.planePointer[p] - (comes[p] ? 0 : bytes);
+            for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = BUSChip16((from + i) & (BUS_CHIP_SIZE - 2));
+        }
+        fetch.block = -1;
+    }
+    const bool isLast = fetch.next + _AccessClocks() >= fetch.stop;
+    for (int p = 0;p < most;p++) if (comes[p]) alice.planePointer[p] += bytes + (isLast ? alice.modulo[p & 1] : 0);
+    fetch.next += _AccessClocks();
+    if (isLast) fetch.ended = true;
 }
 
 // *******************************************************************************************

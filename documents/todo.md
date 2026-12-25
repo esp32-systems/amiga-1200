@@ -25,7 +25,7 @@ None are known. The six games that differed from FS-UAE have been looked into : 
 
 ## Differences
 
-- Planes switched, or scrolled, in the middle of a line's fetch : up to 32 pixels (`pictures.py`).
+- Planes switched in the middle of a line's fetch are right in 6 of the 8 clocks tried (`pictures.py switch`). In the other two the copper seems to come 2 clocks early after a WAIT, and the rest of the picture then has the wrong data. A scroll changed there is one pixel from FS-UAE's, which may be FS-UAE's own.
 - Some kinds of instruction are 20 to 30% out in time (`times.py`).
 
 ## Not done
