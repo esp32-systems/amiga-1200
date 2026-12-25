@@ -99,7 +99,7 @@ static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
         case 0xBF:  return _ReadCIA(a,2);
         case 0xDA:  return GAYRead(a,2);
         case 0xDE:  return GAYReadIdentity(a) << 8;
-        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait - 5);return ALCRead(a & 0x1FE); }
+        case 0xDF:  if ((a & 0xF000) == 0xF000) { cpu.cyc -= cpu.chipWait - 5;return ALCRead(a & 0x1FE); }
                     return 0;
         case 0xE8:  return (_ReadConfig(a) << 8) | 0xFF;
     }
@@ -118,6 +118,11 @@ static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
 }
 
 static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
+    if (size == 4 && (a & 0xFFF1FE) == 0xDFF004) {                                  // The beam : many games wait for a line with this
+        cpu.cyc -= (cpu.chipWait - 5) * 2;
+        const uint32_t h = ALCRead(4);
+        return (h << 16) | ((alice.line & 0xFF) << 8) | AMIBeam();
+    }
     if (size == 4) { const uint32_t h = _Read16(a);return (h << 16) | _Read16(a + 2); }
     if (size == 2) return _Read16(a);
     const int page = a >> 16;

@@ -30,12 +30,14 @@ static int turbo = 1;
 
 int64_t KEEPINRAM(AMITime)(void) {
     if (amiga.runsTo == 0) return amiga.cpuTime / AMI_CPU_CYCLES;
-    return (amiga.cpuTime + (cpu.given - CPUCyclesLeft()) / turbo) / AMI_CPU_CYCLES;
+    return (amiga.cpuTime + ((turbo == 1) ? cpu.given - CPUCyclesLeft() : (cpu.given - CPUCyclesLeft()) / turbo)) / AMI_CPU_CYCLES;
 }
 
-int KEEPINRAM(AMIBeam)(void) {
-    const int64_t at = AMITime() - amiga.lineStart;
-    return (at >= AMI_LINE) ? AMI_LINE - 1 : (at < 0) ? 0 : (int)at;                // (The CPU can be an instruction ahead.)
+int KEEPINRAM(AMIBeam)(void) {                                                       // (A game waiting for a line asks all the time.)
+    int used = (amiga.runsTo == 0) ? 0 : cpu.given - cpu.cyc - cpu.saved;
+    if (turbo != 1) used /= turbo;
+    const int at = (int32_t)((uint32_t)amiga.cpuTime + used - (uint32_t)amiga.lineStart * AMI_CPU_CYCLES) / AMI_CPU_CYCLES;
+    return (at >= AMI_LINE) ? AMI_LINE - 1 : (at < 0) ? 0 : at;                     // (The CPU can be an instruction ahead.)
 }
 
 /**

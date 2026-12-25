@@ -214,6 +214,8 @@ uint16_t KEEPINRAM(ALCRead)(int reg) {
         case 0x00A: return CTRReadPort(0);
         case 0x00C: return CTRReadPort(1);
         case 0x00E: return LSAReadCollisions();
+        case 0x088: case 0x08A:                                                     // Reading these jumps too (Innocent Until Caught)
+            ALCCopperJump((reg - 0x88) / 2);return 0xFFFF;
         case 0x07C: return 0x00F8;                                                  // Lisa
         default:    if (reg >= 0x180 && reg < 0x1C0) return LSAReadColour((reg - 0x180) / 2);
                     return PAURead(reg);
