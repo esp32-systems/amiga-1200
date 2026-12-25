@@ -22,6 +22,7 @@
 #include "amiga_module.h"
 #include "floppy_module.h"
 #include "gayle_module.h"
+#include "folder_module.h"
 #include "paula_module.h"
 #include "sound_module.h"
 #include "display_module.h"
@@ -38,6 +39,8 @@ void SETSetVolume(int percent) { volume = percent;SNDSetVolume(percent); }
 
 static int _GetNTSC(void) { return AMIGetNTSC(); }
 static void _SetNTSC(int n) { AMISetNTSC(n != 0); }
+static int _GetFolder(void) { return FOLIsWanted(); }
+static void _SetFolder(int n) { FOLSetWanted(n != 0); }
 static int _GetFast(void) { return AMIGetFast() >> 20; }
 static void _SetFast(int n) { if (n == 0 || n == 1 || n == 2 || n == 4 || n == 8) AMISetFast(n << 20); }
 
@@ -69,6 +72,7 @@ static const struct {
     { "chip",512,1024,AMIGetChip,AMISetChip },                                      // An A500's, in K
     { "ntsc",0,1,_GetNTSC,_SetNTSC },
     { "fast",0,8,_GetFast,_SetFast },                                               // Megabytes
+    { "directory",0,1,_GetFolder,_SetFolder },                                      // /amiga/drive is a drive
     { "turbo",1,8,AMIGetTurbo,AMISetTurbo },
     { "drives",1,4,FLPGetDrives,FLPSetDrives },
     { "drivespeed",1,16,FLPGetSpeed,FLPSetSpeed },

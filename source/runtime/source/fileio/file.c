@@ -11,6 +11,10 @@
 
 #include "runtime.h"
 #include <sys/stat.h>
+#include <unistd.h>
+#ifdef _WIN32
+#include <io.h>
+#endif
 
 /**
  * @brief      Open file. The file must already exist, opens in read or write
@@ -163,6 +167,18 @@ int32_t FSSize(int32_t handle) {
 /**
  * @brief      Have everything written so far really in the file.
  */
+int32_t FSTruncate(int32_t handle) {
+    FILE **ppFile;
+    int32_t err = FSGetValidateHandle(handle,false,(void **)&ppFile);
+    if (err != 0) return err;
+    fflush(*ppFile);
+    #ifdef _WIN32
+    return (_chsize(_fileno(*ppFile),ftell(*ppFile)) != 0) ? FSMapErrorCode() : 0;
+    #else
+    return (ftruncate(fileno(*ppFile),ftell(*ppFile)) != 0) ? FSMapErrorCode() : 0;
+    #endif
+}
+
 int32_t FSSync(int32_t handle) {
     FILE **ppFile;
     int32_t err = FSGetValidateHandle(handle,false,(void **)&ppFile);

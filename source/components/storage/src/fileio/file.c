@@ -157,6 +157,13 @@ int32_t FSSize(int32_t handle) {
 /**
  * @brief      Have everything written so far really on the card.
  */
+int32_t FSTruncate(int32_t handle) {
+    CHECKFSAVAILABLE();                                                             // Storage available ?
+    FIL *pFile;
+    int32_t err = FSGetValidateHandle(handle,false,(void **)&pFile);
+    return (err != 0) ? err : FSMapErrorCode(f_truncate(pFile));
+}
+
 int32_t FSSync(int32_t handle) {
     CHECKFSAVAILABLE();                                                             // Storage available ?
     FIL *pFile;

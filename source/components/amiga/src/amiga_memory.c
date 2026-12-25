@@ -25,6 +25,7 @@
 #include "cia_module.h"
 #include "gayle_module.h"
 #include "floppy_module.h"
+#include "folder_module.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
 #endif
@@ -36,11 +37,13 @@ static uint32_t wantedFast = 0;
 static uint32_t wantedChip = AMI_OLD_CHIP;
 static bool wantsNTSC = false;
 static int wantedModel = 1200;
+static int folderPage;                                                              // Where the directory drive's board is, or 0
+static bool folderIsConfigured;
 static bool fastIsConfigured;                                                       // Kickstart has said where it is
 
 // *******************************************************************************************
 //
-//                                      Autoconfig : fast RAM
+//                                      Autoconfig : fast RAM, and the directory drive
 //
 // *******************************************************************************************
 
@@ -48,19 +51,25 @@ static bool fastIsConfigured;                                                   
 //      A board shows its registers a nibble at a time, in the top of each even byte, all but the first inverted.
 //
 static uint8_t _ReadConfig(uint32_t a) {
-    if (amiga.fastSize == 0 || fastIsConfigured) return 0xFF;
+    const bool isFast = amiga.fastSize != 0 && !fastIsConfigured;                   // They take turns
+    if (!isFast && (!FOLIsThere() || folderIsConfigured)) return 0xFF;
     const int size = (amiga.fastSize == 0x800000) ? 0 : (amiga.fastSize == 0x400000) ? 7 : (amiga.fastSize == 0x200000) ? 6 : 5;
     static const uint8_t rest[] = { 0x51,0xC0,0,0x07,0xDB,0,0,0,1 };                // Product, flags, -, maker (2011), serial 1
+    static const uint8_t folder[] = { 0x52,0,0,0x07,0xDB,0,0,0,2,0,FOL_ROM_AT };    // Its own, and where its ROM is
     const int n = (a & 0xFF) >> 1;                                                  // Which nibble
     uint8_t value;
-    if (n < 2) value = 0xE0 | size; else value = (n / 2 <= 9) ? ~rest[n / 2 - 1] : 0xFF;
+    if (n < 2) value = isFast ? 0xE0 | size : 0xD1;                                 // (RAM, or 64K with a ROM)
+    else if (isFast) value = (n / 2 <= 9) ? ~rest[n / 2 - 1] : 0xFF;
+    else value = (n / 2 <= 11) ? ~folder[n / 2 - 1] : 0xFF;
     return ((n & 1) ? value << 4 : value) | 0x0F;
 }
 
 static void _WriteConfig(uint32_t a,uint8_t d) {
-    if ((a & 0xFF) == 0x4C) { fastIsConfigured = true;return; }                     // "Go away"
-    if ((a & 0xFF) != 0x48 || amiga.fastSize == 0 || fastIsConfigured) return;
-    fastIsConfigured = true;
+    const bool isFast = amiga.fastSize != 0 && !fastIsConfigured,isFolder = !isFast && FOLIsThere() && !folderIsConfigured;
+    if ((!isFast && !isFolder) || ((a & 0xFF) != 0x4C && (a & 0xFF) != 0x48)) return;
+    if (isFast) fastIsConfigured = true; else folderIsConfigured = true;
+    if ((a & 0xFF) == 0x4C) return;                                                 // "Go away"
+    if (isFolder) { folderPage = d;CPUSetPages(d,1,FOLGetBoard(),NULL);LOG("The directory drive is at %02X0000",d);return; }
     LOG("Fast RAM : %dK at %02X0000",(int)(amiga.fastSize >> 10),d);
     if (d >= 0x20 && d + (amiga.fastSize >> 16) <= 0xA0) CPUSetPages(d,amiga.fastSize >> 16,amiga.fast,amiga.fast);
 }
@@ -150,6 +159,7 @@ static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
 }
 
 static void KEEPINRAM(_Write)(uint32_t a,uint32_t d,int size) {
+    if (folderPage != 0 && (int)(a >> 16) == folderPage) { if (size == 4) FOLWrite(a,d);return; }
     if (bus.isOld) a = _OldAddress(a);
     if (size == 4) { _Write16(a,d >> 16);_Write16(a + 2,d & 0xFFFF);return; }
     if (size == 2) { _Write16(a,d);return; }
@@ -240,7 +250,9 @@ static void _ResetDevices(void) {                                               
     CIAReset(&cia1);CIAReset(&cia2);isCIAInterrupting = false;
     BUSSchedule(EVENT_CIA,BUS_NEVER);
     ALCReset();PAUReset();GAYReset();FLPReset();KEYReset();
-    fastIsConfigured = false;
+    fastIsConfigured = folderIsConfigured = false;
+    if (folderPage != 0) CPUSetPages(folderPage,1,NULL,NULL);
+    folderPage = 0;FOLReset(FOLIsWanted());
     CPUSetPages(0x20,0x80,NULL,NULL);
     CPUSetPages(0xC0,AMI_OLD_SLOW >> 16,bus.isOld ? amiga.slow : NULL,bus.isOld ? amiga.slow : NULL);
     AMISetOverlay(true);

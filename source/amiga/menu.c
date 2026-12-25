@@ -32,6 +32,7 @@
 #include "amiga_module.h"
 #include "floppy_module.h"
 #include "gayle_module.h"
+#include "folder_module.h"
 #include "paula_module.h"
 #include "display_module.h"
 #include "sound_module.h"
@@ -167,6 +168,9 @@ static void _MakeNew(void) {                                                    
     _Say("%s has been made",name);
 }
 
+static void _Folder(char *buffer,int size) { snprintf(buffer,size,"%s",FOLIsWanted() ? FOL_DIRECTORY " is SD0" : "No"); }
+static void _ChangeFolder(int direction) { FOLSetWanted(!FOLIsWanted());_Say("Turn it off and on now"); }
+
 static void _Drives(char *buffer,int size) { snprintf(buffer,size,"%d",FLPGetDrives()); }
 static void _ChangeDrives(int direction) { FLPSetDrives((FLPGetDrives() - 1 + direction + 4) % 4 + 1);_Say("Restart it now"); }
 static void _DriveSpeed(char *buffer,int size) { if (FLPGetSpeed() == 1) snprintf(buffer,size,"As a real one"); else snprintf(buffer,size,"%d times",FLPGetSpeed()); }
@@ -255,6 +259,7 @@ static const ITEM items[] = {
     { "Drives' speed",_DriveSpeed,_ChangeDriveSpeed,NULL },
     { "Hard drive 0",_HardDrive0,NULL,_Browse4 },
     { "Hard drive 1",_HardDrive1,NULL,_Browse5 },
+    { "Directory drive",_Folder,_ChangeFolder,NULL },
     { "New hard drive",_New,_ChangeNew,_MakeNew },
     { NULL,NULL,NULL,NULL },
     { "Restart",NULL,NULL,_Reset },

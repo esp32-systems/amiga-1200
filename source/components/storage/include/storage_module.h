@@ -67,6 +67,7 @@ APIX int32_t FSClose(int32_t handle);
 
 APIX int32_t FSOpenMode(char *fileName,int mode);
 APIX int32_t FSSize(int32_t handle);
+APIX int32_t FSTruncate(int32_t handle);                                            // It ends where it is now
 APIX int32_t FSSync(int32_t handle);                                                // Everything written is really on the card
 APIX int32_t FSFastSeek(int32_t handle);                                            // It's big, and won't change size : seek quickly
 APIX int32_t FSStatus(char *fileName,FSOBJECTINFO *fso);                            // (Not for the root directory)

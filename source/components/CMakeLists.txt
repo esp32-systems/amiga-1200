@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage roms network chipset cia cpu68020 amiga alice lisa paula floppy gayle control)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage roms network chipset cia cpu68020 amiga alice lisa paula floppy gayle folder control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

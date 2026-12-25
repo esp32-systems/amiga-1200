@@ -2,6 +2,7 @@
   -adf0 ... -adf3 <file>  a disk, from the PC, not the storage
   -hd0 -hd1 <file>   a hard drive (HDF), on the storage
   -rom <file>        another Kickstart (from the PC, not the storage)
+  -directory <n>     1 : /amiga/drive on the storage is a drive, SD0
   -ntsc <n>          1 is an NTSC Amiga, 0 a PAL one
   -chip <n>          kilobytes of an A500's chip RAM : 512 or 1024
   -fast <n>          megabytes of fast RAM : 0, 1, 2, 4 or 8
