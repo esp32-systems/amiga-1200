@@ -19,7 +19,7 @@ An emulator of the Amiga 1200 : a 68EC020, 2MB of chip RAM and up to 8MB of fast
 ## Working rules
 
 - **Keep going, and don't stop to ask** (the owner, 24th December 2026). When one bit is done, do the next. Put questions in `plans.md`, with what was done meanwhile.
-- **The board isn't yours.** It is `/dev/ttyACM0`, and is shared with the other projects. **It can't be used at all at present** (the owner, 25th December 2026) : no upload, no reset, no `control.py` to it, until they say so. `make compile` builds for it without touching it.
+- **The board isn't yours.** It is `/dev/ttyACM0`, and is shared with the other projects. It can be used, but only when nobody else is : look for anything with the port open, or uploading, and wait (the owner, 25th December 2026). `make compile` builds for it without touching it.
 - **On the board's SD card**, touch only `/amiga` and `/roms/amiga`. The rest is the owner's.
 - **A program must work on the PC before it is tried on the board.**
 - **Never commit a ROM, Workbench or a game.** They are in `roms/` and `disks/`, which git ignores. The history was written again without them : `github.md`. There is no remote yet, so commit, and don't push until the owner says where.

@@ -24,7 +24,7 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 
 ## Games on the board
 
-These were measured before the chips' shared header and the ROM as a file (25th December 2026). Neither should change the speed, but it hasn't been measured since, as the board can't be used at present.
+These were measured before the chips' shared header and the ROM as a file (25th December 2026). Neither should change the speed, but it hasn't been measured since.
 
 At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Core 0 is the Amiga, and core 1 the picture. Frames are those the Amiga did, and those that were shown.
 

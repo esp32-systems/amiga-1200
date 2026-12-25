@@ -182,6 +182,7 @@ typedef struct { int16_t from,to;uint8_t mode; } SEGMENT;
 static SEGMENT segments[64];
 static int segmentCount;
 static int firstData;                                                               // Where the line's first bitplane data came : no sprites till then
+static int firstShown;                                                              // The same, but where it is seen : until then it is the border, though the window is open
 static int resolution;                                                              // Of the buffers, for this line : 0 to 2
 static int viewLeft = 0x81 - 16,viewWidth = 352;
 static volatile int wantCollisions = 0;
@@ -287,6 +288,12 @@ static void KEEPINRAM(_ToPixelsHalf)(const uint8_t *from,uint8_t *to,int planes,
     }
 }
 
+static int KEEPINRAM(_Arrives)(const BLOCK *b) {                                    // When its plane 1 comes, in quarters of a pixel
+    static const int words[4] = { 1,2,2,4 };
+    const int cycle = (8 >> b->resolution) * words[b->fetchMode];
+    return (b->beam + ((cycle > 8) ? 8 : cycle)) * 8 + 4;
+}
+
 /**
  * @brief      Where a playfield's first pixel is, in quarters. Its scroll is a delay, and the data is taken when the
  *             beam's count is the same, in the width of a fetch.
@@ -296,9 +303,7 @@ static int KEEPINRAM(_Start)(const BLOCK *b,int playfield) {
     int delay = ((s & 15) << 2) | ((s >> 8) & 3) | (((s >> 10) & 3) << 6);          // In quarters of a pixel
     static const int words[4] = { 1,2,2,4 };
     const int width = (64 * words[b->fetchMode]) >> b->resolution;                  // and a fetch's
-    int cycle = (8 >> b->resolution) * words[b->fetchMode];                         // When plane 1 comes, in clocks
-    if (cycle > 8) cycle = 8;
-    const int start = (b->beam + cycle) * 8 + 4;
+    const int start = _Arrives(b);
     delay = (delay - (start - 0x81 * 4)) & (width - 1);
     return start + delay;
 }
@@ -371,19 +376,33 @@ static void _Segment(int from,int to,MODE mode) {
     if (segmentCount < 64) segments[segmentCount++] = (SEGMENT){ from,to,mode };
 }
 
-static void KEEPINRAM(_Convert)(int from,int to,bool inWindow) {
-    if (from < X_BASE) from = X_BASE;
-    if (to > X_BASE + X_COUNT) to = X_BASE + X_COUNT;
-    if (from >= to) return;
+//
+//      The window is opened when the beam is at its left, and shut when it is at its right, and is otherwise left as it was,
+//      from one line to the next as well. So one whose right is before its left is shut only between them (Dragon Wars), and
+//      one whose right is past the end of a line is never shut (AnotherWorld).
+//
+#define LAST_X              (0x1C7)
+static bool isOpen = false;
+
+static int KEEPINRAM(_NextEdge)(int x,int to) {                                     // Do those at x. Where the next is, or to
     int left = diwStart & 0xFF,right = (diwStop & 0xFF) | 0x100;
     if (diwHighSet) { left |= (diwHigh & 0x20) << 3;right = (diwStop & 0xFF) | ((diwHigh & 0x2000) >> 5); }
-    if (right <= left) right = X_BASE + X_COUNT;                                    // It was passed before it opened, so doesn't close it
+    if (x == right && right <= LAST_X) isOpen = false;
+    if (x == left && left <= LAST_X) isOpen = true;
+    if (left > x && left < to) to = left;
+    if (right > x && right < to) to = right;
+    return to;
+}
+
+static void KEEPINRAM(_Pass)(int from,int to) { while (from < to) from = _NextEdge(from,to); }
+
+static void KEEPINRAM(_ConvertPart)(int a,int b,bool isShown) {
+    if (a < X_BASE) a = X_BASE;
+    if (b > X_BASE + X_COUNT) b = X_BASE + X_COUNT;
+    if (a >= b) return;
     const MODE border = ((con3 & 0x20) && (con0 & 1)) ? MODE_BLACK : MODE_BORDER;
-    if (!inWindow) { _Segment(from,to,border);return; }
-    int a = (left < from) ? from : left,b = (right > to) ? to : right;
-    if (a >= b) { _Segment(from,to,border);return; }
-    _Segment(from,a,border);
-    if (firstData == 1000) { _Segment(a,b,MODE_BORDER);_Segment(b,to,border);return; } // No planes : only the background
+    if (!isShown || b <= firstShown) { _Segment(a,b,border);return; }
+    if (a < firstShown) { _Segment(a,firstShown,border);a = firstShown; }
     const int planes = _Planes(),flip = con4 >> 8;
     const uint8_t *r = raw + ((a - X_BASE) << resolution);
     uint8_t *i = indexes + ((a - X_BASE) << resolution);
@@ -399,7 +418,14 @@ static void KEEPINRAM(_Convert)(int from,int to,bool inWindow) {
         if (flip == 0) memcpy(i,r,count); else while (count-- > 0) *i++ = *r++ ^ flip;
         _Segment(a,b,(planes == 6 && !(con2 & 0x200)) ? MODE_HALF : MODE_COLOURS);
     }
-    _Segment(b,to,border);
+}
+
+static void KEEPINRAM(_Convert)(int from,int to,bool inWindow) {
+    while (from < to) {
+        const int next = _NextEdge(from,to);
+        _ConvertPart(from,next,isOpen && inWindow);
+        from = next;
+    }
 }
 
 // *******************************************************************************************
@@ -748,20 +774,23 @@ static void KEEPINRAM(_Draw)(LINE *l) {
     if (l->line == top) inWindow = true;
     if (l->line == bottom) inWindow = false;
 
-    if (!isWanted) {                                                                // Only the registers
+    if (!isWanted) {                                                                // Only the registers, and whether it is open
+        int passed = 0;
         for (int i = 0;i < l->changes;i++) {
             const CHANGE *c = &l->change[i];
+            if ((c->reg == 0x08E || c->reg == 0x090 || c->reg == 0x1E4) && X_OF(c) > passed) { _Pass(passed,X_OF(c));passed = X_OF(c); }
             if (c->reg >= 0x180 && c->reg < 0x1C0) _Colour((c->reg - 0x180) / 2,c->value); else if (c->reg != REG_FETCH) _Register(l,c);
         }
+        _Pass(passed,X_BASE + X_COUNT);
         return;
     }
     isColliding = wantCollisions > 0;
-    firstData = 1000;
+    firstData = firstShown = 1000;
     resolution = 0;                                                                 // As fine as the finest of it
     for (int i = 0;i < l->changes;i++) if (l->change[i].reg == REG_FETCH) {
         const BLOCK *b = (const BLOCK *)(l->bytes + l->change[i].value);
         if (b->resolution > resolution) resolution = b->resolution;
-        if (firstData == 1000) firstData = b->beam * 2;
+        if (firstData == 1000) { firstData = b->beam * 2;firstShown = _Arrives(b) >> 2; }
     }
     bool isFiner = (con3 & 0x80) != 0;                                              // Sprites can be finer than the planes
     for (int i = 0;i < l->changes;i++) if (l->change[i].reg == 0x106 && (l->change[i].value & 0x80)) isFiner = true;
@@ -777,7 +806,7 @@ static void KEEPINRAM(_Draw)(LINE *l) {
     //
     //      First everything but the colours : each stretch, till something changes.
     //
-    int convertedTo = X_BASE,spritesTo = 0;
+    int convertedTo = 0,spritesTo = 0;
     for (int i = 0;i < l->changes;i++) {
         const CHANGE *c = &l->change[i];
         if (c->reg >= 0x180 && c->reg < 0x1C0) continue;
@@ -856,7 +885,7 @@ void LSASetView(int left,int width) { viewLeft = left;viewWidth = width;redraw =
 void LSAReset(void) {
     LSAWait();                                                                      // (The line it is in goes on : a program can do a RESET.)
     con0 = con1 = con2 = clxcon = clxcon2 = fetchMode = diwStart = diwStop = diwHigh = 0;con3 = 0x0C00;con4 = 0x0011;
-    diwHighSet = dualIsReady = inWindow = false;
+    diwHighSet = dualIsReady = inWindow = isOpen = false;
     colourBank = 0;isLow = readsColours = false;
     memset(sprite,0,sizeof(sprite));
 }

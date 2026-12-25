@@ -10,7 +10,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## On the board
 
-It can't be used at present (the owner, 25th December 2026). When it can :
+It can be used, but is shared, so wait if it is busy. The faults below come first (the owner, 25th December 2026).
 
 - **Put the ROM on its SD card** before anything else : `control.py roms`, after the upload. The version on the board now has Kickstart built in, and the next one doesn't.
 - The screen that says the ROM is missing.
