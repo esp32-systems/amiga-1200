@@ -11,14 +11,14 @@
 //
 //      As the C65 emulator's 4510 debugger (and so the Neo6502 emulator's), on the board
 //      and in the runtime. Running, the CPU runs at full speed, stopping before an
-//      instruction at the breakpoint or the step over address (cpu.breakAddress[]). F10
+//      instruction at the breakpoint or the step over address (cpu.breakAddress[]). Scroll Lock
 //      is checked between calls of CPUExecute().
 //
-//      It is always on. F10 stops the program ; stopped, the keys are :
+//      It is always on. Scroll Lock stops the program ; stopped, the keys are :
 //
 //          F1          Reset                   F7          Step
 //          F2          Disassembly at the PC   F8          Step over (a BSR, JSR or TRAP)
-//          F5, F10     Run                     F9          Breakpoint at the disassembly's
+//          F5, Scroll  Run                     F9          Breakpoint at the disassembly's
 //          0-9 A-F     Disassembly address                 top, or none if it is there
 //          SHIFT 0-F   Memory address          TAB (held)  The display, not the debugger
 //
@@ -124,7 +124,7 @@ static void WaitKeysUp(void) {
 }
 
 /**
- * @brief      Start running (F5, F10, or stepping over a call). If the PC is on a break
+ * @brief      Start running (F5, Scroll Lock, or stepping over a call). If the PC is on a break
  *             address, that instruction is run first.
  *
  * @return     Cycles run getting off it.
@@ -167,7 +167,7 @@ static void Keys(void) {
     #define PRESSED(k)  (keys[k] && !wasDown[k])
     bool changed = false;
     if (dbg.running) {
-        if (PRESSED(KEY_F10)) Stop();                                               // F10 : stop
+        if (PRESSED(KEY_SCROLLLOCK)) Stop();                                               // Scroll Lock : stop
     } else {
         for (int i = 0;i < 16;i++) {                                                // Hex digits into the code address,
             if (PRESSED(hexKeys[i])) {                                              // with SHIFT or CTRL the data address.
@@ -179,7 +179,7 @@ static void Keys(void) {
         }
         if (PRESSED(KEY_F1)) resetRequest = true;                                   // F1 : reset
         if (PRESSED(KEY_F2)) { dbg.codeAddress = CPUGetPC();changed = true; }        // F2 : back to the PC
-        if (PRESSED(KEY_F5) || PRESSED(KEY_F10)) runRequest = true;                 // F5, F10 : run
+        if (PRESSED(KEY_F5) || PRESSED(KEY_SCROLLLOCK)) runRequest = true;                 // F5, Scroll Lock : run
         if (PRESSED(KEY_F7)) stepRequest = true;                                    // F7 : step
         if (PRESSED(KEY_F8)) {                                                      // F8 : step over a call
             dbg.stepBreakpoint = DBGStepOverAddress(CPUGetPC());
@@ -227,7 +227,7 @@ int DBGExecute(int cycles) {
             Redraw();
         }
         if (dbg.running) break;
-        if (runRequest) {                                                           // F5, F10, F8 on a call
+        if (runRequest) {                                                           // F5, Scroll Lock, F8 on a call
             runRequest = false;
             done += Run();
             break;

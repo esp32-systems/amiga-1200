@@ -1,10 +1,42 @@
-# What the board can do
+# Limits, and what was measured
+
+What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
+
+## What it doesn't have
+
+- **A 68020's cache as it really is.** Only its speed is there, roughly.
+- **A floating point unit or an MMU.** An A1200 has neither.
+- **PCMCIA, the serial and parallel ports, and light pens.** Programs find them there with nothing connected.
+- **NTSC.** It is always a PAL Amiga.
+- **DMS and IPF disks, and RP2 files.** 45 DMS and 6 IPF are in the collection. ADF, ADZ, ZIPs of them, and extended ADFs (read only) are what it knows.
+- **LHA files**, or games as loose files.
+
+## Where it differs from a real A1200
+
+- **Nearly right in time, not cycle exact.** On average programs take what they do in FS-UAE's A1200, but some kinds are 20 to 30% out (`validation.md`).
+- **A blit is finished as soon as it starts**, though it stays busy for its proper time. A program that changes what is being copied meanwhile would see a difference.
+- **Changing BPLCON0 or BPLCON1 in the middle of a line's fetch** can be up to 32 pixels out.
+- **The picture is 256 lines**, from line 44, and the usual width with some border. More overscan than that isn't seen.
+- **Turbo makes only the 68020 faster.** A program that times itself by counting instructions goes wrong with it.
+- **60Hz displays** show one frame in five twice, so scrolling judders. "Display" in the menu makes it 50Hz, if the monitor can.
+- **The board's sound socket is mono.**
+
+## Games on the board
+
+At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Core 0 is the Amiga, and core 1 the picture. Frames are those the Amiga did, and those that were shown.
+
+| Game | Where | Frames | Shown | Core 0 | Drawing, of core 1 |
+| --- | --- | --- | --- | --- | --- |
+GAMES
+
+@@
+## The first measurements : what the board can do
 
 Measured by `source/tests/sanity` on the Olimex ESP32-P4-PC (360MHz, chip revision 1.3) on 25th December 2026. The second level cache is 256K.
 
 **The answer : an A1200 at full speed fits.** Ordinary programs are green (under 60% of core 0). A short loop in registers, with nothing else, is amber (69%). The one thing over the limit is a full screen of HAM8 in high resolution, on core 1.
 
-## The processor
+### The processor
 
 "Times an A1200" is the 68020's own cycles done, against 14.19 million a second.
 
@@ -18,11 +50,11 @@ Measured by `source/tests/sanity` on the Olimex ESP32-P4-PC (360MHz, chip revisi
 
 The short loop is the worst case because a real 68020 does those in 2 or 3 cycles each, from its cache.
 
-## The blitter
+### The blitter
 
 If it never stopped : 3% of core 0 clearing, 4% copying with a shift, 13% with all its sources.
 
-## All at once, for a second
+### All at once, for a second
 
 | Program and screen | Core 0 | Core 1, for each line drawn (limit 78us) |
 |---|---|---|
@@ -34,7 +66,7 @@ If it never stopped : 3% of core 0 clearing, 4% copying with a shift, 13% with a
 
 The copper, sprites, the chips' registers and interrupts aren't in these yet. 78us is for a line of the 256 shown : there are 313 of 64us in a frame.
 
-## What was tried
+### What was tried
 
 - **A 256K second level cache, not 128K.** Copying went from 4.2 to 6.1 times, code with no loops from 5.3 to 6.9, and the slowest 8 plane line from 85us to 67us. It takes 130K of the internal RAM, and leaves 177K. 512K can't fit.
 - **The 205 busiest instructions in internal RAM.** At most 5% faster, for 36K. Not kept.

@@ -275,7 +275,7 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 12. Documents
 
-- [ ] How to use it, its limits, what it has that a stock A1200 hasn't, and a page for each component.
+- [x] How to use it, its limits, what it has that a stock A1200 hasn't, and a page for each component. (`usage.md`, `limits.md`, `enhancements.md` and `components/`.)
 
 ## The games
 

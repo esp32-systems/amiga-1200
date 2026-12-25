@@ -14,7 +14,7 @@
 //      stops before an instruction at a break address (cpu.breakAddress[]), and defines
 //      CPUExecute() to call DBGExecute(). Nothing is written into memory.
 //
-//      It is always on : F10 stops the program and shows the debugger. The runtime's -debug
+//      It is always on : Scroll Lock stops the program and shows the debugger. The runtime's -debug
 //      option starts it stopped. See documents/library/cpu.md
 //
 //      The screen is drawn in the middle of the display's frame buffer, over what is there,

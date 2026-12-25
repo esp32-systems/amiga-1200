@@ -8,9 +8,9 @@
 #
 # *******************************************************************************************
 #
-#       onboard.py "/amiga/games/Name.zip" disks "15:key return,20:joy fire,60:cores 5,65:shot a.png,66:profile"
+#       onboard.py "/amiga/games/Name.zip" disks "15:key return,20:joy 2 fire,60:cores 5,65:shot a.png,66:profile"
 #
-#       Seconds, and one of control.py's commands. The disks are the ZIP's, put in the drives from DF0 : "1234" or "6123".
+#       Games want the joystick in port 2, so "joy 2 fire". Seconds, and one of control.py's commands. The disks are the ZIP's, put in the drives from DF0 : "1234" or "6123".
 #
 import os,subprocess,sys,time
 CONTROL = [ sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../scripts/control.py") ]

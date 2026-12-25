@@ -61,7 +61,7 @@ if __name__ == "__main__":
     everything = [ n for n in G.Collection() if not re.search(r"[Dd]isk ?[2-9] of",n) ]
     names = everything[a.f::a.a]
     if a.l:
-        want = [ l.split("\t")[-1].strip() for l in open(a.l) if l.strip() ];names = [ n for w in want for n in everything if os.path.splitext(os.path.basename(n))[0] == w ][:200]
+        want = [ l.split("\t")[-1].rstrip("\n") for l in open(a.l) if l.strip() ];names = [ n for w in want for n in everything if os.path.splitext(os.path.basename(n))[0] == w ][:200]
     with ThreadPoolExecutor(a.j) as pool: results = sorted(pool.map(lambda x : Run(x[0],x[1],a),enumerate(names)))
     shutil.rmtree(G.DISKS,ignore_errors = True)
     open(OUT + "/results{0}.txt".format(a.w),"w").write("".join("{0}\t{1}\n".format(r[2],r[1]) for r in results))

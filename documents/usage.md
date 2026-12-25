@@ -1,0 +1,88 @@
+# Using it
+
+An Amiga 1200 with Kickstart 3.1, on the Olimex ESP32-P4-PC board or on a PC. PAL only.
+
+## Building it
+
+In `source/amiga` :
+
+| | |
+| --- | --- |
+| `make emulator` | The PC version, `build/amiga` |
+| `make upload` | Build it for the board, and send it |
+
+It needs `firmware/kick31-a1200.rom`. The ROMs are Commodore's, so this repository must stay private.
+
+## The board
+
+Put disks on the SD card, anywhere. The menu lists `/amiga` first. Its settings are in `/amiga/amiga.cfg`.
+
+## The PC version
+
+Run `build/amiga` in the directory that is to be its storage : names given to `-df0`, `-hd0` and the menu are inside it, and begin with `/`.
+
+| Option | |
+| --- | --- |
+| `-df0` to `-df3 <file>` | A disk, on the storage : ADF, ADZ, or a ZIP of them |
+| `-adf0` to `-adf3 <file>` | A disk, from anywhere on the PC |
+| `-hd0` `-hd1 <file>` | A hard drive (HDF), on the storage |
+| `-rom <file>` | Another Kickstart |
+| `-fast <n>` | Megabytes of fast RAM : 0, 1, 2, 4 or 8 |
+| `-turbo <n>` | The CPU's speed only, 1 to 8 times |
+| `-speed <n>` | All of it, 1 to 16 times, or 0 for flat out |
+| `-frames <n>` | Run this many frames, then close |
+| `-screenshot <file>` `-every <n>` | Save the picture when it closes, and every n frames |
+| `-dump <file>` `-wav <file>` | Save the chip RAM, and the sound |
+| `-type <text>` | Type this once Workbench is likely to be ready. `\n` is RETURN |
+| `-do <list>` | Press things at given frames. `source/amiga/main.c` lists them |
+| `-debug` | Start stopped, in the debugger |
+| `-control` | Let `control.py -r` control it |
+
+## Keys that aren't the Amiga's
+
+| | |
+| --- | --- |
+| F12 or Print Screen | The menu |
+| F11, Ctrl-F11 | The game's next disk, in DF0 or DF1 |
+| Ctrl-F12 | Turbo : 4 times, or off |
+| Ctrl-Escape | Restart |
+| Scroll Lock | The debugger |
+
+## The Amiga's keys
+
+| PC | Amiga |
+| --- | --- |
+| Left Windows | Left Amiga |
+| Right Windows, Menu, Right Ctrl | Right Amiga |
+| End | Help |
+
+The rest are where you would expect. Left Ctrl and both Amiga keys restart it, as on a real one.
+
+## The menu
+
+The Amiga stops while it is open. Arrow keys move and change, Return chooses, Delete takes a disk out. In a list of files, a letter goes to the next that starts with it.
+
+- **DF0 to DF3.** A ZIP with several disks puts the next ones in the drives after it. Many games only look in DF0 : press F11 when they ask for the next.
+- **Drives** is how many there are. Some games go wrong with more than one or two.
+- **Drives' speed** is 1 to 16 times a real one's. A few games' own loaders need it to be as a real one.
+- **Hard drives** are HDFs, either all of a drive or one partition. **New hard drive** makes an empty one, to be formatted with Workbench's Install disk.
+- **Memory** is the 2MB of chip RAM, and 0 to 8MB of fast RAM. Both hard drives and memory need a restart.
+- **68020** is turbo.
+- **Display** (the board) is 50Hz or 60Hz. Only 50Hz scrolls smoothly, but not every monitor shows it. RETURN twice restarts the board with the other. If you see the picture, press RETURN to keep it. If not, it goes back by itself.
+- **First joystick** is the port of the first gamepad. Nearly every game wants port 2.
+- **Arrow keys** can be a joystick, with Right Ctrl and Right Alt as its buttons.
+- **Stereo** is how far apart the channels are. 0% is mono, which the board's socket is anyway.
+
+## Disks that are written to
+
+An ADF is changed. A ZIP or an ADZ isn't : what was written is kept as an ADF in `/amiga/saves`, and used instead from then on. Delete that to have the original back.
+
+## If a game won't start
+
+1. Try it with one drive, at a real one's speed.
+2. Try no fast RAM. If it still fails, it may only be for an A500 : many are, and fail on a real A1200 too.
+3. `validation.md` says what was tried.
+
+## Controlling it from the PC
+
+`source/scripts/control.py -h` lists what it can do : copy files, change disks, press keys, take pictures, read memory and measure. `-r` is for the PC version, started with `-control`.

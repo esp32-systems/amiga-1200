@@ -23,7 +23,7 @@
 //          -every <n>          and every n frames, with the frame's number after its name
 //          -dump <file>        Save the chip RAM when it closes
 //          -wav <file>         Save the sound
-//          -debug              Start stopped, in the debugger (F10)
+//          -debug              Start stopped, in the debugger (Scroll Lock)
 //          -type <text>        Type this, once Workbench is likely to be ready. \n is RETURN
 //          -do <list>          What to do, and when : <frame>:<what>, comma separated. fire, fire0 (the mouse's port), up, down,
 //                              left, right, lmb, rmb for 10 frames ; key<USB code in hex> ; m<x>/<y> moves the mouse ; reset ;
