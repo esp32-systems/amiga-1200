@@ -102,7 +102,11 @@ static void _Signals(void) {
     _Check(id == 0,"DF2 isn't there, but answers");
     _Choose(0,false,0);
     _Check(!(FLPReadSignals() & 0x10),"track 0");
-    _Check(FLPReadSignals() & 0x20,"ready with the motor off");
+    _Check(!(FLPReadSignals() & 0x20),"DF0 doesn't say what it is");                // (All 1s : Bobs Bad Day waits for it)
+    FLPWriteSignals(0x7D);FLPWriteSignals(0xF5);_Wait(AMI_CLOCK);                   // Its motor's signal goes off just as it is
+    _Check(!(FLPReadSignals() & 0x20),"DF0 isn't ready");holes = 0;_Wait(AMI_CLOCK);// chosen : it is on (and that game's reading)
+    _Check(holes > 3,"the motor didn't take the signal from before");
+    _Choose(0,false,0);
     _Choose(0,true,0);_Wait(AMI_CLOCK / 1000);_Check(FLPReadSignals() & 0x20,"ready at once");
     _Wait(AMI_CLOCK / 2);_Check(!(FLPReadSignals() & 0x20),"never ready");
     _Step(0,0,true);_Check(FLPCylinder(0) == 1 && (FLPReadSignals() & 0x10),"a step in");

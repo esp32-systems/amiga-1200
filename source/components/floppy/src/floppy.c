@@ -208,7 +208,7 @@ uint8_t FLPReadSignals(void) {
         if (!_HasDisk(d) || d->isProtected) off &= ~0x08;
         if (d->cylinder == 0) off &= ~0x10;
         if (d->motor) { if (_HasDisk(d) && AMITime() - d->motorSince >= READY_TIME) off &= ~0x20; }
-        else if (n > 0) off &= ~0x20;                                               // With it off, what it is : all 1s, which are on
+        else off &= ~0x20;                                                          // With it off, what it is : all 1s, which are on
     }
     return off;
 }
@@ -219,8 +219,8 @@ void FLPWriteSignals(uint8_t to) {
     signals = to;
     for (int n = 0;n < driveCount;n++) {
         DRIVE *d = &drive[n];
-        if ((was & (8 << n)) && _IsChosen(n)) {                                     // The motor is as it is when it is chosen
-            const bool on = !(to & 0x80);
+        if ((was & (8 << n)) && _IsChosen(n)) {                                     // The motor is as it is when it is chosen :
+            const bool on = !(to & was & 0x80);                                     // (if that changes it too, it is on if it was)
             if (on && !d->motor) d->motorSince = AMITime();
             d->motor = on;
         }
