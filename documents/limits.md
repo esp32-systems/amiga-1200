@@ -35,7 +35,7 @@ These have faults of their own, mostly put there by whoever cracked them, and de
 
 ## Games on the board
 
-Thirteen of these were measured again after the chips' shared header and the ROM as a file (Paradroid 90, Project-X, Super Stardust, Pinball Dreams, Deluxe Galaga, Aladdin, Banshee, Roadkill, Chaos Engine, Guardian, Civilization, Diggers and Breathless), and all kept 49.9 to 50 frames, with at most 84% of core 0. Rainbow Islands, as an A500, keeps 50 with 71%.
+Thirteen of these were measured again after the chips' shared header and the ROM as a file (Paradroid 90, Project-X, Super Stardust, Pinball Dreams, Deluxe Galaga, Aladdin, Banshee, Roadkill, Chaos Engine, Guardian, Civilization, Diggers and Breathless), and all kept 49.9 to 50 frames, with at most 84% of core 0. Rainbow Islands, as an A500, keeps 50 with 71%. Populous, Defender of the Crown, UFO, and Pinball Illusions from its introduction to a table (28 times), were measured with v1.0's code : none was below 49.9. UFO's introduction is the busiest, at 91% of core 0.
 
 At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Core 0 is the Amiga, and core 1 the picture. Frames are those the Amiga did, and those that were shown.
 
