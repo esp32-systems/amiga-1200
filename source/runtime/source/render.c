@@ -45,11 +45,16 @@ uint8_t *DSPGetFrameBuffer(void) {
 void DSPFlush(int y,int lines) {
 }
 
+static bool rowIsOut = false;                                                       // Given out, and not yet output
+
 /**
- * @return     A row to build, for DSPRowOutput() : here, always the same one.
+ * @return     A row to build, for DSPRowOutput() : here, always the same one. The board has a
+ *             few, and stops for ever when each has been taken and none output : so say so here.
  */
 uint8_t *DSPRowBuffer(void) {
     static uint8_t row[DSP_STRIDE];
+    if (rowIsOut) ERROR("A display row was taken and never output");
+    rowIsOut = true;
     return row;
 }
 
@@ -63,6 +68,7 @@ uint8_t *DSPRowBuffer(void) {
  * @param[in]  rows   How many lines (each the same)
  */
 void DSPRowOutput(uint8_t *row,int x,int width,int y,int rows) {
+    rowIsOut = false;
     for (int r = 0;r < rows;r++) memcpy(frameBuffer + (y + r) * DSP_STRIDE + x,row + x,width);
 }
 

@@ -719,9 +719,9 @@ static void KEEPINRAM(_Draw)(LINE *l) {
         redraw = false;
         memset(DSPGetFrameBuffer(),0,DSP_STRIDE * DSP_HEIGHT);DSPFlush(0,DSP_HEIGHT);
     }
-    uint8_t *row = DSPRowBuffer();
-    const int left = (DSP_WIDTH - viewWidth * 3) / 2 * 3;
-    uint8_t *to = row + left;
+    uint8_t *row = isSeen ? DSPRowBuffer() : NULL;                                  // (One taken must be output, or it is never
+    const int left = (DSP_WIDTH - viewWidth * 3) / 2 * 3;                           // given back : soon there are none.)
+    uint8_t *to = isSeen ? row + left : NULL;
     const uint16_t last = con3;
     int shown = viewLeft;
     con3 = before;held = palette[0];heldAt = -1;
