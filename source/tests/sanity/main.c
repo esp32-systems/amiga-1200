@@ -51,7 +51,7 @@ static void _Start(int n) {
     _Poke16(at,0x4EF9);_Poke16(at + 2,0x0010);_Poke16(at + 4,0);                    // jmp $100000
     _Poke16(0,0);_Poke16(2,0x8000);_Poke16(4,tests[n].start >> 16);_Poke16(6,tests[n].start);
     CPUReset();
-    cpu.cacr = 1;CPUSetCosts(7,2,2);
+    cpu.cacr = 1;CPUSetCosts(7,7,2,2);
     cpu.r[8] = 0x20000;for (int i = 0;i < 8;i++) cpu.r[i] = i * 0x01010101;
 }
 
