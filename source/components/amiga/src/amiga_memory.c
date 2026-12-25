@@ -11,7 +11,7 @@
 //
 //      000000  Chip RAM, 2MB (the ROM is here at reset)        DA0000  Gayle : IDE, and its registers
 //      200000  Fast RAM, up to 8MB, where Kickstart puts it    DE0000  Gayle's identity
-//      BFD000  CIA B, even bytes                               DFF000  The custom chips
+//      BFD000  CIA B, even bytes                               DF0000  The custom chips (at every 512)
 //      BFE001  CIA A, odd bytes                                E80000  Autoconfig
 //      E00000  The ROM again                                   F80000  Kickstart
 //
@@ -100,8 +100,7 @@ static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
         case 0xBF:  return _ReadCIA(a,2);
         case 0xDA:  return GAYRead(a,2);
         case 0xDE:  return GAYReadIdentity(a) << 8;
-        case 0xDF:  if ((a & 0xF000) == 0xF000) { cpu.cyc -= cpu.chipWait - 5;return ALCRead(a & 0x1FE); }
-                    return 0;
+        case 0xDF:  cpu.cyc -= cpu.chipWait - 5;return ALCRead(a & 0x1FE);          // (All of the 64K : Dennis uses $DF009C)
         case 0xE8:  return (_ReadConfig(a) << 8) | 0xFF;
     }
     return 0;
@@ -112,8 +111,7 @@ static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
         case 0xBF:  _WriteCIA(a,d,2);break;
         case 0xDA:  GAYWrite(a,d,2);break;
         case 0xDE:  GAYWriteIdentity(a);break;
-        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait - 5);ALCWrite(a & 0x1FE,d,AMIBeam()); }
-                    break;
+        case 0xDF:  CPUTakeCycles(cpu.chipWait - 5);ALCWrite(a & 0x1FE,d,AMIBeam());break;
         case 0xE8:  _WriteConfig(a,d >> 8);break;
     }
 }
