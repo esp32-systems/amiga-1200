@@ -99,6 +99,9 @@ def write(mode,reg,size,value):                                                 
         return ["{0} = {1};".format(dreg(size,reg),value)]
     return [wr(size,"ea",value)]
 
+def first(mode,size):                                                           # A 68000 reads what CLR, Scc and MOVE from SR write to
+    return [] if mode == "Dn" else ["FIRST({0});".format(BITS[size])]
+
 def top(size,value):                                                            # Moved to the top of a register, and back
     return value if size == "l" else "({0} << {1})".format(value,32 - BITS[size])
 
@@ -403,7 +406,7 @@ def gensingle():
                 dm,df = eafield(dst)
                 cycles = 2 + EACYCLES[dst] + (0 if dst == "Dn" or op == "TST" else 2)
                 if op == "CLR":                                                 # (A 68020 doesn't read it first.)
-                    lines = ([] if dst == "Dn" else address(dst,"ry",size)) + write(dst,"ry",size,"0") + ["LOGIC(0);"]
+                    lines = ([] if dst == "Dn" else address(dst,"ry",size)) + first(dst,size) + write(dst,"ry",size,"0") + ["LOGIC(0);"]
                     cycles = 2 + WRITECYCLES[dst]
                 else:
                     lines = read(dst,"ry",size,"dst")
@@ -426,7 +429,7 @@ def gensingle():
         for dst in DATAALT:
             dm,df = eafield(dst)
             add("Scc",cid("S"+CCNAMES[cc],dst),[(0x50C0 | (cc << 8) | dm,df)],
-                ([] if dst == "Dn" else address(dst,"ry","b")) + ["src = ({0}) ? 0xFF : 0;".format(CONDITIONS[cc])] + (["if (src != 0) TAKE(0,2);"] if dst == "Dn" else []) + write(dst,"ry","b","src"),
+                ([] if dst == "Dn" else address(dst,"ry","b")) + ["src = ({0}) ? 0xFF : 0;".format(CONDITIONS[cc])] + (["if (src != 0) TAKE(0,2);"] if dst == "Dn" else []) + first(dst,"b") + write(dst,"ry","b","src"),
                 4 + WRITECYCLES[dst],words(dst,"b"),"s{0} %Eb".format(CCNAMES[cc].lower()))
 
 # *******************************************************************************************
@@ -641,7 +644,7 @@ def genmisc():
     for dst in DATAALT:
         dm,df = eafield(dst)
         where = [] if dst == "Dn" else address(dst,"ry","w")
-        add("MOVEfromSR",cid("MOVEfromSR",dst),[(0x40C0 | dm,df)],["PRIVILEGED10();"] + where + ["src = CPUGetSR();"] + write(dst,"ry","w","src"),
+        add("MOVEfromSR",cid("MOVEfromSR",dst),[(0x40C0 | dm,df)],["PRIVILEGED10();"] + where + ["src = CPUGetSR();"] + first(dst,"w") + write(dst,"ry","w","src"),
             8 + WRITECYCLES[dst],words(dst,"w"),"move SR,%Ew",slow = True)
         add("MOVEfromCCR",cid("MOVEfromCCR",dst),[(0x42C0 | dm,df)],where + ["src = CPUGetSR() & 0xFF;"] + write(dst,"ry","w","src"),
             4 + WRITECYCLES[dst],words(dst,"w"),"move CCR,%Ew",slow = True)

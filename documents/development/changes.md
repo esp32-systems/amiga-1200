@@ -8,6 +8,12 @@ What has changed, newest first. Commits have the detail.
 
 Rainbow Islands crashed on the board after a few seconds, and does on FS-UAE's A1200 too : it has no room for a 68020's longer interrupt frames. So the emulator can be an A500 : a 68000, the first chips, 1MB and Kickstart 1.3. The menu's Machine changes it, or `-machine 500`, or `control.py machine 500`. The A1200 does what it did, byte for byte, in 12 programs.
 
+- **Four games that FS-UAE's A500 ran and this didn't** (Double Dragon 2, Midnight Resistance, ET Rugby, 1943) found four differences, which only the A500 has :
+    - An address error's frame has the PC of the last word used, and not of the next instruction. Double Dragon 2 makes one on purpose, and looks.
+    - An interrupt let through by a write comes one instruction later. Midnight Resistance turns its DMA on in that one.
+    - The CIAs are in all of `$A00000`-`$BFFFFF`, and the custom chips in `$C80000`-`$D7FFFF` too. ET Rugby has its CIAs at `$BEE001`.
+    - CLR, Scc and MOVE from SR read before they write. 1943 clears the keyboard's interrupt with CLR.
+- **DMACONR's zero bit is on as a blit starts**, on both machines.
 - **A program that ran off the end of memory crashed the emulator.** Double Dragon 2 did it, as an A500, but an A1200's could have. Now it goes on at the next address, as on a real one.
 
 ### The copper wakes in a clock of its own

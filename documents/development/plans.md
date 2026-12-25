@@ -307,8 +307,8 @@ Asked for by the owner on 25th December 2026, after Rainbow Islands crashed : it
 - [x] Changed from the menu, the settings, the command line and `control.py`.
 - [x] Its times beside FS-UAE's A500 (`times.py`). Within 1% but for a blit and copying at once (4%) with no picture ; 4% quick on average with 4 low planes, and with 4 high ones, where multiplies and divides are far too quick, as on the A1200.
 - [x] Rainbow Islands plays, on the PC and the board (the owner finished its first level), and the A1200 is as it was, byte for byte.
-- [ ] The games that end blank on the A1200, tried on it.
-- [ ] The documents.
+- [x] The games that end blank on the A1200, tried on it : of 70, 37 now run, and 32 do as FS-UAE's A500 does (mostly a menu that waits for a key). Body Blows Galactic needs 1MB of chip RAM, and fails in both.
+- [x] The documents.
 
 ## The games
 

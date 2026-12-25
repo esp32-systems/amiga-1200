@@ -28,7 +28,7 @@ What the Amiga 1200 has, as this emulator needs it. Bits are numbered from 0. **
 
 The address is 24 bits.
 
-**An A500**, as here, has 512K of chip RAM, which is there four times up to `$1FFFFF`, and 512K at `$C00000`, which is as slow. It has no Gayle, and Kickstart 1.3 is there twice. Its 68000 has 2 cycles in a colour clock, and takes 4 for any access. VPOSR says the first Agnus, and `$07C` has nothing to read. The registers of the later chips do nothing.
+**An A500**, as here, has 512K of chip RAM, which is there four times up to `$1FFFFF`, and 512K at `$C00000`, which is as slow. It has no Gayle, and Kickstart 1.3 is there twice. Its 68000 has 2 cycles in a colour clock, and takes 4 for any access. VPOSR says the first Agnus, and `$07C` has nothing to read. The registers of the later chips do nothing. It looks at less of an address : the CIAs are in all of `$A00000`-`$BFFFFF`, and the custom chips in `$C80000`-`$D7FFFF` and `$DE0000` as well. **Checked** (`memory.py`), but where there is nothing FS-UAE has what was last on the bus, and here it is 0.
 
 ## The CPU
 

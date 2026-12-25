@@ -12405,6 +12405,7 @@ static HOT(_CLR_b_AI) void _CLR_b_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry);
+    FIRST(8);
     WR8(ea,0);
     LOGIC(0);
     NEXT(4,1,12);
@@ -12414,6 +12415,7 @@ static HOT(_CLR_b_PI) void _CLR_b_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
+    FIRST(8);
     WR8(ea,0);
     LOGIC(0);
     NEXT(4,1,12);
@@ -12423,6 +12425,7 @@ static HOT(_CLR_b_PD) void _CLR_b_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
+    FIRST(8);
     WR8(ea,0);
     LOGIC(0);
     NEXT(5,1,14);
@@ -12432,6 +12435,7 @@ static HOT(_CLR_b_DI) void _CLR_b_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
+    FIRST(8);
     WR8(ea,0);
     LOGIC(0);
     NEXT(5,2,16);
@@ -12441,6 +12445,7 @@ static HOT(_CLR_b_IX) void _CLR_b_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
+    FIRST(8);
     WR8(ea,0);
     LOGIC(0);
     NEXT(7,2,18);
@@ -12449,6 +12454,7 @@ static HOT(_CLR_b_IX) void _CLR_b_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,
 static HOT(_CLR_b_AW) void _CLR_b_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
     uint32_t ea;
     ea = (uint32_t)(int32_t)(int16_t)F16();
+    FIRST(8);
     WR8(ea,0);
     LOGIC(0);
     NEXT(4,2,16);
@@ -12457,6 +12463,7 @@ static HOT(_CLR_b_AW) void _CLR_b_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,
 static HOT(_CLR_b_AL) void _CLR_b_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
     uint32_t ea;
     ea = F32();
+    FIRST(8);
     WR8(ea,0);
     LOGIC(0);
     NEXT(6,3,20);
@@ -12473,6 +12480,7 @@ static HOT(_CLR_w_AI) void _CLR_w_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry);
+    FIRST(16);
     WR16(ea,0);
     LOGIC(0);
     NEXT(4,1,12);
@@ -12482,6 +12490,7 @@ static HOT(_CLR_w_PI) void _CLR_w_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + 2;
+    FIRST(16);
     WR16(ea,0);
     LOGIC(0);
     NEXT(4,1,12);
@@ -12491,6 +12500,7 @@ static HOT(_CLR_w_PD) void _CLR_w_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry) - 2;AREG(ry) = ea;
+    FIRST(16);
     WR16(ea,0);
     LOGIC(0);
     NEXT(5,1,14);
@@ -12500,6 +12510,7 @@ static HOT(_CLR_w_DI) void _CLR_w_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
+    FIRST(16);
     WR16(ea,0);
     LOGIC(0);
     NEXT(5,2,16);
@@ -12509,6 +12520,7 @@ static HOT(_CLR_w_IX) void _CLR_w_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
+    FIRST(16);
     WR16(ea,0);
     LOGIC(0);
     NEXT(7,2,18);
@@ -12517,6 +12529,7 @@ static HOT(_CLR_w_IX) void _CLR_w_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,
 static HOT(_CLR_w_AW) void _CLR_w_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
     uint32_t ea;
     ea = (uint32_t)(int32_t)(int16_t)F16();
+    FIRST(16);
     WR16(ea,0);
     LOGIC(0);
     NEXT(4,2,16);
@@ -12525,6 +12538,7 @@ static HOT(_CLR_w_AW) void _CLR_w_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,
 static HOT(_CLR_w_AL) void _CLR_w_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
     uint32_t ea;
     ea = F32();
+    FIRST(16);
     WR16(ea,0);
     LOGIC(0);
     NEXT(6,3,20);
@@ -12541,6 +12555,7 @@ static HOT(_CLR_l_AI) void _CLR_l_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry);
+    FIRST(32);
     WR32(ea,0);
     LOGIC(0);
     NEXT(4,1,20);
@@ -12550,6 +12565,7 @@ static HOT(_CLR_l_PI) void _CLR_l_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + 4;
+    FIRST(32);
     WR32(ea,0);
     LOGIC(0);
     NEXT(4,1,20);
@@ -12559,6 +12575,7 @@ static HOT(_CLR_l_PD) void _CLR_l_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry) - 4;AREG(ry) = ea;
+    FIRST(32);
     WR32(ea,0);
     LOGIC(0);
     NEXT(5,1,22);
@@ -12568,6 +12585,7 @@ static HOT(_CLR_l_DI) void _CLR_l_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
+    FIRST(32);
     WR32(ea,0);
     LOGIC(0);
     NEXT(5,2,24);
@@ -12577,6 +12595,7 @@ static HOT(_CLR_l_IX) void _CLR_l_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,
     uint32_t ea;
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
+    FIRST(32);
     WR32(ea,0);
     LOGIC(0);
     NEXT(7,2,26);
@@ -12585,6 +12604,7 @@ static HOT(_CLR_l_IX) void _CLR_l_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,
 static HOT(_CLR_l_AW) void _CLR_l_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
     uint32_t ea;
     ea = (uint32_t)(int32_t)(int16_t)F16();
+    FIRST(32);
     WR32(ea,0);
     LOGIC(0);
     NEXT(4,2,24);
@@ -12593,6 +12613,7 @@ static HOT(_CLR_l_AW) void _CLR_l_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,
 static HOT(_CLR_l_AL) void _CLR_l_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
     uint32_t ea;
     ea = F32();
+    FIRST(32);
     WR32(ea,0);
     LOGIC(0);
     NEXT(6,3,28);
@@ -13684,6 +13705,7 @@ static HOT(_ST_AI) void _ST_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (1) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13694,6 +13716,7 @@ static HOT(_ST_PI) void _ST_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (1) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13704,6 +13727,7 @@ static HOT(_ST_PD) void _ST_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (1) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -13714,6 +13738,7 @@ static HOT(_ST_DI) void _ST_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (1) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -13724,6 +13749,7 @@ static HOT(_ST_IX) void _ST_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (1) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -13733,6 +13759,7 @@ static HOT(_ST_AW) void _ST_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (1) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -13742,6 +13769,7 @@ static HOT(_ST_AL) void _ST_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     uint32_t src;
     ea = F32();
     src = (1) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -13761,6 +13789,7 @@ static HOT(_SF_AI) void _SF_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13771,6 +13800,7 @@ static HOT(_SF_PI) void _SF_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13781,6 +13811,7 @@ static HOT(_SF_PD) void _SF_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -13791,6 +13822,7 @@ static HOT(_SF_DI) void _SF_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -13801,6 +13833,7 @@ static HOT(_SF_IX) void _SF_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -13810,6 +13843,7 @@ static HOT(_SF_AW) void _SF_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -13819,6 +13853,7 @@ static HOT(_SF_AL) void _SF_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_
     uint32_t src;
     ea = F32();
     src = (0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -13838,6 +13873,7 @@ static HOT(_SHI_AI) void _SHI_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (!c->fc && c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13848,6 +13884,7 @@ static HOT(_SHI_PI) void _SHI_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (!c->fc && c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13858,6 +13895,7 @@ static HOT(_SHI_PD) void _SHI_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (!c->fc && c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -13868,6 +13906,7 @@ static HOT(_SHI_DI) void _SHI_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fc && c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -13878,6 +13917,7 @@ static HOT(_SHI_IX) void _SHI_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (!c->fc && c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -13887,6 +13927,7 @@ static HOT(_SHI_AW) void _SHI_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fc && c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -13896,6 +13937,7 @@ static HOT(_SHI_AL) void _SHI_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (!c->fc && c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -13915,6 +13957,7 @@ static HOT(_SLS_AI) void _SLS_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fc || !c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13925,6 +13968,7 @@ static HOT(_SLS_PI) void _SLS_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fc || !c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -13935,6 +13979,7 @@ static HOT(_SLS_PD) void _SLS_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fc || !c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -13945,6 +13990,7 @@ static HOT(_SLS_DI) void _SLS_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fc || !c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -13955,6 +14001,7 @@ static HOT(_SLS_IX) void _SLS_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fc || !c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -13964,6 +14011,7 @@ static HOT(_SLS_AW) void _SLS_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fc || !c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -13973,6 +14021,7 @@ static HOT(_SLS_AL) void _SLS_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fc || !c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -13992,6 +14041,7 @@ static HOT(_SCC_AI) void _SCC_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (!c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14002,6 +14052,7 @@ static HOT(_SCC_PI) void _SCC_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (!c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14012,6 +14063,7 @@ static HOT(_SCC_PD) void _SCC_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (!c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14022,6 +14074,7 @@ static HOT(_SCC_DI) void _SCC_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14032,6 +14085,7 @@ static HOT(_SCC_IX) void _SCC_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (!c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14041,6 +14095,7 @@ static HOT(_SCC_AW) void _SCC_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14050,6 +14105,7 @@ static HOT(_SCC_AL) void _SCC_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (!c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14069,6 +14125,7 @@ static HOT(_SCS_AI) void _SCS_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14079,6 +14136,7 @@ static HOT(_SCS_PI) void _SCS_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14089,6 +14147,7 @@ static HOT(_SCS_PD) void _SCS_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14099,6 +14158,7 @@ static HOT(_SCS_DI) void _SCS_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14109,6 +14169,7 @@ static HOT(_SCS_IX) void _SCS_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14118,6 +14179,7 @@ static HOT(_SCS_AW) void _SCS_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14127,6 +14189,7 @@ static HOT(_SCS_AL) void _SCS_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fc) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14146,6 +14209,7 @@ static HOT(_SNE_AI) void _SNE_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14156,6 +14220,7 @@ static HOT(_SNE_PI) void _SNE_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14166,6 +14231,7 @@ static HOT(_SNE_PD) void _SNE_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14176,6 +14242,7 @@ static HOT(_SNE_DI) void _SNE_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14186,6 +14253,7 @@ static HOT(_SNE_IX) void _SNE_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14195,6 +14263,7 @@ static HOT(_SNE_AW) void _SNE_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14204,6 +14273,7 @@ static HOT(_SNE_AL) void _SNE_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14223,6 +14293,7 @@ static HOT(_SEQ_AI) void _SEQ_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (!c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14233,6 +14304,7 @@ static HOT(_SEQ_PI) void _SEQ_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (!c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14243,6 +14315,7 @@ static HOT(_SEQ_PD) void _SEQ_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (!c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14253,6 +14326,7 @@ static HOT(_SEQ_DI) void _SEQ_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14263,6 +14337,7 @@ static HOT(_SEQ_IX) void _SEQ_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (!c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14272,6 +14347,7 @@ static HOT(_SEQ_AW) void _SEQ_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14281,6 +14357,7 @@ static HOT(_SEQ_AL) void _SEQ_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (!c->fz) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14300,6 +14377,7 @@ static HOT(_SVC_AI) void _SVC_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fv >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14310,6 +14388,7 @@ static HOT(_SVC_PI) void _SVC_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fv >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14320,6 +14399,7 @@ static HOT(_SVC_PD) void _SVC_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fv >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14330,6 +14410,7 @@ static HOT(_SVC_DI) void _SVC_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fv >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14340,6 +14421,7 @@ static HOT(_SVC_IX) void _SVC_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fv >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14349,6 +14431,7 @@ static HOT(_SVC_AW) void _SVC_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fv >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14358,6 +14441,7 @@ static HOT(_SVC_AL) void _SVC_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fv >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14377,6 +14461,7 @@ static HOT(_SVS_AI) void _SVS_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fv < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14387,6 +14472,7 @@ static HOT(_SVS_PI) void _SVS_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fv < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14397,6 +14483,7 @@ static HOT(_SVS_PD) void _SVS_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fv < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14407,6 +14494,7 @@ static HOT(_SVS_DI) void _SVS_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fv < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14417,6 +14505,7 @@ static HOT(_SVS_IX) void _SVS_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fv < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14426,6 +14515,7 @@ static HOT(_SVS_AW) void _SVS_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fv < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14435,6 +14525,7 @@ static HOT(_SVS_AL) void _SVS_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fv < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14454,6 +14545,7 @@ static HOT(_SPL_AI) void _SPL_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fn >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14464,6 +14556,7 @@ static HOT(_SPL_PI) void _SPL_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fn >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14474,6 +14567,7 @@ static HOT(_SPL_PD) void _SPL_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fn >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14484,6 +14578,7 @@ static HOT(_SPL_DI) void _SPL_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fn >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14494,6 +14589,7 @@ static HOT(_SPL_IX) void _SPL_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fn >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14503,6 +14599,7 @@ static HOT(_SPL_AW) void _SPL_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fn >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14512,6 +14609,7 @@ static HOT(_SPL_AL) void _SPL_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fn >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14531,6 +14629,7 @@ static HOT(_SMI_AI) void _SMI_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fn < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14541,6 +14640,7 @@ static HOT(_SMI_PI) void _SMI_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fn < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14551,6 +14651,7 @@ static HOT(_SMI_PD) void _SMI_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fn < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14561,6 +14662,7 @@ static HOT(_SMI_DI) void _SMI_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fn < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14571,6 +14673,7 @@ static HOT(_SMI_IX) void _SMI_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fn < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14580,6 +14683,7 @@ static HOT(_SMI_AW) void _SMI_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fn < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14589,6 +14693,7 @@ static HOT(_SMI_AL) void _SMI_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fn < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14608,6 +14713,7 @@ static HOT(_SGE_AI) void _SGE_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = ((c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14618,6 +14724,7 @@ static HOT(_SGE_PI) void _SGE_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = ((c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14628,6 +14735,7 @@ static HOT(_SGE_PD) void _SGE_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = ((c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14638,6 +14746,7 @@ static HOT(_SGE_DI) void _SGE_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = ((c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14648,6 +14757,7 @@ static HOT(_SGE_IX) void _SGE_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = ((c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14657,6 +14767,7 @@ static HOT(_SGE_AW) void _SGE_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = ((c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14666,6 +14777,7 @@ static HOT(_SGE_AL) void _SGE_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = ((c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14685,6 +14797,7 @@ static HOT(_SLT_AI) void _SLT_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = ((c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14695,6 +14808,7 @@ static HOT(_SLT_PI) void _SLT_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = ((c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14705,6 +14819,7 @@ static HOT(_SLT_PD) void _SLT_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = ((c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14715,6 +14830,7 @@ static HOT(_SLT_DI) void _SLT_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = ((c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14725,6 +14841,7 @@ static HOT(_SLT_IX) void _SLT_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = ((c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14734,6 +14851,7 @@ static HOT(_SLT_AW) void _SLT_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = ((c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14743,6 +14861,7 @@ static HOT(_SLT_AL) void _SLT_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = ((c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14762,6 +14881,7 @@ static HOT(_SGT_AI) void _SGT_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (c->fz && (c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14772,6 +14892,7 @@ static HOT(_SGT_PI) void _SGT_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (c->fz && (c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14782,6 +14903,7 @@ static HOT(_SGT_PD) void _SGT_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (c->fz && (c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14792,6 +14914,7 @@ static HOT(_SGT_DI) void _SGT_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fz && (c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14802,6 +14925,7 @@ static HOT(_SGT_IX) void _SGT_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (c->fz && (c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14811,6 +14935,7 @@ static HOT(_SGT_AW) void _SGT_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (c->fz && (c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14820,6 +14945,7 @@ static HOT(_SGT_AL) void _SGT_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (c->fz && (c->fn ^ c->fv) >= 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -14839,6 +14965,7 @@ static HOT(_SLE_AI) void _SLE_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);
     src = (!c->fz || (c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14849,6 +14976,7 @@ static HOT(_SLE_PI) void _SLE_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry);AREG(ry) = ea + BSTEP(ry);
     src = (!c->fz || (c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,1,12);
 }
@@ -14859,6 +14987,7 @@ static HOT(_SLE_PD) void _SLE_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) - BSTEP(ry);AREG(ry) = ea;
     src = (!c->fz || (c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,1,14);
 }
@@ -14869,6 +14998,7 @@ static HOT(_SLE_DI) void _SLE_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fz || (c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(7,2,16);
 }
@@ -14879,6 +15009,7 @@ static HOT(_SLE_IX) void _SLE_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     const uint32_t ry = op & 7;
     ea = INDEX(AREG(ry));
     src = (!c->fz || (c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(9,2,18);
 }
@@ -14888,6 +15019,7 @@ static HOT(_SLE_AW) void _SLE_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = (!c->fz || (c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(6,2,16);
 }
@@ -14897,6 +15029,7 @@ static HOT(_SLE_AL) void _SLE_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int3
     uint32_t src;
     ea = F32();
     src = (!c->fz || (c->fn ^ c->fv) < 0) ? 0xFF : 0;
+    FIRST(8);
     WR8(ea,src);
     NEXT(8,3,20);
 }
@@ -20616,6 +20749,7 @@ static RARE void _MOVEfromSR_AI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32
     PRIVILEGED10();
     ea = AREG(ry);
     src = CPUGetSR();
+    FIRST(16);
     WR16(ea,src);
     NEXT(10,1,12);
 }
@@ -20637,6 +20771,7 @@ static RARE void _MOVEfromSR_PI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32
     PRIVILEGED10();
     ea = AREG(ry);AREG(ry) = ea + 2;
     src = CPUGetSR();
+    FIRST(16);
     WR16(ea,src);
     NEXT(10,1,12);
 }
@@ -20658,6 +20793,7 @@ static RARE void _MOVEfromSR_PD(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32
     PRIVILEGED10();
     ea = AREG(ry) - 2;AREG(ry) = ea;
     src = CPUGetSR();
+    FIRST(16);
     WR16(ea,src);
     NEXT(11,1,14);
 }
@@ -20679,6 +20815,7 @@ static RARE void _MOVEfromSR_DI(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32
     PRIVILEGED10();
     ea = AREG(ry) + (uint32_t)(int32_t)(int16_t)F16();
     src = CPUGetSR();
+    FIRST(16);
     WR16(ea,src);
     NEXT(11,2,16);
 }
@@ -20700,6 +20837,7 @@ static RARE void _MOVEfromSR_IX(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32
     PRIVILEGED10();
     ea = INDEX(AREG(ry));
     src = CPUGetSR();
+    FIRST(16);
     WR16(ea,src);
     NEXT(13,2,18);
 }
@@ -20720,6 +20858,7 @@ static RARE void _MOVEfromSR_AW(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32
     PRIVILEGED10();
     ea = (uint32_t)(int32_t)(int16_t)F16();
     src = CPUGetSR();
+    FIRST(16);
     WR16(ea,src);
     NEXT(10,2,16);
 }
@@ -20739,6 +20878,7 @@ static RARE void _MOVEfromSR_AL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32
     PRIVILEGED10();
     ea = F32();
     src = CPUGetSR();
+    FIRST(16);
     WR16(ea,src);
     NEXT(12,3,20);
 }

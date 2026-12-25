@@ -92,7 +92,7 @@ An ADF is changed. A ZIP or an ADZ isn't : what was written is kept as an ADF in
 
 1. Try it with one drive, at a real one's speed.
 2. Try no fast RAM.
-3. **Try it as an A500** : Machine, in the menu. Many older games fail on a real A1200. Of 70 that showed nothing here on the A1200, 46 show something on the A500.
+3. **Try it as an A500** : Machine, in the menu. Many older games fail on a real A1200. Of 70 that ended with nothing on the screen on the A1200, 37 run on the A500, and most of the rest get to a menu.
 4. `validation.md` says what was tried.
 
 ## Controlling it from the PC

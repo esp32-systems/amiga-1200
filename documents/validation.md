@@ -26,6 +26,8 @@ Programs from outside, on the PC unless it says the board. Tests of the emulator
 - **Dream Zone, Chambers of Shaolin, Clystron, Panza Kick Boxing and Future Basket** differ from FS-UAE, or did. Each was followed to its cause, which is in the game : `limits.md`, "Games that fail by themselves".
 - **AnotherWorld** lost the left of its introduction : its window's right is past the end of a line, so on an Amiga it is never shut. That was a fault here, and is mended. `pictures.py stays` compares such windows, and the last place that shuts one ($1C7) is FS-UAE's too.
 
+**The 70 were tried as an A500 too.** 37 run. The others were put beside FS-UAE's A500, and do the same : most wait at a menu for a key that isn't pressed. Body Blows Galactic needs 1MB of chip RAM, and fails in both.
+
 **309 more ended on a picture that did not change**, and were put beside FS-UAE too, the least alike first. Nine of the 13 sheets were looked at (the other four are of the most alike). Nearly all are the same : a menu, a language to choose, a disk to put in, or the Workbench. The differences :
 
 - **Starglider 2, Brides of Dracula** : mistakes here, now put right (below).

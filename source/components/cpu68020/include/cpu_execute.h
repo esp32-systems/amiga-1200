@@ -83,6 +83,14 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
     if (LIKELY(_a < c->limit && !(_a & 1))) { const WORD16 *_p = (WORD16 *)(c->chip + _a); \
         _v = ((uint32_t)_p[0] << 16) | _p[1];cyc -= LONGS * c->chipWait; } \
     else { c->cyc = cyc;_v = SLOW1(cpuRead32,_a);cyc = c->cyc; } _v; })
+//
+//      A 68000 reads first even when it is only going to write. ICR, for one, is cleared by that : 1943's keyboard does it.
+//
+#ifdef CPU_68000
+#define FIRST(bits) ((void)RD##bits(ea))
+#else
+#define FIRST(bits)
+#endif
 
 #define WR8(address,data)  { uint32_t _a = (address),_d = (data); \
     if (LIKELY(_a < c->limit)) { *(BYTE8 *)(c->chip + (_a ^ 1)) = _d;cyc -= c->chipWriteWait; } \

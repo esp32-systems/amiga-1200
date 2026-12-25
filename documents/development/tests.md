@@ -10,6 +10,7 @@ They run on the PC, and need the PC version built first (`make emulator` in `sou
 | `make -C source/components/floppy/test test` | A decoder in Python | 11 seconds | Tracks, signals, ZIPs, and damaged ones |
 | `source/tests/pictures/pictures.py` | FS-UAE | 17 seconds | The picture, each pixel, and the blitter in place. The first time is longer, as FS-UAE has to draw its own |
 | `source/tests/pictures/times.py` | FS-UAE | A second, or a minute the first time | How long 21 kinds of thing take |
+| `source/tests/pictures/memory.py` | FS-UAE's A500 | A second, or 10 the first time | What is where in an A500's memory, and when the blitter is busy |
 | `source/tests/pictures/turbo.py` | Itself | A second | The same with turbo. After `times.py` |
 | `source/tests/sound/notes.py` | FS-UAE | 23 seconds | Frequencies and levels |
 | `source/tests/sound/music.py` | FS-UAE | A minute | A game's tune, after `games.py` |
@@ -29,7 +30,7 @@ What follows is what each found, as of 25th December 2026.
 |---|---|
 | Random programs against Musashi's 68EC020, all of memory and the registers compared after each instruction | 10 million instructions, every handler tried. One differs, below |
 | The QL project's 68000 tests (SingleStepTests), for what is the same on both | 746,649 passed, none failed. 253,411 don't apply |
-| The same as a 68000, address errors and cycles too | 1,000,057 passed, none failed, 3 are wrong in the suite. The cycles are the same but for DIV (not compared), CHK, and ADDQ.L and SUBQ.L to an address register (8, where the suite has 6) |
+| The same as a 68000 : cycles, and all that an address error leaves (the frame, and the registers) | 1,000,057 passed, none failed, 3 are wrong in the suite. The cycles are the same but for DIV (not compared), CHK, and ADDQ.L and SUBQ.L to an address register (8, where the suite has 6) |
 | Frames, tracing, the three stacks, control registers, odd addresses, from Motorola's manual | 108 of 108 |
 | The disassembler against Musashi's : lengths and names | 2,842,500 of 2,842,500 |
 | The board against the PC : a sum of the registers after each of 599,350 random instructions | The same, 778DDB0B |
