@@ -2,6 +2,7 @@
   -adf0 ... -adf3 <file>  a disk, from the PC, not the storage
   -hd0 -hd1 <file>   a hard drive (HDF), on the storage
   -rom <file>        another Kickstart (from the PC, not the storage)
+  -chip <n>          kilobytes of an A500's chip RAM : 512 or 1024
   -fast <n>          megabytes of fast RAM : 0, 1, 2, 4 or 8
   -machine <n>       1200, or 500 for an A500 with Kickstart 1.3 and 1MB
   -turbo <n>         the CPU's speed only, 1 to 8 times

@@ -31,6 +31,7 @@ typedef struct {
     int64_t due[EVENT_COUNT];                                                       // When each is next to be done
     int64_t lineStart;                                                              // When the present line began
     bool isOld;                                                                     // An A500's chips, and not an A1200's
+    bool isBigAgnus;                                                                // An A500's later Agnus, for 1MB of chip RAM
     uint32_t mask;                                                                  // What an address for the chips can be, and even
     uint16_t high;                                                                  // The bits there are in the top half of an address
 } CHIPSET;

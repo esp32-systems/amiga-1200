@@ -244,7 +244,7 @@ uint16_t KEEPINRAM(ALCRead)(int reg) {
     switch (reg) {
         case 0x002: return (alice.dmacon & 0x07FF) | (alice.blit.busy ? 0x4000 : 0) | (alice.blit.zero ? 0x2000 : 0);
         case 0x004: {                                                               // VPOSR : an A1200's Alice, PAL, or an A500's first Agnus
-            return (alice.isLong ? 0x8000 : 0) | (bus.isOld ? 0 : 0x2300) | ((alice.line >> 8) & 7);
+            return (alice.isLong ? 0x8000 : 0) | (bus.isBigAgnus ? 0x2000 : bus.isOld ? 0 : 0x2300) | ((alice.line >> 8) & 7);
         }
         case 0x006: return ((alice.line & 0xFF) << 8) | BUSBeam();
         case 0x00A: return CTRReadPort(0);
@@ -263,7 +263,8 @@ uint16_t KEEPINRAM(ALCRead)(int reg) {
 //
 static bool _IsOld(int reg,uint16_t *d) {
     switch (reg) {
-        case 0x05A: case 0x05C: case 0x05E: case 0x106: case 0x10C: case 0x10E: case 0x1DC: case 0x1E4: case 0x1FC: return false;
+        case 0x05A: case 0x05C: case 0x05E: case 0x1DC: return bus.isBigAgnus;      // (Its big blits)
+        case 0x106: case 0x10C: case 0x10E: case 0x1E4: case 0x1FC: return false;
         case 0x100: *d &= 0xFF0E;break;                                             // No eighth plane, or super high resolution
         case 0x102: *d &= 0x00FF;break;
         case 0x104: *d &= 0x007F;break;

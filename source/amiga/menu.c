@@ -178,15 +178,17 @@ static void _ChangeMachine(int direction) {
     if (APPChangeModel(model)) _Say("It is an A%d now, just turned on",model); else _Say("The A%d's ROM isn't in /roms/amiga",model);
 }
 
-static void _Fast(char *buffer,int size) {
-    const char *usual = (AMIGetModel() == 500) ? "1M" : "2M";
-    if (AMIGetFast() == 0) snprintf(buffer,size,"%s",usual); else snprintf(buffer,size,"%s and %dM fast",usual,(int)(AMIGetFast() >> 20));
+static void _Fast(char *buffer,int size) { if (AMIGetFast() == 0) snprintf(buffer,size,"None"); else snprintf(buffer,size,"%dM",(int)(AMIGetFast() >> 20)); }
+static void _Chip(char *buffer,int size) { snprintf(buffer,size,"%s",(AMIGetModel() != 500) ? "2M" : (AMIGetChip() == 1024) ? "1M, and 512K more" : "512K, and 512K more"); }
+static void _ChangeChip(int direction) {
+    if (AMIGetModel() != 500) { _Say("Only the A500's can be changed");return; }
+    AMISetChip(AMIGetChip() == 1024 ? 512 : 1024);_Say("Turn it off and on now");
 }
 static void _ChangeFast(int direction) {
     static const int sizes[] = { 0,1,2,4,8 };
     int i = 0;
     while (i < 4 && sizes[i] < (AMIGetFast() >> 20)) i++;
-    AMISetFast(sizes[(i + direction + 5) % 5] << 20);_Say("Restart it now");
+    AMISetFast(sizes[(i + direction + 5) % 5] << 20);_Say("Turn it off and on now");
 }
 
 static void _Turbo(char *buffer,int size) { if (AMIGetTurbo() == 1) snprintf(buffer,size,"%s",(AMIGetModel() == 500) ? "68000, 7MHz" : "68020, 14MHz"); else snprintf(buffer,size,"%d times as quick",AMIGetTurbo()); }
@@ -256,7 +258,8 @@ static const ITEM items[] = {
     { "Restart",NULL,NULL,_Reset },
     { "Off and on again",NULL,NULL,_PowerOff },
     { "Machine",_Machine,_ChangeMachine,NULL },
-    { "Memory",_Fast,_ChangeFast,NULL },
+    { "Chip RAM",_Chip,_ChangeChip,NULL },
+    { "Fast RAM",_Fast,_ChangeFast,NULL },
     { "Processor",_Turbo,_ChangeTurbo,NULL },
     { "Speed",_Speed,_ChangeSpeed,NULL },
     #ifndef RUNTIME

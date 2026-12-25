@@ -15,7 +15,7 @@
 //      BFE001  CIA A, odd bytes                                E80000  Autoconfig
 //      E00000  The ROM again                                   F80000  Kickstart
 //
-//      An A500 has 512K of chip RAM, which is there four times, and 512K more at C00000. It has no Gayle.
+//      An A500 has 512K of chip RAM, which is there four times, or 1MB, there twice. It has 512K more at C00000, and no Gayle.
 //
 
 #include <string.h>
@@ -33,6 +33,7 @@ AMIMACHINE amiga;
 CHIPSET bus;
 
 static uint32_t wantedFast = 0;
+static uint32_t wantedChip = AMI_OLD_CHIP;
 static int wantedModel = 1200;
 static bool fastIsConfigured;                                                       // Kickstart has said where it is
 
@@ -168,8 +169,8 @@ static void KEEPINRAM(_Write)(uint32_t a,uint32_t d,int size) {
  */
 void AMISetOverlay(bool on) {
     amiga.overlay = on;
-    if (bus.isOld) for (int i = 0;i < 32;i += AMI_OLD_CHIP >> 16) CPUSetPages(i,AMI_OLD_CHIP >> 16,bus.chip,bus.chip);
-    else CPUSetPages(0,32,bus.chip,bus.chip);
+    const int pages = amiga.chipSize >> 16;
+    for (int i = 0;i < 32;i += pages) CPUSetPages(i,pages,bus.chip,bus.chip);
     if (on) CPUSetPages(0,8,amiga.rom,bus.chip);
     CPUShowChip(!on);
     CPUSetPC(CPUGetPC());                                                           // (It may be running there.)
@@ -197,6 +198,8 @@ void AMISetModel(int model) { wantedModel = (model == 500) ? 500 : 1200; }
 uint32_t AMIGetFast(void) { return wantedFast; }
 
 bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
+int AMIGetChip(void) { return wantedChip >> 10; }
+void AMISetChip(int kilobytes) { wantedChip = (kilobytes == 1024) ? AMI_OLD_CHIP * 2 : AMI_OLD_CHIP; }
 
 //
 //      A program that goes wrong can run off the end of its memory. The CPU only looks for that each time it is started, so there
@@ -269,12 +272,13 @@ void AMIReset(bool isCold) {
             if (wantedFast != 0 && (amiga.fast = _Allocate(wantedFast)) != NULL) amiga.fastSize = wantedFast;
         }
         if (amiga.fast != NULL) memset(amiga.fast,0,amiga.fastSize);
-        bus.isOld = wantedModel == 500;bus.high = bus.isOld ? (AMI_OLD_CHIP - 1) >> 16 : 0x1F;
-        bus.mask = (bus.isOld ? AMI_OLD_CHIP : BUS_CHIP_SIZE) - 2;
+        bus.isOld = wantedModel == 500;amiga.chipSize = bus.isOld ? wantedChip : BUS_CHIP_SIZE;
+        bus.isBigAgnus = bus.isOld && amiga.chipSize > AMI_OLD_CHIP;
+        bus.high = (amiga.chipSize - 1) >> 16;bus.mask = amiga.chipSize - 2;
         if (bus.isOld && amiga.slow == NULL) amiga.slow = _Allocate(AMI_OLD_SLOW);  // (NULL : it does without)
         if (!bus.isOld) { free(amiga.slow);amiga.slow = NULL; }
         if (amiga.slow != NULL) memset(amiga.slow,0,AMI_OLD_SLOW);
-        CPUSetModel(bus.isOld,bus.isOld ? AMI_OLD_CHIP : BUS_CHIP_SIZE);
+        CPUSetModel(bus.isOld,amiga.chipSize);
     }
     _ResetDevices();
     CPUReset();

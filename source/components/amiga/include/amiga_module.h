@@ -20,11 +20,12 @@
 
 #define AMI_CPU_CYCLES      (4)                                                     // 68020 cycles in one
 #define AMI_ROM_SIZE        (0x80000)
-#define AMI_OLD_CHIP        (0x80000)                                               // An A500 : its chip RAM,
+#define AMI_OLD_CHIP        (0x80000)                                               // An A500 : its chip RAM, or twice that,
 #define AMI_OLD_SLOW        (0x80000)                                               // and what is in its trapdoor
 
 typedef struct {
     uint8_t *rom,*fast,*slow;                                                       // Words in the host's order
+    uint32_t chipSize;
     uint32_t fastSize;                                                              // 0, or up to 8MB
     int64_t cpuTime;                                                                // In CPU cycles : before the run it is in
     int64_t runsTo;                                                                 // The CPU is running, up to here (or 0)
@@ -40,6 +41,8 @@ int AMIGetModel(void);                                                          
 void AMISetModel(int model);                                                        // From the next cold reset, which needs its ROM first
 uint32_t AMIGetFast(void);                                                          // What it is to be
 bool AMISetFast(uint32_t size);                                                     // From the next reset
+int AMIGetChip(void);                                                               // An A500's chip RAM, in K : 512 or 1024
+void AMISetChip(int kilobytes);                                                     // From the next cold reset
 void AMIReset(bool isCold);
 void AMIRunFrame(bool draw);
 void AMISetOverlay(bool on);

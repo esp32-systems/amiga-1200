@@ -64,6 +64,7 @@ static const struct {
     void (*set)(int value);
 } settings[] = {
     { "machine",500,1200,AMIGetModel,AMISetModel },
+    { "chip",512,1024,AMIGetChip,AMISetChip },                                      // An A500's, in K
     { "fast",0,8,_GetFast,_SetFast },                                               // Megabytes
     { "turbo",1,8,AMIGetTurbo,AMISetTurbo },
     { "drives",1,4,FLPGetDrives,FLPSetDrives },

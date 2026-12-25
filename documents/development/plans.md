@@ -314,10 +314,10 @@ Asked for by the owner on 25th December 2026, after Rainbow Islands crashed : it
 
 Phases 15 to 18 were asked for by the owner on 25th December 2026, for the version after v1.0 : "add enhancements ; 1Mb Chip RAM, more Fast RAM if sensible, NTSC support optionally, have a directory in the SDCard that operates as a Hard Drive without any encoding, extended to the A500, and if it will work, the CD32". All of them are off unless chosen, so what works now stays as it is, byte for byte.
 
-- [ ] An A500 with 1MB of chip RAM, and the Agnus that goes with it. The 512K at $C00000 stays.
-- [ ] Fast RAM on the A500 too, 0 to 8MB.
-- [ ] Is more than 8MB sensible on the A1200 ? Its 68EC020 has 24 address lines, and 8MB fills the space for it. More needs another processor's addresses, and the board has 32MB for everything. Looked at, and the answer written here.
-- [ ] **Done when** Kickstart 1.3 and 3.1 find each size, Body Blows Galactic starts on the A500, and the speeds on the board are known.
+- [x] An A500 with 1MB of chip RAM, and the Agnus that goes with it. The 512K at $C00000 stays.
+- [x] Fast RAM on the A500 too, 0 to 8MB. (It was there already, found by the same autoconfig. Kickstart 1.3 finds 8MB.)
+- [x] Is more than 8MB sensible on the A1200 ? **No.** Its 68EC020 has 24 address lines, so all there is ends at $FFFFFF, and 8MB fills the space that autoconfig has for RAM. More would need a 68020 with all its addresses, which every memory access would pay for in speed, and Kickstart would need telling of it. Nothing in the collection is known to want it.
+- [ ] **Done when** Kickstart 1.3 and 3.1 find each size, Body Blows Galactic starts on the A500 (it does : its logo, and then a black screen, as in FS-UAE's with 1MB), and the speeds on the board are known.
 
 ### 16. NTSC
 
