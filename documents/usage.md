@@ -76,7 +76,7 @@ The Amiga stops while it is open. Arrow keys move and change, Return chooses, De
 - **Memory** is the 2MB of chip RAM (an A500 has 1MB), and 0 to 8MB of fast RAM. Both hard drives and memory need a restart.
 - **Processor** is turbo.
 - **Display** (the board) is 50Hz or 60Hz. Only 50Hz scrolls smoothly, but not every monitor shows it. RETURN twice restarts the board with the other. If you see the picture, press RETURN to keep it. If not, it goes back by itself.
-- **First joystick** is the port of the first gamepad. Nearly every game wants port 2.
+- **First gamepad** is the port of the first gamepad. Nearly every game wants port 2.
 - **Arrow keys** can be a joystick, with Right Ctrl and Right Alt as its buttons.
 - **Stereo** is how far apart the channels are. 0% is mono, which the board's socket is anyway.
 

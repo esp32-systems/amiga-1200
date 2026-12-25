@@ -263,7 +263,7 @@ static const ITEM items[] = {
     { "Display",_Display,NULL,_SwitchDisplay },
     #endif
     { NULL,NULL,NULL,NULL },
-    { "First joystick",_Pads,_ChangePads,NULL },
+    { "First gamepad",_Pads,_ChangePads,NULL },
     { "Arrow keys",_Keys,_ChangeKeys,NULL },
     { "Volume",_Volume,_ChangeVolume,NULL },
     { "Stereo",_Stereo,_ChangeStereo,NULL },

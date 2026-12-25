@@ -13,7 +13,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 It can be used, but is shared, so wait if it is busy. The faults below come first (the owner, 25th December 2026).
 
 - Ten seconds of Populous, Defender of the Crown, and Pinball Illusions' table and introduction again. Part of that introduction dropped frames once. Thirteen others were measured (`limits.md`).
-- A real gamepad, in play.
 - UFO. A whole hard drive, not one partition. `/roms/amiga/kick.rom`.
 - The menu's Machine, and the version with the end of memory mended : the board has the one before.
 
