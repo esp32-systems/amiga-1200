@@ -10,6 +10,8 @@
 // *******************************************************************************************
 
 #include "storage_module.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "storage_module_local.h"
 
 #define MAXFILESDIRS    (14)                                                        // Max # of files/directories open.
@@ -23,10 +25,15 @@ struct _filedirRecord {
                                                                                     // has a sector (4K) in it.
 } fsObject[MAXFILESDIRS];
 
+static SemaphoreHandle_t lock = NULL;
+void FSTakeLock(void) { if (lock != NULL) xSemaphoreTakeRecursive(lock,portMAX_DELAY); }
+void FSGiveLock(int *unused) { if (lock != NULL) xSemaphoreGiveRecursive(lock); }
+
 /**
  * @brief      Initialise the file system wrapper.
  */
 void FSInitialise(void) {
+    if (lock == NULL) lock = xSemaphoreCreateRecursiveMutex();
     for (int i = 0;i < MAXFILESDIRS;i++) fsObject[i].type = Unused;                 // Set all file/dir records to unused.
 }
 

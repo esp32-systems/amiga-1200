@@ -4,10 +4,13 @@ Compared with an A1200 as it was sold : 2MB, one floppy drive, no hard drive. Wh
 
 | | Stock | Here |
 | --- | --- | --- |
+| Chip RAM | An A500 has 512K | **1MB for the A500**, if chosen |
 | Fast RAM | None | **0, 1, 2, 4 or 8MB**, found by autoconfig as a real board's is. None unless chosen |
 | 68020 | 14.2MHz | **Turbo**, 2 to 8 times. Only the CPU is faster. The board can't always keep up with it (`limits.md`) |
 | Floppy drives | One | **One to four**, and up to 16 times as fast |
 | Hard drives | An extra | **Two**, each a file. New ones are made in the menu |
+| A directory as a drive | None | **`/amiga/drive`** on the card, with its files as they are. On the A500 too |
+| Television | PAL or NTSC, as sold | **Either**, changed in the menu |
 
 - **A disk is a file** : ADF, ADZ, or in a ZIP. F11 changes to the next one.
 - **What is written to a ZIP or ADZ is kept beside it**, so the original is never spoilt.

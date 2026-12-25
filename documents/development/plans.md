@@ -295,7 +295,7 @@ The owner, 25th December 2026 : "make this fit the standards in /aux/systems/com
 - [x] The documents : `roms.md`, `install.md`, `todo.md`, and here `aistatus.md`, `hardware.md`, `sources.md`, `changes.md`, `tests.md` and `github.md`.
 - [x] It builds, and its tests pass, from a clone with nothing else.
 - [x] No ROM or Workbench in any commit. (The history was written again. The old one is kept, outside this directory.)
-- [ ] **When the board can be used** : its ROM on the SD card, the same games at the same speed, and the screen that asks for the ROM.
+- [x] **When the board can be used** : its ROM on the SD card, the same games at the same speed, and the screen that asks for the ROM. (Seventeen games keep 49.9 to 50 frames a second.)
 
 ### 14. An A500 as well
 
@@ -328,12 +328,12 @@ Phases 15 to 18 were asked for by the owner on 25th December 2026, for the versi
 
 ### 17. A directory as a hard drive
 
-`/amiga/drive` on the SD card is a hard drive, DH0 or whichever is free. Its files are ordinary ones, so a PC can put them there, and nothing is packed in an image.
+`/amiga/drive` on the SD card is a hard drive, SD0. Its files are ordinary ones, so a PC can put them there, and nothing is packed in an image.
 
-- [ ] A board found by autoconfig, with its own small ROM in 68000 code, that adds the device to AmigaDOS and can start from it. The code is written here, not taken from UAE. (Kickstart 1.3 and later can start from one.)
-- [ ] The file system : AmigaDOS's packets, answered in C from the storage component. Reading, writing, making, renaming, deleting, listing, and how much is free.
-- [ ] What FAT can't keep (protection bits, comments, some letters in names) goes in a small text file beside them.
-- [ ] On the A1200 and the A500.
+- [x] A board found by autoconfig, with its own small ROM in 68000 code, that adds the device to AmigaDOS and can start from it. The code is written here, not taken from UAE. (Kickstart 1.3 and later can start from one.)
+- [x] The file system : AmigaDOS's packets, answered in C from the storage component. Reading, writing, making, renaming, deleting, listing, and how much is free.
+- [x] What FAT can't keep (protection bits, comments, some letters in names) goes in a small text file beside them.
+- [x] On the A1200 and the A500.
 - [ ] **Done when** Workbench 1.3 and 3.1 start from a directory, a game's loose files run from one, files written by the Amiga read back the same on a PC, and pulling the power out loses no more than what was being written.
 
 ### 18. The CD32

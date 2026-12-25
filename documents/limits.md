@@ -7,7 +7,6 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 - **A 68020's cache as it really is.** Only its speed is there, roughly.
 - **A floating point unit or an MMU.** An A1200 has neither.
 - **PCMCIA, the serial and parallel ports, and light pens.** Programs find them there with nothing connected.
-- **NTSC.** It is always a PAL Amiga.
 - **DMS and IPF disks, and RP2 files.** 45 DMS and 6 IPF are in the collection. ADF, ADZ, ZIPs of them, and extended ADFs (read only) are what it knows.
 - **LHA files**, or games as loose files.
 - **Encoded ROMs**, as some editions of Amiga Forever have (`roms.md`).
@@ -17,7 +16,8 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 - **Nearly right in time, not cycle exact.** On average programs take what they do in FS-UAE's A1200, but some kinds are 20 to 30% out, and more under a heavy picture (`todo.md`).
 - **A blit is finished as soon as it starts**, though it stays busy for its proper time. A program that changes what is being copied meanwhile would see a difference.
 - **Changing BPLCON0 in the middle of a line's fetch** is right at every clock in low resolution, but can be one fetch out in high (`todo.md`). Changing BPLCON1 there is one pixel from FS-UAE.
-- **The picture is 256 lines**, from line 44, and the usual width with some border. More overscan than that isn't seen.
+- **The directory drive** isn't a disk with blocks, so programs that repair or format disks can't use it. Links and record locking aren't there, a program isn't told when a file changes, and it never says it has more than 2GB. If the power goes while a `.amiga` file is being written, the comments and protection in that directory can be lost, but not the files.
+- **The picture is 256 lines**, from line 44 (240 from line 24 for NTSC), and the usual width with some border. More overscan than that isn't seen.
 - **Turbo makes only the 68020 faster.** A program that times itself by counting instructions goes wrong with it.
 - **60Hz displays** show one frame in five twice, so scrolling judders. "Display" in the menu makes it 50Hz, if the monitor can.
 - **The board's sound socket is mono.**
@@ -35,7 +35,7 @@ These have faults of their own, mostly put there by whoever cracked them, and de
 
 ## Games on the board
 
-Thirteen of these were measured again after the chips' shared header and the ROM as a file (Paradroid 90, Project-X, Super Stardust, Pinball Dreams, Deluxe Galaga, Aladdin, Banshee, Roadkill, Chaos Engine, Guardian, Civilization, Diggers and Breathless), and all kept 49.9 to 50 frames, with at most 84% of core 0. Rainbow Islands, as an A500, keeps 50 with 71%.
+Thirteen of these were measured again after the chips' shared header and the ROM as a file (Paradroid 90, Project-X, Super Stardust, Pinball Dreams, Deluxe Galaga, Aladdin, Banshee, Roadkill, Chaos Engine, Guardian, Civilization, Diggers and Breathless), and all kept 49.9 to 50 frames, with at most 84% of core 0. Rainbow Islands, as an A500, keeps 50 with 71%. Populous, Defender of the Crown, UFO, and Pinball Illusions from its introduction to a table (28 times), were measured with v1.0's code : none was below 49.9. UFO's introduction is the busiest, at 91% of core 0.
 
 At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Core 0 is the Amiga, and core 1 the picture. Frames are those the Amiga did, and those that were shown.
 

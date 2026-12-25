@@ -376,9 +376,10 @@ def Measure(link,seconds,speed,cores):
         if paused:
             link.Command("PAUSE")
     us,cycles,busy,frames,drawn = [b[i] - a[i] for i in range(5)]
+    rate = 59.94 if link.Command("BUILD").split()[0] != "0" else FRAME_RATE
     print("{0} for {1:.1f} seconds".format("Flat out" if speed == 0 else "{0} times real speed".format(speed),us / 1e6))
     print("  Frames          : {0:.1f} a second ({1:.2f} times real speed), {2:.1f} of them drawn".format(
-        frames * 1e6 / us,frames * 1e6 / us / FRAME_RATE,drawn * 1e6 / us))
+        frames * 1e6 / us,frames * 1e6 / us / rate,drawn * 1e6 / us))
     print("  The CPU         : {0:.2f}MHz".format(cycles / us))
     print("  The machine     : {0:.1f}% of core 0, and of the rest, control, USB and waiting".format(busy * 100 / us))
     print("  Memory free     : {0}K on the chip".format(b[5] // 1024))
@@ -465,7 +466,8 @@ def Main():
   reset [cold]                  reset, or as if it had been switched off
   sound                         what was played in the last 10ms
   machine [n]                   which it is, 1200 or 500 (an A500, from its own ROM)
-  build [pal|ntsc] [fast] [chip]   the television, megabytes of fast RAM, and K of an A500's chip RAM, from reset cold
+  build [pal|ntsc] [fast] [chip] [0|1]   the television, megabytes of fast RAM, K of an A500's chip RAM,
+                                and the directory drive, from reset cold
   turbo [n]                     the CPU's speed, 1 to 8 times
   drive [drive] [name]          the same for the hard drives, 0 and 1 : an HDF. Then reset cold
   disk [drive] [name]           what is in the drives, or change it : an ADF, or - for none
@@ -592,10 +594,10 @@ def Run(link,words,args):
         is_ = int(link.Command("MACHINE"),16);print("An A{0}".format(is_))
         if words and str(is_) != words[0].upper().lstrip("A"): raise ControlError("The other's ROM isn't in /roms/amiga")
     elif command == "build":
-        Need(words,0,3,"build [pal | ntsc] [fast megabytes] [chip K]")
+        Need(words,0,4,"build [pal | ntsc] [fast megabytes] [chip K] [0 | 1 : the directory drive]")
         if words: words[0] = "1" if words[0].lower() == "ntsc" else "0"
-        ntsc,fast,chip = [ int(n,16) for n in link.Command("BUILD",*[ "{0:X}".format(int(w)) for w in words ]).split() ]
-        print("{0}, {1}M of fast RAM, and {2}K of chip RAM as an A500{3}".format("NTSC" if ntsc else "PAL",fast,chip," : from reset cold" if words else ""))
+        ntsc,fast,chip,files = [ int(n,16) for n in link.Command("BUILD",*[ "{0:X}".format(int(w)) for w in words ]).split() ]
+        print("{0}, {1}M of fast RAM, {2}K of chip RAM as an A500, and {3} directory drive{4}".format("NTSC" if ntsc else "PAL",fast,chip,"the" if files else "no"," : from reset cold" if words else ""))
     elif command == "turbo":
         Need(words,0,1,"turbo [n]")
         print("The CPU : {0} times".format(int(link.Command("TURBO",*words),16)))

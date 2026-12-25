@@ -13,7 +13,14 @@
 
 #include "ff.h"
 
-#define CHECKFSAVAILABLE() if (!STGIsAvailable()) return FSERR_STORAGE              // Error if there is no card (key).
+//
+//      Files are used from both cores, and FatFs only looks after its own part of that. So each function has this to itself
+//      until it returns, however it does. One can call another.
+//
+void FSTakeLock(void);
+void FSGiveLock(int *unused);
+#define FSLOCK() int fsLock __attribute__((cleanup(FSGiveLock))) = 0;FSTakeLock()
+#define CHECKFSAVAILABLE() FSLOCK();if (!STGIsAvailable()) return FSERR_STORAGE     // Error if there is no card (key).
 
 //
 //      Whichever it is, the card or the key is FatFs drive 0, "0:", the default drive.

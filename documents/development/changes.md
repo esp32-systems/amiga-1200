@@ -4,6 +4,16 @@ What has changed, newest first. Commits have the detail.
 
 ## 25th December 2026
 
+### v1.0
+
+It was released, and its repository made public, when its own files had been tried on the PC and the board.
+
+### More memory, NTSC, and a directory as a drive (after v1.0)
+
+- **An A500 can have 1MB of chip RAM.** More than 8MB of fast RAM wasn't sensible : a 68EC020 has 24 address lines, and there is no room for it.
+- **NTSC**, for both machines.
+- **`/amiga/drive` can be a drive**, on both machines, and they can start from it (`../components/folder.md`). Two mistakes, for the next one who writes such a ROM. A library's function was called with Exec's address in A6, which put the drive in the wrong list and wrote over address 4. Kickstart 1.3 has another way in, so only 3.1 crashed. And AmigaDOS gives `C:Dir` with the lock for `C:`, so what is before the `:` is to be left out, and doesn't mean the root.
+
 ### An A500 as well
 
 Rainbow Islands crashed on the board after a few seconds, and does on FS-UAE's A1200 too : it has no room for a 68020's longer interrupt frames. So the emulator can be an A500 : a 68000, the first chips, 1MB and Kickstart 1.3. The menu's Machine changes it, or `-machine 500`, or `control.py machine 500`. The A1200 does what it did, byte for byte, in 12 programs.

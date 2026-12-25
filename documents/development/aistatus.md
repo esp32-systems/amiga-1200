@@ -10,7 +10,7 @@ An emulator of the Amiga 1200, and of an A500 for the games that need one (`bus.
 
 ## Where it is now
 
-**It works, on the PC and the board.** All of the plan's phases are done, but for the owner listening to a tune on the PC, and what `../todo.md` has for the board. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
+**It works, on the PC and the board.** All of the plan's phases are done, but for the owner listening to a tune on the PC. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
 
 ## What to do next
 

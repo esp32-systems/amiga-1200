@@ -15,6 +15,8 @@
 //      Protection, comments and dates that were set are in a text file in the same directory, ".amiga". It is only there if it is
 //      needed, and has a line for each file :
 //
+//      It is written when nothing has been asked for a moment, as copying a directory changes it several times for each file.
+//
 //          <name on the card> <tab> <protection in hex> <tab> <days>,<minutes>,<fiftieths>, or - <tab> <comment>
 //
 
@@ -74,9 +76,22 @@ bool NAMToAmiga(const char *name,char *out) {
 //      One directory's text is kept, as a listing asks for all of it.
 //
 static char *text = NULL,textOf[PATH_SIZE] = "";
-static bool isKept = false;
+static bool isKept = false,isChanged = false;
 
-void EXTForget(void) { free(text);text = NULL;isKept = false; }
+void EXTFlush(void) {
+    char file[PATH_SIZE + 8];
+    if (!isChanged) return;
+    isChanged = false;
+    snprintf(file,sizeof(file),"%s/" EXTRA_NAME,textOf);
+    if (text == NULL || text[0] == '\0') { FSRemove(file);return; }
+    const int32_t handle = FSOpenMode(file,FSMODE_WRITE | FSMODE_CREATE);
+    if (handle < 0) { LOG("Can't write %s",file);return; }
+    const int32_t size = strlen(text);
+    if (FSWrite(handle,text,size) != size) LOG("Can't write all of %s",file);
+    FSClose(handle);
+}
+
+void EXTForget(void) { EXTFlush();free(text);text = NULL;isKept = false; }
 
 static const char *_Split(const char *path,char *directory) {                       // The name, and where it is
     const char *slash = strrchr(path,'/');
@@ -126,7 +141,7 @@ void EXTGet(const char *path,EXTRA *extra) {
 }
 
 bool EXTSet(const char *path,const EXTRA *extra) {
-    char directory[PATH_SIZE],line[FS_MAXFILENAMESIZE + COMMENT_SIZE + 80] = "",file[PATH_SIZE + 8];
+    char directory[PATH_SIZE],line[FS_MAXFILENAMESIZE + COMMENT_SIZE + 80] = "";
     const char *name = _Split(path,directory);
     _Load(directory);
     if (extra != NULL && (extra->bits != 0 || extra->hasDate || extra->comment[0] != '\0')) {
@@ -147,12 +162,6 @@ bool EXTSet(const char *path,const EXTRA *extra) {
     size_t at = before;
     if (at != 0 && now[at - 1] != '\n') now[at++] = '\n';
     strcpy(now + at,line);strcat(now + at,after);
-    free(text);text = now;
-    snprintf(file,sizeof(file),"%s/" EXTRA_NAME,directory);
-    if (now[0] == '\0') return FSRemove(file) >= 0;
-    const int32_t handle = FSOpenMode(file,FSMODE_WRITE | FSMODE_CREATE);
-    if (handle < 0) return false;
-    const int32_t size = strlen(now);
-    const bool ok = FSWrite(handle,now,size) == size;
-    return FSClose(handle) >= 0 && ok;
+    free(text);text = now;isChanged = true;
+    return true;
 }

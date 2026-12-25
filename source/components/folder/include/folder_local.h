@@ -27,4 +27,5 @@ bool NAMToStorage(const char *name,char *out,int size);                         
 bool NAMToAmiga(const char *name,char *out);                                        // and back. false : the Amiga is not to see it
 void EXTGet(const char *path,EXTRA *extra);                                         // What is known of a file, or the usual
 bool EXTSet(const char *path,const EXTRA *extra);                                   // NULL : nothing any more
+void EXTFlush(void);                                                                // Write what was changed
 void EXTForget(void);                                                               // Read it again

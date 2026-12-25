@@ -11,6 +11,8 @@ They run on the PC, and need the PC version built first (`make emulator` in `sou
 | `source/tests/pictures/pictures.py` | FS-UAE | 17 seconds | The picture, each pixel, and the blitter in place. The first time is longer, as FS-UAE has to draw its own |
 | `source/tests/pictures/times.py` | FS-UAE | A second, or a minute the first time | How long 21 kinds of thing take |
 | `source/tests/pictures/memory.py` | FS-UAE's A500 | A second, or 10 the first time | What is where in an A500's memory, and when the blitter is busy |
+| `source/tests/pictures/ntsc.py` | FS-UAE | A second, or 10 the first time | How long lines and frames are, PAL and NTSC |
+| `source/tests/files/directory.py` | The disks themselves | 3 seconds | The directory drive, on both machines : two Workbench disks copied in and out, names, and starting from it |
 | `source/tests/pictures/turbo.py` | Itself | A second | The same with turbo. After `times.py` |
 | `source/tests/sound/notes.py` | FS-UAE | 23 seconds | Frequencies and levels |
 | `source/tests/sound/music.py` | FS-UAE | A minute | A game's tune, after `games.py` |

@@ -115,6 +115,7 @@ int32_t FSGetShortName(char *fileName,char *shortName) {
  * @return     0 or error code.
  */
 int32_t FSCloseDirectory(int32_t handle) {
+    FSLOCK();
     FF_DIR *pDir;
     int32_t err = FSGetValidateHandle(handle,true,(void **)&pDir);                  // Validate the handle and get the directory object.
     if (err != 0) return err;

@@ -1,6 +1,6 @@
 # GitHub, and putting it on the board
 
-The repository is https://github.com/esp32-systems/amiga-1200. It is private until a release's own files have been tried, and then public (the owner, 25th December 2026). `source/scripts/flash.py` fetches from it.
+The repository is https://github.com/esp32-systems/amiga-1200. It is public, since v1.0's own files were tried on 25th December 2026. (A file asked for while it was private went on being "not found" for a few minutes.) `source/scripts/flash.py` fetches from it.
 
 `.github/workflows/build.yml` is the C128's, with the names changed. Each time `main` is pushed (unless only `development` or `components` documents changed) it builds :
 

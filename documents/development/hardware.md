@@ -2,7 +2,7 @@
 
 What the Amiga 1200 has, as this emulator needs it. Bits are numbered from 0. **Checked** means that our version was compared with FS-UAE 3.2.35 running the same program, by the tests in `tests.md`. The rest is from Commodore's and Motorola's manuals, or general knowledge of the machine.
 
-## Timing (PAL)
+## Timing (PAL, and NTSC below)
 
 | | |
 | --- | --- |
@@ -12,6 +12,8 @@ What the Amiga 1200 has, as this emulator needs it. Bits are numbered from 0. **
 | A frame | 313 lines, or 313 and 312 in turn when it is interlaced : 49.92 a second |
 | CIAs | A tenth of a 68000's clock, 709,379Hz : one count in 5 colour clocks |
 | Floppy | 300 turns a minute, 202.7ms once round here (checked by `components/floppy/test`) |
+
+**NTSC** : 3,579,545 colour clocks a second, not 3,546,895. Its lines are 227 and 228 clocks in turn, and a frame has 263 or 262. So there are 59.9 a second. `VPOSR` says which Agnus or Alice it is. A program can change an A1200's with BEAMCON0's bit 5, but not its crystal.
 
 ## Memory
 
@@ -24,7 +26,7 @@ What the Amiga 1200 has, as this emulator needs it. Bits are numbered from 0. **
 | `$DE0000` | Gayle's identity |
 | `$DFxxxx` | The custom chips, all of it (Dennis uses `$DF009C`) |
 | `$E00000`, `$F80000` | Kickstart, 512K. A 256K one is there twice |
-| `$E80000` | Autoconfig |
+| `$E80000` | Autoconfig. The boards are fast RAM, and the directory drive (64K, at `$E90000`), one after the other |
 
 The address is 24 bits.
 

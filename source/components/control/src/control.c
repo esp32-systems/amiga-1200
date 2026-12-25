@@ -65,6 +65,7 @@
 #include "control_module.h"
 #include "hid_module.h"
 #include "hid_module_local.h"
+#include "folder_module.h"
 #include "amiga_module.h"
 #include "alice_module.h"
 #include "paula_module.h"
@@ -96,7 +97,7 @@ static uint32_t lastCommand;
 //
 // *******************************************************************************************
 
-static char *arguments[4];
+static char *arguments[5];
 static int argumentCount;
 
 static int _Digit(char c) {
@@ -390,14 +391,15 @@ static void _Machine(void) {
 }
 
 /**
- * @brief      BUILD [ntsc [fast [chip]]] : PAL or NTSC, megabytes of fast RAM, and K of an A500's chip RAM. From the next cold reset.
+ * @brief      BUILD [ntsc [fast [chip [directory]]]] : PAL or NTSC, megabytes of fast RAM, K of an A500's chip RAM, and the directory drive. From the next cold reset.
  */
 static void _Build(void) {
     uint32_t n;
     if (_Number(1,&n)) AMISetNTSC(n != 0);
     if (_Number(2,&n)) AMISetFast(n << 20);
     if (_Number(3,&n)) AMISetChip(n);
-    _Reply("OK");_AddText(" %X",AMIGetNTSC());_AddText(" %X",AMIGetFast() >> 20);_AddText(" %X",AMIGetChip());
+    if (_Number(4,&n)) FOLSetWanted(n != 0);
+    _Reply("OK");_AddText(" %X",AMIGetNTSC());_AddText(" %X",AMIGetFast() >> 20);_AddText(" %X",AMIGetChip());_AddText(" %X",FOLIsWanted());
 }
 
 static void _Turbo(void) {
@@ -544,7 +546,7 @@ static bool _IsForFiles(const char *word) {
 static void _Execute(void) {
     argumentCount = 0;                                                              // Split into words.
     char *p = command;
-    while (*p != '\0' && argumentCount < 4) {
+    while (*p != '\0' && argumentCount < (int)(sizeof(arguments) / sizeof(arguments[0]))) {
         while (*p == ' ') p++;
         if (*p == '\0') break;
         arguments[argumentCount++] = p;

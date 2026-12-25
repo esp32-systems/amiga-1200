@@ -18,6 +18,9 @@
 //      Reading and writing take the time a quick hard drive would, a piece at a time, so that music and pictures go on. The
 //      process counts for a while, and asks again for the rest.
 //
+//      On the board a card can take longer to write than there is in a frame. So there a task on core 1 does the packets, and
+//      the process is told to ask again until it has finished. The Amiga goes on meanwhile.
+//
 
 #include <string.h>
 #include <stdlib.h>
@@ -26,6 +29,10 @@
 #include "chipset_module.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/semphr.h"
+#include "freertos/idf_additions.h"
 #endif
 
 extern const uint8_t folderROM[];
@@ -488,7 +495,7 @@ static uint32_t _Delete(uint32_t lock,uint32_t name) {
         if (!isEmpty) return _Fail(ERR_NOT_EMPTY);
         char extras[PATH_SIZE + 8];
         snprintf(extras,sizeof(extras),"%s/.amiga",path);
-        FSRemove(extras);EXTForget();
+        EXTForget();FSRemove(extras);
     }
     const int32_t e = FSRemove(path);
     if (e == FSERR_DENIED) return _Fail(info.isDirectory ? ERR_NOT_EMPTY : ERR_DELETE_PROTECTED);
@@ -511,6 +518,7 @@ static uint32_t _Rename(uint32_t fromLock,uint32_t fromName,uint32_t toLock,uint
     for (OPENFILE *f = files;f != NULL;f = f->next) if (strcasecmp(f->path,from) == 0) return _Fail(ERR_IN_USE);
     for (OPENFILE *f = files;f != NULL;f = f->next) if (strncasecmp(f->path,from,n) == 0 && f->path[n] == '/') return _Fail(ERR_IN_USE);
     EXTGet(from,&extra);
+    EXTForget();                                                                    // (It may be of a directory in this one)
     const int32_t e = FSRename(from,to);
     if (e < 0) return _FailStorage(e);
     EXTSet(from,NULL);EXTSet(to,&extra);_Gone(from);EXTForget();
@@ -639,7 +647,7 @@ static uint32_t _Answer(int type,const uint32_t *arg,bool *isMore) {
     return _Fail(ERR_UNKNOWN);
 }
 
-static void _Packet(uint32_t a) {                                                   // A DosPacket
+static bool _Packet(uint32_t a) {                                                   // A DosPacket. true : there is more of it
     uint32_t arg[5];
     bool isMore = false;
     const int type = _Read32(a + 8);
@@ -650,15 +658,67 @@ static void _Packet(uint32_t a) {                                               
     #ifdef FOLDER_LOG
     if (!isMore) LOG("Packet %d : %08X %08X %08X %08X gives %08X %d",type,(unsigned)arg[0],(unsigned)arg[1],(unsigned)arg[2],(unsigned)arg[3],(unsigned)result,(int)result2);
     #endif
-    _SetRegister(REG_MORE,isMore ? PIECE_MS * (bus.isOld ? 390 : 1400) : 0);        // (What each counts to in a millisecond)
-    if (isMore) return;
+    if (isMore) return true;
     moved = 0;
     _Write32(a + 12,result);_Write32(a + 16,result2);
+    return false;
 }
+
+static void _Wait(int us) { _SetRegister(REG_MORE,us * (bus.isOld ? 390 : 1400) / 1000 + (us != 0)); } // (What each counts to in a millisecond)
+
+#ifdef RUNTIME
+static void _Ask(uint32_t a) {
+    const bool isMore = _Packet(a);
+    if (!isMore) EXTFlush();
+    _Wait(isMore ? PIECE_MS * 1000 : 0);
+}
+static void _Hold(void) {}
+static void _LetGo(void) {}
+#else
+
+//
+//      The task. inHand is held while it uses anything here.
+//
+#define POLL_US             (100)                                                   // Ask again after this
+#define QUIET_MS            (300)                                                   // Nothing for this long : write the .amiga
+typedef enum { JOB_NONE,JOB_ASKED,JOB_DONE } JOB;
+static volatile JOB job = JOB_NONE;
+static volatile uint32_t jobPacket;
+static volatile bool jobIsMore;
+static TaskHandle_t worker = NULL;
+static SemaphoreHandle_t inHand = NULL;
+
+static void _Worker(void *arg) {
+    while (true) {
+        const bool isAsked = ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(QUIET_MS)) != 0;
+        xSemaphoreTake(inHand,portMAX_DELAY);
+        if (job == JOB_ASKED) { jobIsMore = _Packet(jobPacket);__sync_synchronize();job = JOB_DONE; }
+        else if (!isAsked) EXTFlush();
+        xSemaphoreGive(inHand);
+    }
+}
+
+static void _Start(uint32_t a) { jobPacket = a;__sync_synchronize();job = JOB_ASKED;xTaskNotifyGive(worker); }
+
+static void _Ask(uint32_t a) {
+    if (job == JOB_NONE) { _Start(a);_Wait(POLL_US); }
+    else if (job == JOB_DONE) {
+        __sync_synchronize();
+        if (jobIsMore) { _Start(a);_Wait(PIECE_MS * 1000); } else { job = JOB_NONE;_Wait(0); }
+    }
+}
+
+static void _Hold(void) {                                                           // Nothing is being done, until _LetGo
+    if (inHand == NULL) return;
+    xSemaphoreTake(inHand,portMAX_DELAY);
+    job = JOB_NONE;
+}
+static void _LetGo(void) { if (inHand != NULL) xSemaphoreGive(inHand); }
+#endif
 
 void FOLWrite(uint32_t a,uint32_t d) {
     switch (a & 0xFFFF) {
-        case REG_PACKET:    _Packet(d);break;
+        case REG_PACKET:    _Ask(d);break;
         case REG_SPARE:     spare = d;break;
         case REG_VOLUME:    volume = d;port = _Read32((d << 2) + 8);break;
     }
@@ -678,7 +738,7 @@ void FOLSetWanted(bool on) {
 bool FOLIsThere(void) { return isThere; }
 uint8_t *FOLGetBoard(void) { return board; }
 
-void FOLReset(bool on) {
+static void _Reset(bool on) {
     while (locks != NULL) { LOCK *l = locks;locks = l->next;_FreeListing(l->listing);free(l); }
     while (files != NULL) { OPENFILE *f = files;files = f->next;_CloseStorage(f);free(f); }
     spare = volume = port = moved = 0;
@@ -693,7 +753,13 @@ void FOLReset(bool on) {
         #endif
     }
     if (piece == NULL) piece = malloc(PIECE);
-    if (board == NULL || piece == NULL) { LOG("There isn't the memory for the directory drive");return; }
+    bool ok = board != NULL && piece != NULL;
+    #ifndef RUNTIME
+    if (inHand == NULL) inHand = xSemaphoreCreateMutex();
+    if (ok && inHand != NULL && worker == NULL) xTaskCreatePinnedToCoreWithCaps(_Worker,"folder",8192,NULL,2,&worker,1,MALLOC_CAP_SPIRAM); // Below the drawing and sound
+    ok = ok && worker != NULL;
+    #endif
+    if (!ok) { LOG("There isn't the memory for the directory drive");return; }
     for (uint32_t i = 0;i < folderROM_size;i++) board[(FOL_ROM_AT + i) ^ 1] = folderROM[i];
     FSOBJECTINFO info;
     const bool canBoot = FSStatus(FOL_DIRECTORY "/s/startup-sequence",&info) >= 0 || FSStatus(FOL_DIRECTORY "/System",&info) >= 0;
@@ -702,4 +768,10 @@ void FOLReset(bool on) {
     static const char name[] = "\5Files";
     for (int i = 0;i < (int)sizeof(name);i++) board[(REG_NAME + i) ^ 1] = name[i];
     isThere = true;
+}
+
+void FOLReset(bool on) {
+    _Hold();
+    _Reset(on);
+    _LetGo();
 }

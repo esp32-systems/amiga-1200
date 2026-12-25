@@ -16,7 +16,9 @@ Programs from outside, on the PC unless it says the board. Tests of the emulator
 | Rise of the Dragon, Dune II, Colonization | Start from hard drive images. Most need a Workbench as the other drive, as they have no commands of their own |
 | Rainbow Islands | As an A500 : the owner finished the first level on the board, and four games were played to their end on the PC. As an A1200 it crashes (`limits.md`) |
 | A USB gamepad, keyboard and mouse | Work on the board (the owner, 25th December 2026). The gamepad is a cheap SNES type |
-| UFO | Starts. Not tried on the board |
+| UFO | Starts, on the PC and the board |
+| A whole hard drive, of two partitions | Workbench starts from it and shows both, on the PC and the board |
+| `kick.rom` | Kickstart 1.3 and 3.0 start as an A1200, on the PC and the board |
 
 ## The whole collection
 

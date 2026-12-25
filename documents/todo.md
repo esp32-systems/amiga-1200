@@ -5,15 +5,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 ## For the owner
 
 - **Listen to a tune on the PC.** On the board the sound is as a real Amiga's (the owner, 25th December 2026, Rainbow Islands).
-- **Its repository on GitHub is private** until a release's own files have been tried. Then it is made public (the owner, 25th December 2026).
-
-## On the board
-
-It can be used, but is shared, so wait if it is busy. The faults below come first (the owner, 25th December 2026).
-
-- Ten seconds of Populous, Defender of the Crown, and Pinball Illusions' table and introduction again. Part of that introduction dropped frames once. Thirteen others were measured (`limits.md`).
-- UFO. A whole hard drive, not one partition. `/roms/amiga/kick.rom`.
-- The menu's Machine, and the version with the end of memory mended : the board has the one before.
+- **For a CD32** (`development/plans.md`, 18) : its Kickstart 3.1 and extended ROMs, and one or two CDs as ISO or CUE and BIN, one of them with music tracks.
 
 ## Faults
 
