@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      main.c
-//      Purpose :   The Amiga A1200, and A500.
+//      Purpose :   The Amiga A1200, A500 and CD32.
 //      Date :      25th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
