@@ -70,7 +70,7 @@ class Scene:
         line = TOP + n * 16
         self.notes[n] = note
         self.Wait(line - self.spare,0xDD - 0x1D)
-        self.Move(0x100,0x0200)
+        self.Move(0x100,self.first)
         for p in range(planes): self.Pointer(0xE0 + p * 4,self.Put(self.Bitmap((width + modulo) * 16 + 64)))
         self.Move(0x108,more.pop("mod1",modulo));self.Move(0x10A,more.pop("mod2",modulo))
         self.Move(0x092,start);self.Move(0x094,stop);self.Move(0x1FC,fmode)
@@ -79,7 +79,7 @@ class Scene:
         self.Move(0x100,con0 | ((planes & 7) << 12) | (0x10 if planes == 8 else 0))
         if inside: inside(self,line)
         self.Wait(line + 15 - self.spare,0xDD - 0x1D)
-        self.Move(0x100,0x0200)
+        self.Move(0x100,self.first)
     def ROM(self,name):
         words = b"".join(struct.pack(">HH",a,b) for a,b in self.copper) + b"\xFF\xFF\xFF\xFE"
         assert len(words) <= 0x8000,len(words)
