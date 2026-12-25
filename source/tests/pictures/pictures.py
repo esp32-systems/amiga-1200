@@ -188,6 +188,11 @@ def Windows(s):
     s.Band(14,"with 6 planes",6,0x0200,c104 = 0x0224,inside = Copy)
     s.Band(15,"with 4 high",4,0x8200,80,0x3C,0xD4,inside = Copy)
 
+@scene
+def Open(s):                                                                    # Windows whose right comes before their left : never shut
+    for i,(a,b,h) in enumerate([ (0x81,0x0A,0x0100),(0x81,0x80,0x0100),(0x81,0x81,0x0100),(0xC1,0x91,0x0100),(0x20,0x10,0x2120),(0x81,0x82,0x0100),(0x81,0xE0,0x2100) ]):
+        s.Band(i * 2,"{0:02X}-{1:02X}, DIWHIGH {2:04X}".format(a,b,h),4,0x0200,c08E = 0x2C00 | a,c090 = 0x2C00 | b,c1E4 = h)
+
 def Sprite(s,x,uses,words,attached = 0):                                        # uses : (top, height) down the screen
     data = b""
     for top,height in uses:

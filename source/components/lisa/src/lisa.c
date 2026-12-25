@@ -338,6 +338,7 @@ static void KEEPINRAM(_Convert)(int from,int to,bool inWindow) {
     if (from >= to) return;
     int left = diwStart & 0xFF,right = (diwStop & 0xFF) | 0x100;
     if (diwHighSet) { left |= (diwHigh & 0x20) << 3;right = (diwStop & 0xFF) | ((diwHigh & 0x2000) >> 5); }
+    if (right <= left) right = X_BASE + X_COUNT;                                    // It was passed before it opened, so doesn't close it
     const MODE border = ((con3 & 0x20) && (con0 & 1)) ? MODE_BLACK : MODE_BORDER;
     if (!inWindow) { _Segment(from,to,border);return; }
     int a = (left < from) ? from : left,b = (right > to) ? to : right;
