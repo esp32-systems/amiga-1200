@@ -21,9 +21,7 @@ It can be used, but is shared, so wait if it is busy. The faults below come firs
 
 ## Faults
 
-- **Dream Zone** starts only at some drive speeds. It is a race, and why isn't known.
-- **Panza Kick Boxing** starts with the drive at 1 and 2 times, but not 4 or 8.
-- **Clystron and Future Basket** show something different from FS-UAE, and haven't been looked into.
+None are known. The six games that differed from FS-UAE have been looked into : one was a fault here, and is mended. The others are in `limits.md`, "Games that fail by themselves".
 
 ## Differences
 

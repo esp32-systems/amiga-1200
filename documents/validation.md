@@ -22,15 +22,12 @@ Programs from outside, on the PC unless it says the board. Tests of the emulator
 
 **Of 129 that ended blank at first, 59 now run**, by what is below. The other 70 were looked at beside FS-UAE. In the first comparison FS-UAE had four drives with every game, as ours had, and each drive takes chip RAM that old loaders need : those results were wrong and it was done again with a drive for each disk. Most of the 70 do the same in both. These do not, or are not certain :
 
-- **Dream Zone** starts in FS-UAE, and here only at some drive speeds. Which ones changed when the disk's turning did, so it is a race. When it fails its process is waiting for an answer from DOS, and the drives' processes are idle. Why is not known.
-- **Panza Kick Boxing** starts with the drive at 1 and 2 times, as in FS-UAE, but not at 4 or 8.
-- **Clystron, Future Basket and AnotherWorld** show something different from FS-UAE, and have not been looked into.
-- **Chambers of Shaolin** gets further in FS-UAE. Its title moves the stack, and its last RTS then goes to address 0. It runs through what its loader left in low memory, and whether it lives depends on the timing. Here it does with the drives at 16 times, one of the two copies does at 1, and neither at 8.
+- **Dream Zone, Chambers of Shaolin, Clystron, Panza Kick Boxing and Future Basket** differ from FS-UAE, or did. Each was followed to its cause, which is in the game : `limits.md`, "Games that fail by themselves".
+- **AnotherWorld** lost the left of its introduction : its window's right is past the end of a line, so on an Amiga it is never shut. That was a fault here, and is mended. `pictures.py stays` compares such windows, and the last place that shuts one ($1C7) is FS-UAE's too.
 
 **309 more ended on a picture that did not change**, and were put beside FS-UAE too, the least alike first. Nine of the 13 sheets were looked at (the other four are of the most alike). Nearly all are the same : a menu, a language to choose, a disk to put in, or the Workbench. The differences :
 
 - **Starglider 2, Brides of Dracula** : mistakes here, now put right (below).
-- **Panza Kick Boxing** : see above.
 - **Garfield's Winter Tail** was at its menu, and starts with the fire button.
 - Dragonslayer, Battle Command, Midwinter and Predator get further here than in FS-UAE, and Gem'x and Space Assault show text that it does not.
 

@@ -4,6 +4,13 @@ What has changed, newest first. Commits have the detail.
 
 ## 25th December 2026
 
+### Six games that differed
+
+- **A window whose right is past the end of a line stays open into the next** (AnotherWorld's introduction). Whether it is open is now remembered, as in Lisa, and not worked out for each line.
+- The other five fail by themselves : `limits.md`.
+- `grab.c` can save FS-UAE's chip RAM (`GRAB_FIND`), to compare with `-dump`.
+- The tests run FS-UAE without sound.
+
 ### It fits the reference design
 
 `/aux/systems/common/reference.md`, which is about how all of these emulators are built.

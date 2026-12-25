@@ -22,6 +22,16 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 - **60Hz displays** show one frame in five twice, so scrolling judders. "Display" in the menu makes it 50Hz, if the monitor can.
 - **The board's sound socket is mono.**
 
+## Games that fail by themselves
+
+These have faults of their own, mostly put there by whoever cracked them, and depend on luck or on an older Kickstart. Each was followed in both emulators.
+
+- **Dream Zone** : a task of its music has too small a stack for Kickstart 3.1's audio device, and writes over whatever is below. It failed 2 times in 8 in FS-UAE. Here it fails 46 times in 48 with the drive at 8 times, and about half the time at 1, 2 and 4. So use one of those, and try again.
+- **Chambers of Shaolin** : it returns to an address it never kept, and gets through if what is left in memory happens to be an illegal instruction. It did 35 times in 48 here. Try again.
+- **Clystron** : its introduction closes the Shell's window without asking. If the console is just then about to use it, everything waits for ever. With the drive at 1 and 8 times it does that here, and at 2 and 4 it works, though the screen is black for over a minute and a half. FS-UAE didn't fail in 8 tries. Here it depends on the line of the picture on which it closes the window, but it isn't proved that FS-UAE could fail too.
+- **Panza Kick Boxing** : its introduction clears part of Kickstart's own memory, and stops. FS-UAE stops at the same place.
+- **Future Basket** : it crashes after its introduction, in FS-UAE too.
+
 ## Games on the board
 
 These were measured before the chips' shared header and the ROM as a file (25th December 2026). Neither should change the speed, but it hasn't been measured since.
