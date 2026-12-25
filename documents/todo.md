@@ -5,8 +5,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 ## For the owner
 
 - **Listen to a tune on the PC.** On the board the sound is as a real Amiga's (the owner, 25th December 2026, Rainbow Islands).
-- **Where the repository goes.** It has no remote (`development/github.md`).
-- Whether it moves to `/aux/systems/amiga`, beside the others. Nothing in it depends on where it is.
+- **Its repository on GitHub is private** until a release's own files have been tried. Then it is made public (the owner, 25th December 2026).
 
 ## On the board
 
