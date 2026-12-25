@@ -315,6 +315,15 @@ static void _IO(void) {
     } else { _Reply("OK");_AddText(" %04X",ALCRead(reg & 0x1FE)); }
 }
 
+static void _Disassemble(void) {                                                    // One : where the next is, and it with _ for space
+    uint32_t address;
+    char text[128];
+    if (!_Number(1,&address)) { _Error("arguments",0);return; }
+    const int length = CPUDisassemble(address,CPUPeek16,text);
+    _Reply("OK");_AddText(" %06X ",address + length);
+    for (const char *p = text;*p != '\0';p++) _AddText("%c",(*p == ' ') ? '_' : *p);
+}
+
 static void _Chips(void) {
     const uint16_t words[] = { alice.line,alice.dmacon,paula.intena,paula.intreq,alice.bplcon0,alice.fmode,alice.diwStart,alice.diwStop,alice.ddfStart,alice.ddfStop };
     _Reply("OK");
@@ -526,6 +535,7 @@ static void _Execute(void) {
     else if (strcmp(word,"PEEK") == 0) _Peek();
     else if (strcmp(word,"POKE") == 0) _Poke();
     else if (strcmp(word,"CHIPS") == 0) _Chips();
+    else if (strcmp(word,"DIS") == 0) _Disassemble();
     else if (strcmp(word,"SPRITES") == 0) _SpritePointers();
     else if (strcmp(word,"IO") == 0) _IO();
     else if (strcmp(word,"TURBO") == 0) _Turbo();

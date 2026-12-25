@@ -64,3 +64,17 @@
 ### Mistakes it found
 
 - Paula's DMA was started before the disk had caught up, and with an old sync. Junk words came first, tracks written lost their sectors, and AmigaDOS crashed. The test in `components/floppy` couldn't show it, as it has its own small Paula.
+
+## Phase 7 : input
+
+- Workbench by the mouse : a drawer opened by a double click, and a menu by the right button. Typing at the CLI, with the shifted keys. Ctrl and both Amiga keys restart it.
+- On the PC, played without a window : Paradroid 90 (joystick, and the arrow keys as one) and Defender of the Crown (mouse, to the map). Populous and Project-X get as far as play.
+- `source/tests/games/games.py` starts games several at once and makes a sheet of pictures, with `-u` for FS-UAE's beneath, pressing the same things in both.
+- **Not tried** : a real gamepad, and a USB mouse on the board.
+
+### Mistakes it found
+
+- Interrupts reached the CPU at once. Paula takes a few clocks, and Populous looks for the bit in that time.
+- A MOVE to a register the copper can't use must stop it even after a SKIP (Paradroid 90).
+- FMODE's bits 14 and 15 (lines shown twice) weren't done.
+- **Not a mistake** : `Deluxe Galaga (1994)(E. Vigdal)(AGA)` has a broken picture, the same as FS-UAE's A1200.

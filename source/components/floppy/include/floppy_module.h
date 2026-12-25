@@ -20,7 +20,6 @@ void FLPWriteSignals(uint8_t d);                                                
 void FLPLine(void);                                                                 // The end of each line
 void FLPRun(int64_t now);                                                           // What has gone past the head by now
 void FLPFrame(void);
-void FLPEvent(void);
 void FLPStartWriting(void);                                                         // Paula's DMA is to write
 void FLPStopWriting(void);
 

@@ -75,7 +75,7 @@ static void KEEPINRAM(_Do)(AMIEVENT event) {
         case EVENT_COPPER:      ALCCopperEvent();break;
         case EVENT_BLITTER:     ALCBlitterEvent();break;
         case EVENT_KEYBOARD:    KEYEvent();break;
-        case EVENT_DISK:        amiga.due[EVENT_DISK] = AMI_NEVER;FLPEvent();break;
+        case EVENT_INTERRUPT:   PAUInterruptEvent();break;
         case EVENT_CIA:         CIARun(now / 5);AMISchedule(EVENT_CIA,CIANext());break;
         default:                break;
     }

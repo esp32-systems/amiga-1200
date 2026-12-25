@@ -70,8 +70,8 @@ static void KEEPINRAM(_Run)(void) {
         alice.copperPC += 4;alice.copperAt = second + 2;
         if (!(a & 1)) {                                                             // MOVE
             const int reg = a & 0x1FE;
+            if (reg < 0x80 && !alice.copperDanger) { alice.copper = COPPER_STOPPED;return; } // (Even if it is skipped : Paradroid 90)
             if (alice.copperSkip) { alice.copperSkip = false;continue; }
-            if (reg < 0x80 && !alice.copperDanger) { alice.copper = COPPER_STOPPED;return; }
             if (_IsAhead(reg)) { ALCWrite(reg,b,second);continue; }
             alice.copperPending = true;alice.copperRegister = reg;alice.copperData = b;
             AMISchedule(EVENT_COPPER,amiga.lineStart + second);

@@ -278,8 +278,6 @@ void FLPStopWriting(void) {
     writingTo = -1;writtenSize = 0;
 }
 
-void FLPEvent(void) { }
-
 /**
  * @brief      Each frame : disks going in, and saving those written to, once the motor has been off for a while.
  */

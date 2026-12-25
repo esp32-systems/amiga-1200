@@ -1,0 +1,9 @@
+#!/bin/bash
+# uae.sh seconds[,seconds...] out.ppm disk ... : FS-UAE's A1200 without a window, and its picture then (out.ppm1 and on, if several). GRAB_DO is what to press. UAE_OPTIONS has more for it.
+P=$(cd "$(dirname "$0")/../pictures" && pwd);F=$(cd "$(dirname "$0")/../../../firmware" && pwd)
+seconds=$1;out=$2;shift 2
+[ $P/build/grab.so -nt $P/grab.c ] || gcc -shared -fPIC -O2 -o $P/build/grab.so $P/grab.c -ldl
+drives=();n=0;for d in "$@"; do drives+=("--floppy_drive_$n=$(realpath "$d")");n=$((n+1));done
+SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy LD_PRELOAD=$P/build/grab.so GRAB_SECONDS=$seconds GRAB_FILE=$(realpath "$out") timeout $((${seconds##*,} + 40)) \
+    fs-uae --base_dir=$P/build/uae --amiga_model=A1200 --kickstart_file=$F/kick31-a1200.rom --fullscreen=0 --window_width=752 --window_height=572 --zoom=full \
+    --keep_aspect=0 --video_sync=0 --texture_filter=nearest --floppy_drive_volume=0 --floppy_drive_speed=800 --floppy_drive_count=4 --initial_input_grab=1 --joystick_port_1=keyboard --writable_floppy_images=0 "${drives[@]}" $UAE_OPTIONS

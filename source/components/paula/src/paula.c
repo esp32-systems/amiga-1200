@@ -17,15 +17,29 @@ PAULA paula;
 
 static uint16_t _Set(uint16_t old,uint16_t d) { return (d & 0x8000) ? old | (d & 0x7FFF) : old & ~d; }
 
-static void KEEPINRAM(_Level)(void) {
+//
+//      The CPU sees an interrupt a little after its bit is on. Programs that look at INTREQ for a bit whose interrupt is on as
+//      well (Populous) need that, or the interrupt's own code always clears it first.
+//
+#define INTERRUPT_DELAY     (4)                                                     // Colour clocks
+
+static int KEEPINRAM(_Level)(void) {
     static const uint8_t levels[14] = { 1,1,1,2,3,3,3,4,4,4,4,5,5,6 };
     int level = 0;
     const uint32_t on = (paula.intena & 0x4000) ? paula.intena & paula.intreq & 0x3FFF : 0;
     if (on != 0) level = levels[31 - __builtin_clz(on)];                            // (The highest bit is the highest level.)
-    CPUSetIRQ(level);
+    return level;
 }
 
-void KEEPINRAM(PAUSetRequest)(int interrupt) { paula.intreq |= 1 << interrupt;_Level(); }
+static void KEEPINRAM(_Changed)(void) {
+    const int level = _Level();
+    if (level <= (int)cpu.irqLevel) { CPUSetIRQ(level);if (level == 0) amiga.due[EVENT_INTERRUPT] = AMI_NEVER; }
+    else if (amiga.due[EVENT_INTERRUPT] == AMI_NEVER) AMISchedule(EVENT_INTERRUPT,AMITime() + INTERRUPT_DELAY);
+}
+
+void KEEPINRAM(PAUInterruptEvent)(void) { amiga.due[EVENT_INTERRUPT] = AMI_NEVER;CPUSetIRQ(_Level()); }
+
+void KEEPINRAM(PAUSetRequest)(int interrupt) { paula.intreq |= 1 << interrupt;_Changed(); }
 
 /**
  * @brief      A line that stays on until its own chip is told : it asks again if only Paula's bit is cleared.
@@ -85,8 +99,8 @@ void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
         case 0x034: CTRWritePot(d);break;
         case 0x036: CTRTestCounters(d);break;
         case 0x07E: paula.disk.sync = d;break;
-        case 0x09A: paula.intena = _Set(paula.intena,d);_Level();break;
-        case 0x09C: paula.intreq = _Set(paula.intreq,d) | paula.lines;_Level();break;
+        case 0x09A: paula.intena = _Set(paula.intena,d);_Changed();break;
+        case 0x09C: paula.intreq = _Set(paula.intreq,d) | paula.lines;_Changed();break;
         case 0x09E: paula.adkcon = _Set(paula.adkcon,d);break;
     }
 }

@@ -477,6 +477,7 @@ def Main():
   peek <address> [count]        show memory, but not chips
   poke <address> <byte> ...     change memory, or a chip
   io <register> [value]         read a custom register (which can change it), or write it : 3 digits, or its name
+  dis [address] [count]         disassemble (default : from the PC)
   copper [address] [count]      a copper list (default : the first)
   mouse <across> <down> [n]     move it (decimal) ; buttons are 1 left, 2 right, 4 middle
   joy <1 | 2> <moves> ...       move a joystick : up down left right fire second, one after another. Those
@@ -581,6 +582,13 @@ def Run(link,words,args):
         Need(words,0,0,"chips")
         for i,(n,v) in enumerate(zip(CHIPS,link.Command("CHIPS").split())): print("{0:8} {1}".format(n,v),end = "\n" if i % 6 == 5 else "   ")
         print()
+    elif command == "dis":
+        Need(words,0,2,"dis [address] [count]")
+        address = Number(words[0]) if words else int(link.Command("REGS").split()[16],16)
+        for i in range(Number(words[1]) if len(words) > 1 else 20):
+            after,text = link.Command("DIS","{0:X}".format(address)).split(" ",1)
+            print("{0:06X}  {1}".format(address,text.replace("_"," ")))
+            address = int(after,16)
     elif command == "copper":
         Need(words,0,2,"copper [address] [count]")
         address = Number(words[0]) if words else int(link.Command("CHIPS").split()[10],16)

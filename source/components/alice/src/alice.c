@@ -87,7 +87,10 @@ static void KEEPINRAM(_FetchSome)(int beam,int planes) {
     fetch.next += units * access;
     if (fetch.next >= fetch.stop) {
         fetch.ended = true;
-        for (int p = 0;p < planes;p++) alice.planePointer[p] += alice.modulo[p & 1];
+        if (alice.fmode & 0x4000) {                                                 // Lines shown twice : the first modulo goes back,
+            const int which = (alice.line ^ (alice.diwStart >> 8)) & 1;             // the second on
+            for (int p = 0;p < planes;p++) alice.planePointer[p] += alice.modulo[which];
+        } else for (int p = 0;p < planes;p++) alice.planePointer[p] += alice.modulo[p & 1];
     }
 }
 
@@ -146,7 +149,8 @@ static void KEEPINRAM(_FetchSprites)(void) {
         if (!alice.sprite[n].on) continue;
         uint16_t a[4] = { 0,0,0,0 },b[4] = { 0,0,0,0 };
         for (int i = 0;i < words;i++) { a[i] = AMIChip16(p + i * 2);b[i] = AMIChip16(p + (words + i) * 2); }
-        alice.spritePointer[n] = (p + words * 4) & (AMI_CHIP_SIZE - 2);
+        const bool isTwice = (alice.fmode & 0x8000) && alice.sprite[n].isTwice && !((alice.line ^ alice.sprite[n].top) & 1);
+        if (!isTwice) alice.spritePointer[n] = (p + words * 4) & (AMI_CHIP_SIZE - 2);
         LSASprite(n,beam,a,b);
     }
 }
@@ -266,7 +270,7 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
                 if (reg >= 0x140) {
                     const int n = (reg - 0x140) / 8;
                     static uint16_t position[8],control[8];
-                    if ((reg & 6) == 0) position[n] = d;
+                    if ((reg & 6) == 0) { position[n] = d;alice.sprite[n].isTwice = (d & 0x80) != 0; }
                     if ((reg & 6) == 2) control[n] = d;
                     if ((reg & 6) < 4) alice.sprite[n].top = _SpriteLines(position[n],control[n],&alice.sprite[n].bottom);
                 }

@@ -240,10 +240,10 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 7. Keyboard, mouse and joysticks
 
-- [ ] The keyboard's serial link and its handshake, and Ctrl-Amiga-Amiga.
-- [ ] The mouse, with its buttons.
-- [ ] Gamepads and the keypad as joysticks. Port 1 is either the mouse or a joystick.
-- [ ] **Done when** a game with a joystick and one with a mouse are both played.
+- [x] The keyboard's serial link and its handshake, and Ctrl-Amiga-Amiga.
+- [x] The mouse, with its buttons.
+- [x] Gamepads and the keypad as joysticks. Port 1 is either the mouse or a joystick. (The arrow keys, not the keypad, as many keyboards lack one. No real gamepad has been tried : there isn't one on the board.)
+- [x] **Done when** a game with a joystick and one with a mouse are both played. (Paradroid 90 and Defender of the Crown, on the PC.)
 
 ### 8. Sound
 

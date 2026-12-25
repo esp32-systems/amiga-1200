@@ -24,7 +24,7 @@
 #define AMI_ROM_SIZE        (0x80000)
 #define AMI_NEVER           (INT64_MAX)
 
-typedef enum { EVENT_LINE,EVENT_COPPER,EVENT_BLITTER,EVENT_CIA,EVENT_KEYBOARD,EVENT_DISK,EVENT_COUNT } AMIEVENT;
+typedef enum { EVENT_LINE,EVENT_COPPER,EVENT_BLITTER,EVENT_CIA,EVENT_KEYBOARD,EVENT_INTERRUPT,EVENT_COUNT } AMIEVENT;
 
 typedef struct {
     uint8_t *chip,*rom,*fast;                                                       // Words in the host's order

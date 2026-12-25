@@ -38,7 +38,7 @@ typedef struct {
     uint32_t planePointer[8];
     int16_t modulo[2];
     uint32_t spritePointer[8];
-    struct { int top,bottom;bool on; } sprite[8];
+    struct { int top,bottom;bool on,isTwice; } sprite[8];                           // isTwice : each line, if FMODE says so
     uint32_t copperList[2],copperPC;                                                // The copper
     COPPERSTATE copper;
     uint16_t copperMove,copperWait,copperMask;

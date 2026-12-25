@@ -34,6 +34,7 @@ void PAUReset(void);
 uint16_t PAURead(int reg);
 void PAUWrite(int reg,uint16_t d);
 void PAUSetRequest(int interrupt);
+void PAUInterruptEvent(void);                                                       // The CPU sees one
 void PAUSetLine(int interrupt,bool on);
 void PAUChangedDMA(uint16_t was);
 void PAULine(void);                                                                 // The end of each line
