@@ -49,8 +49,11 @@ uint32_t cpuFar(uint32_t address);                                              
 uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                            // The 68020's longer kind
 
 #ifdef __riscv
-#define _SLOW(name,a,d) ({ register uint32_t _t1 __asm__("t1") = (a);register uint32_t _t2 __asm__("t2") = (d); \
-                           __asm__ volatile ("call t0," name "_keep" : "+r"(_t1) : "r"(_t2) : "t0","memory");_t1; })
+//
+//      (Not t1 : "call t0" to somewhere far off uses that for the address.)
+//
+#define _SLOW(name,a,d) ({ register uint32_t _t2 __asm__("t2") = (a);register uint32_t _t3 __asm__("t3") = (d); \
+                           __asm__ volatile ("call t0," name "_keep" : "+r"(_t2) : "r"(_t3) : "t0","t1","memory");_t2; })
 #define SLOW1(f,a)          _SLOW(#f,a,0)
 #define SLOW2(f,a,d)        _SLOW(#f,a,d)
 #else

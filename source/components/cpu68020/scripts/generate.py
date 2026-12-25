@@ -459,7 +459,7 @@ def genbranches():
              "if (!({0})) {{".format(CONDITIONS[cc]),
              "    res = (DREG16(ry) - 1) & 0xFFFF;DREG16(ry) = res;",
              "    if (LIKELY(res != 0xFFFF)) { BRANCH(base + src);NEXT(6,2); }","}","ENDLOOP((int32_t)src);"],
-            8,1,"db{0} %Dy,%Jw".format(CCNAMES[cc].lower()))
+            8,1,"db{0} %Dy,%Jw".format("ra" if cc == 1 else CCNAMES[cc].lower()))
         for form,free,get,count in (("b",0x00FF,"src = (uint32_t)(int32_t)(int8_t)op;",0),
                                     ("w",0,"src = (uint32_t)(int32_t)(int16_t)F16();",1),("l",0,"src = F32();",2)):
             match = 0x6000 | (cc << 8) | (0xFF if form == "l" else 0)

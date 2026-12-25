@@ -77,6 +77,34 @@ static void _Time(int n) {
         (unsigned)(500000 / flat),(unsigned)(50000000ULL / flat % 100),(unsigned)(stopped / 5000),(unsigned)_Sum());
 }
 
+/**
+ * @brief      Random instructions, in the same 64K over and over, and a sum of the registers after each. The board and the
+ *             PC must give the same.
+ */
+static void _Random(void) {
+    uint32_t seed = 12345,sum = 0,count = 0;
+    #define NEXTRANDOM() (seed ^= seed << 13,seed ^= seed >> 17,seed ^= seed << 5,seed)
+    CPUShowChip(false);
+    for (int i = 0;i < 256;i++) CPUSetPages(i,1,chip,chip);
+    for (int run = 0;run < 3000;run++) {
+        for (int i = 0;i < 0x10000;i += (run == 0) ? 2 : 64) _Poke16(i,NEXTRANDOM() >> 8);
+        for (int v = 0;v < 256;v++) { _Poke16(v * 4,0);_Poke16(v * 4 + 2,0x400 + v * 4);_Poke16(0x400 + v * 4,0x4E73); }
+        for (int i = 0x4000;i < 0x4400;i += 2) { uint16_t op;do op = NEXTRANDOM() >> 8; while (CPUInstructionName(op) == NULL);_Poke16(i,op); }
+        CPUSetSR(0x2700);
+        for (int i = 0;i < 16;i++) cpu.r[i] = NEXTRANDOM();
+        cpu.r[15] &= 0xFFFFFE;cpu.vbr = 0;cpu.stopped = cpu.halted = false;
+        CPUSetPC(0x4000);
+        for (int i = 0;i < 200 && !cpu.stopped && !cpu.halted;i++) {
+            CPUExecute(1);count++;
+            sum = sum * 31 + CPUGetSR() + CPUGetPC();
+            for (int r = 0;r < 16;r++) sum = sum * 31 + cpu.r[r];
+        }
+    }
+    for (int i = 0;i < 0x10000;i += 4) sum = sum * 31 + *(uint32_t *)(chip + i);
+    LOG("SANITY %u random instructions : %08X",(unsigned)count,(unsigned)sum);
+    CPUSetPages(0,256,NULL,NULL);CPUShowChip(true);
+}
+
 static uint8_t *lineData;                                                           // Lines for core 1 to draw
 static volatile uint32_t linesMade = 0,linesDrawn = 0,drawTime = 0,soundTime = 0;
 static volatile int drawPlanes,drawBytes,drawScale;
@@ -168,6 +196,7 @@ int MAINPROGRAM(void) {
     #endif
     while (COMAppRunning()) {
         for (int n = 0;n < TESTS;n++) _Time(n);
+        _Random();
         _Blits();
         _Machine("ordinary, 5 planes",1,5,40,3,false,20);
         _Machine("ordinary, 8 planes high",1,8,80,1,false,20);

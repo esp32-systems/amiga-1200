@@ -11,11 +11,11 @@
 //
 //      Compiled when CPU_DEBUGGER is defined (CPU_DEBUGGER = 1 in an application's
 //      Makefile). cpu_execute.h then calls its run loop CPUExecuteInstructions(), which
-//      stops before an instruction at a break address (cpu68k.breakAddress[]), and defines
+//      stops before an instruction at a break address (cpu.breakAddress[]), and defines
 //      CPUExecute() to call DBGExecute(). Nothing is written into memory.
 //
 //      It is always on : F10 stops the program and shows the debugger. The runtime's -debug
-//      option starts it stopped. See documents/library/cpu68k.md
+//      option starts it stopped. See documents/library/cpu.md
 //
 //      The screen is drawn in the middle of the display's frame buffer, over what is there,
 //      which is put back when it goes. While it shows, the application should not draw

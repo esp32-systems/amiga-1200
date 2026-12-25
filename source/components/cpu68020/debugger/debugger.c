@@ -11,7 +11,7 @@
 //
 //      As the C65 emulator's 4510 debugger (and so the Neo6502 emulator's), on the board
 //      and in the runtime. Running, the CPU runs at full speed, stopping before an
-//      instruction at the breakpoint or the step over address (cpu68k.breakAddress[]). F10
+//      instruction at the breakpoint or the step over address (cpu.breakAddress[]). F10
 //      is checked between calls of CPUExecute().
 //
 //      It is always on. F10 stops the program ; stopped, the keys are :
@@ -79,10 +79,10 @@ static void Redraw(void) {
  * @brief      Stop : no break addresses, sound off, the screen showing the PC.
  */
 static void Stop(void) {
-    cpu68k.breakAddress[0] = cpu68k.breakAddress[1] = -1;
+    cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
     dbg.running = false;
     dbg.stepBreakpoint = -1;
-    dbg.codeAddress = cpu68k.pc;
+    dbg.codeAddress = CPUGetPC();
     DBGPlatformSound(false);
     dbg.showing = true;
     Redraw();
@@ -95,10 +95,10 @@ static void Stop(void) {
  * @return     Cycles
  */
 static int StepOne(void) {
-    int32_t b0 = cpu68k.breakAddress[0],b1 = cpu68k.breakAddress[1];
-    cpu68k.breakAddress[0] = cpu68k.breakAddress[1] = -1;
+    int32_t b0 = cpu.breakAddress[0],b1 = cpu.breakAddress[1];
+    cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
     int cycles = CPUExecuteInstructions(1);
-    cpu68k.breakAddress[0] = b0;cpu68k.breakAddress[1] = b1;
+    cpu.breakAddress[0] = b0;cpu.breakAddress[1] = b1;
     return cycles;
 }
 
@@ -124,10 +124,10 @@ static void WaitKeysUp(void) {
  */
 static int Run(void) {
     int cycles = 0;
-    uint32_t pc = cpu68k.pc;
+    uint32_t pc = CPUGetPC();
     if ((int32_t)pc == dbg.breakpoint || (int32_t)pc == dbg.stepBreakpoint) cycles = StepOne();
-    cpu68k.breakAddress[0] = dbg.breakpoint;
-    cpu68k.breakAddress[1] = dbg.stepBreakpoint;
+    cpu.breakAddress[0] = dbg.breakpoint;
+    cpu.breakAddress[1] = dbg.stepBreakpoint;
     dbg.running = true;
     dbg.showing = false;
     DBGPlatformShow();                                                              // The display back.
@@ -171,11 +171,11 @@ static void Keys(void) {
             }
         }
         if (PRESSED(KEY_F1)) resetRequest = true;                                   // F1 : reset
-        if (PRESSED(KEY_F2)) { dbg.codeAddress = cpu68k.pc;changed = true; }        // F2 : back to the PC
+        if (PRESSED(KEY_F2)) { dbg.codeAddress = CPUGetPC();changed = true; }        // F2 : back to the PC
         if (PRESSED(KEY_F5) || PRESSED(KEY_F10)) runRequest = true;                 // F5, F10 : run
         if (PRESSED(KEY_F7)) stepRequest = true;                                    // F7 : step
         if (PRESSED(KEY_F8)) {                                                      // F8 : step over a call
-            dbg.stepBreakpoint = DBGStepOverAddress(cpu68k.pc);
+            dbg.stepBreakpoint = DBGStepOverAddress(CPUGetPC());
             if (dbg.stepBreakpoint < 0) stepRequest = true; else runRequest = true;
         }
         if (PRESSED(KEY_F9)) {                                                      // F9 : the breakpoint here, or
@@ -206,7 +206,7 @@ static void Keys(void) {
 int DBGExecute(int cycles) {
     if (!started) {                                                                 // First time : set up, stopping if -debug.
         started = true;
-        cpu68k.breakAddress[0] = cpu68k.breakAddress[1] = -1;
+        cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
         DBGPlatformStart();
         if (startStopped) Stop();
     }
@@ -216,7 +216,7 @@ int DBGExecute(int cycles) {
         if (resetRequest) {                                                         // F1
             resetRequest = false;
             CPUReset();
-            dbg.codeAddress = cpu68k.pc;
+            dbg.codeAddress = CPUGetPC();
             Redraw();
         }
         if (dbg.running) break;
@@ -228,7 +228,7 @@ int DBGExecute(int cycles) {
         if (stepRequest) {                                                          // F7, F8 not on a call
             stepRequest = false;
             done += StepOne();
-            dbg.codeAddress = cpu68k.pc;
+            dbg.codeAddress = CPUGetPC();
             Redraw();
             return done;
         }
@@ -238,8 +238,8 @@ int DBGExecute(int cycles) {
         if (COMClock() - lastDraw >= 100) Redraw();                                 // Keep the cycle count etc. current.
     }
     done += CPUExecuteInstructions(cycles);                                         // Full speed.
-    if (cpu68k.breakHit) {                                                          // Stopped at a break address.
-        cpu68k.breakHit = false;
+    if (cpu.breakHit) {                                                          // Stopped at a break address.
+        cpu.breakHit = false;
         Stop();
     }
     return done;

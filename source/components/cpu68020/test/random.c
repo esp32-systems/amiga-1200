@@ -109,8 +109,8 @@ static uint32_t _Undefined(const char *name,uint32_t sr,uint32_t was) {
 }
 
 /**
- * @brief      ABCD, SBCD and NBCD with a digit over 9 : undefined. (SingleStepTests' answers, from a real 68000, are what
- *             ours gives : the QL's core was tested with them, and the sums are the same.)
+ * @brief      ABCD, SBCD and NBCD with a digit over 9 : undefined. (SingleStepTests, which are from another emulator,
+ *             agree with ours : see single.c.)
  */
 static bool _BadDigits(uint32_t v) { return (v & 15) > 9 || ((v >> 4) & 15) > 9; }
 

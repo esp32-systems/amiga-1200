@@ -2162,7 +2162,7 @@ const char *const cpuFormats[] = {
     "bra.s %Jb",
     "bra %Jw",
     "bra.l %Jl",
-    "dbf %Dy,%Jw",
+    "dbra %Dy,%Jw",
     "bsr.s %Jb",
     "bsr %Jw",
     "bsr.l %Jl",

@@ -191,15 +191,15 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 2. The 68020
 
-- [ ] The generator writes the 68020's instructions : long branches, `EXTB`, `LINK.L`, 32 and 64 bit multiply and divide, bit fields, `CAS` and `CAS2`, `CHK2` and `CMP2`, `PACK` and `UNPK`, `TRAPcc`, `RTD`, `BKPT`, `MOVEC`, `MOVES`, `CALLM` and `RTM`.
-- [ ] The addressing modes : scaled indexes, long displacements, and through memory.
-- [ ] Words and longs at odd addresses, which a 68000 won't do and a 68020 will.
-- [ ] The registers : VBR, CACR, CAAR, SFC, DFC, and three stack pointers.
-- [ ] The 68020's exception frames, and tracing on a change of flow. Line F for a missing FPU.
-- [ ] Its cycles.
-- [ ] The disassembler and debugger, with all of it.
-- [ ] Tests : the QL's 68000 suite for what is the same on both, and random programs against Musashi for the rest. Where they differ, Motorola's manual decides, and the reason is written down.
-- [ ] **Done when** the tests pass on the PC, a sample gives the same sums on the board, and phase 1 is measured again.
+- [x] The generator writes the 68020's instructions : long branches, `EXTB`, `LINK.L`, 32 and 64 bit multiply and divide, bit fields, `CAS` and `CAS2`, `CHK2` and `CMP2`, `PACK` and `UNPK`, `TRAPcc`, `RTD`, `BKPT`, `MOVEC`, `MOVES`, `CALLM` and `RTM`. (All but CALLM and RTM, which are illegal, as on a 68030 : nothing on an Amiga uses them.)
+- [x] The addressing modes : scaled indexes, long displacements, and through memory.
+- [x] Words and longs at odd addresses, which a 68000 won't do and a 68020 will.
+- [x] The registers : VBR, CACR, CAAR, SFC, DFC, and three stack pointers.
+- [x] The 68020's exception frames, and tracing on a change of flow. Line F for a missing FPU.
+- [x] Its cycles. (From the manual's table for code in the cache, with the waits for memory added. Checked against FS-UAE in phase 10.)
+- [x] The disassembler and debugger, with all of it. (The disassembler agrees with Musashi's on 2.8 million. The debugger compiles, and is tried in phase 3.)
+- [x] Tests : the QL's 68000 suite for what is the same on both, and random programs against Musashi for the rest. Where they differ, Motorola's manual decides, and the reason is written down. (746,649 of the QL's, 10 million random instructions, 108 checks of exceptions and tracing.)
+- [x] **Done when** the tests pass on the PC, a sample gives the same sums on the board, and phase 1 is measured again. (The board gives the same sum for 599,350 random instructions. Speed as before.)
 
 ### 3. The machine starts
 

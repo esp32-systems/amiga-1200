@@ -23,7 +23,9 @@ CFLAGS = -O2 -Wall -Wno-unused-variable -Wno-unused-function -DRUNTIME -DDEBUG -
 CORE = $(BUILD)/cpu_core.o $(BUILD)/cpu_decode.o $(BUILD)/cpu_patterns.o $(BUILD)/cpu_disassemble.o
 MUS = $(BUILD)/m68kcpu.o $(BUILD)/m68kops.o $(BUILD)/musashi.o $(BUILD)/softfloat.o
 
-test: $(BUILD)/random
+test: $(BUILD)/random $(BUILD)/exceptions $(BUILD)/disassembly
+	$(BUILD)/exceptions
+	$(BUILD)/disassembly
 	@for s in $(JOBS); do $(BUILD)/random $(RUNS) $$s >$(BUILD)/random.$$s.txt 2>&1 & done ; wait ; \
 	 for s in $(JOBS); do tail -1 $(BUILD)/random.$$s.txt ; done ; ! grep -L " 0 failures" $(BUILD)/random.[0-9].txt | grep .
 
@@ -45,7 +47,7 @@ $(MUSASHI)/m68kops.c:
 	rm -rf $(MUSASHI)
 	mv $(MUSASHI).download $(MUSASHI)
 
-$(BUILD)/m68kcpu.o $(BUILD)/m68kops.o : $(BUILD)/%.o : $(MUSASHI)/m68kops.c
+$(BUILD)/m68kcpu.o $(BUILD)/m68kops.o $(BUILD)/m68kdasm.o : $(BUILD)/%.o : $(MUSASHI)/m68kops.c
 	$(CC) -w -O2 -I$(MUSASHI) -c $(MUSASHI)/$*.c -o $@
 $(BUILD)/softfloat.o : $(MUSASHI)/m68kops.c
 	$(CC) -w -O2 -I$(MUSASHI) -c $(MUSASHI)/softfloat/softfloat.c -o $@
@@ -53,10 +55,24 @@ $(BUILD)/musashi.o : musashi.c musashi.h $(MUSASHI)/m68kops.c
 	$(CC) -w -O2 -I$(MUSASHI) -c musashi.c -o $@
 $(BUILD)/%.o : ../src/%.c $(wildcard ../include/*.h)
 	$(CC) $(CFLAGS) -c $< -o $@
+$(BUILD)/disassembly : disassembly.c $(CORE) $(MUS) $(BUILD)/m68kdasm.o
+	$(CC) $(CFLAGS) -o $@ disassembly.c $(CORE) $(MUS) $(BUILD)/m68kdasm.o -lm
+$(BUILD)/exceptions : exceptions.c $(CORE)
+	$(CC) $(CFLAGS) -o $@ exceptions.c $(CORE)
+$(BUILD)/single : single.c $(CORE)
+	$(CC) $(CFLAGS) -o $@ single.c $(CORE)
+#
+#       SingleStepTests' 68000 tests (from an emulator, Clock Signal), already converted for the QL. They are only read.
+#
+SINGLE = /aux/claude/old/sinclair-ql/source/components/cpu68k/test/build/tests
+single: $(BUILD)/single
+	ls $(SINGLE)/*.txt | grep -v map.txt | xargs -P 8 -n 4 $(BUILD)/single >$(BUILD)/single.txt ; true
+	@awk '/tests/ { t += $$2;f += $$4;e += $$6;k += $$8 } /tests/ && $$4 > 0 { print } END { print t,"tests,",f,"failures,",e,"exceptions,",k,"skipped";exit f != 0 }' $(BUILD)/single.txt
+
 $(BUILD)/random : random.c musashi.h $(CORE) $(MUS)
 	$(CC) $(CFLAGS) -o $@ random.c $(CORE) $(MUS) -lm
 
 clean:
-	rm -f $(BUILD)/*.o $(BUILD)/random $(BUILD)/random.*.txt
+	rm -f $(BUILD)/*.o $(BUILD)/random $(BUILD)/exceptions $(BUILD)/disassembly $(BUILD)/random.*.txt
 
-.PHONY: test one clean
+.PHONY: test one single clean

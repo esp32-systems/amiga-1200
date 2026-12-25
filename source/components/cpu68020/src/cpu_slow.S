@@ -9,7 +9,8 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      In : t1 and t2, the arguments. The return address is in t0. Out : t1, the result.
+//      In : t2 and t3, the arguments. The return address is in t0. Out : t2, the result. Only t0 and t1 are changed : the
+//      call itself uses t1, if it is a long way.
 //
 #if defined(__riscv) && !defined(RUNTIME)
         .section .iram1.cpuslow,"ax"
@@ -21,7 +22,6 @@
         addi    sp,sp,-64
         sw      ra,0(sp)
         sw      t0,4(sp)
-        sw      t2,8(sp)
         sw      a0,12(sp)
         sw      a1,16(sp)
         sw      a2,20(sp)
@@ -34,13 +34,12 @@
         sw      t4,48(sp)
         sw      t5,52(sp)
         sw      t6,56(sp)
-        mv      a0,t1
-        mv      a1,t2
+        mv      a0,t2
+        mv      a1,t3
         call    \name
-        mv      t1,a0
+        mv      t2,a0
         lw      ra,0(sp)
         lw      t0,4(sp)
-        lw      t2,8(sp)
         lw      a0,12(sp)
         lw      a1,16(sp)
         lw      a2,20(sp)

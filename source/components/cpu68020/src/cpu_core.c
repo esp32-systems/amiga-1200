@@ -396,6 +396,15 @@ int CPUCyclesLeft(void) { return cpu.cyc + cpu.saved; }
 void CPUTakeCycles(int cycles) { cpu.cyc -= cycles; }
 void CPUEndSoon(void) { cpu.cyc = 0;cpu.saved = 0; }
 
+//
+//      T0 traces an instruction that goes somewhere, or that writes the status register (or a control register).
+//
+static bool _IsFlow(uint32_t from,uint32_t op) {
+    if ((op & 0xFFC0) == 0x46C0 || op == 0x007C || op == 0x027C || op == 0x0A7C || op == 0x4E7B || op == 0x4E72) return true;
+    char text[96];
+    return CPUGetPC() != ((from + CPUDisassemble(from,CPUPeek16,text)) & CPU_ADDRESS);
+}
+
 /**
  * @brief      Run for at least so many cycles.
  *
@@ -414,13 +423,13 @@ int QUICK CPUExecute(int cycles) {
             const int32_t pc = CPUGetPC();
             if (pc == c->breakAddress[0] || pc == c->breakAddress[1]) { c->breakHit = true;break; }
         }
-        const bool trace = c->t1;
+        const bool trace = (c->t1 | c->t0) != 0,isAll = c->t1;
         const uint32_t from = CPUGetPC();
         if (UNLIKELY(trace || breaks)) { c->isTraced = trace;c->saved += c->cyc - 1;c->cyc = 1; } // One instruction
         const uint32_t op = *c->pc++;
         cpuHandlers[cpuDecode[op]](op,c,c->pc,c->cyc);
         if (UNLIKELY(c->saved != 0)) { c->cyc += c->saved;c->saved = 0; }
-        if (UNLIKELY(trace && c->isTraced)) { c->stopped = false;cpuException(9,2,CPUGetPC(),from); }
+        if (UNLIKELY(trace && c->isTraced && (isAll || _IsFlow(from,op)))) { c->stopped = false;cpuException(9,2,CPUGetPC(),from); }
     }
     const int done = cycles - c->cyc;
     c->totalCycles += done;
