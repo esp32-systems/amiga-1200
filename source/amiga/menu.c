@@ -289,16 +289,23 @@ static const ITEM items[] = {
     #ifndef RUNTIME
     { "Display",_Display,NULL,_SwitchDisplay },
     #endif
-    { NULL,NULL,NULL,NULL },
     { "First gamepad",_Pads,_ChangePads,NULL },
     { "Arrow keys",_Keys,_ChangeKeys,NULL },
     { "Volume",_Volume,_ChangeVolume,NULL },
     { "Stereo",_Stereo,_ChangeStereo,NULL },
-    { NULL,NULL,NULL,NULL },
     { "Close",NULL,NULL,_Close }
 };
 
 #define ITEMS           ((int)(sizeof(items) / sizeof(ITEM)))
+
+/**
+ * @brief      Only an A1200 has hard drives, and only a CD32 a CD. With both there would be more lines than there is room for.
+ */
+static bool _IsShown(const ITEM *item) {
+    const int model = AMIGetModel();
+    if (item->choose == _Browse6) return model == 32;
+    return model == 1200 || (item->choose != _Browse4 && item->choose != _Browse5 && item->choose != _MakeNew);
+}
 
 // *******************************************************************************************
 //
@@ -451,6 +458,7 @@ static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink
  * @brief      Work out what is shown, and draw it.
  */
 static void _Draw(void) {
+    static int rows[ITEMS];                                                         // Where each is
     static const char *titles[] = { "DF0","DF1","DF2","DF3","Hard drive 0","Hard drive 1","CD" };
     const char *title = !browsing ? (AMIGetModel() == 500 ? "Amiga 500" : AMIGetModel() == 32 ? "Amiga CD32" : "Amiga 1200") : titles[browsingFor];
     memset(text,' ',sizeof(text));
@@ -468,15 +476,17 @@ static void _Draw(void) {
         }
         if (entryCount == 0) _Print(FIRST_ROW,1,"Nothing here");
     }
-    for (int i = 0;i < ITEMS && !browsing;i++) {
+    for (int i = 0,row = FIRST_ROW;i < ITEMS && !browsing;i++) {
+        if (!_IsShown(&items[i])) continue;
+        rows[i] = row++;
         if (items[i].name == NULL) continue;
-        _Print(FIRST_ROW + i,1,items[i].name);
+        _Print(rows[i],1,items[i].name);
         if (items[i].value != NULL) {
             char value[COLUMNS+1];
             items[i].value(value,sizeof(value));
             int column = COLUMNS - (int)strlen(value),first = strlen(items[i].name) + 2;
             if (column > VALUE_COLUMN) column = VALUE_COLUMN;                       // A long one starts further left
-            _Print(FIRST_ROW + i,column < first ? first : column,value);
+            _Print(rows[i],column < first ? first : column,value);
         }
     }
     _Print(ROWS - 2,(COLUMNS - (int)strlen(message)) / 2,message);
@@ -487,7 +497,7 @@ static void _Draw(void) {
     if (fb == NULL) return;
     if (drawBox) DSPFillRect(BOX_X,BOX_Y,BOX_WIDTH,BOX_HEIGHT,COLOUR_BORDER);
     for (int row = 0;row < ROWS;row++) {                                            // Only what has changed, or it flashes
-        const bool lit = row == FIRST_ROW + (browsing ? entry - top : selected);
+        const bool lit = row == (browsing ? FIRST_ROW + entry - top : rows[selected]);
         if (!drawBox && lit == shownLit[row] && memcmp(shown[row],text[row],COLUMNS) == 0) continue;
         memcpy(shown[row],text[row],COLUMNS);shownLit[row] = lit;
         const uint32_t ink = lit ? COLOUR_PAPER : (row == 0) ? COLOUR_TITLE : COLOUR_INK,paper = lit ? COLOUR_INK : COLOUR_PAPER;
@@ -557,7 +567,7 @@ static void _MenuKey(uint8_t code) {
     switch (code) {
         case KEY_UP: case KEY_DOWN:                                                 // Past any gap, and round
             direction = (code == KEY_UP) ? ITEMS - 1 : 1;
-            do { selected = (selected + direction) % ITEMS; } while (items[selected].name == NULL);
+            do { selected = (selected + direction) % ITEMS; } while (items[selected].name == NULL || !_IsShown(&items[selected]));
             break;
         case KEY_ENTER: case KEY_KPENTER:
             if (item->choose != NULL) { item->choose();break; }
@@ -568,6 +578,7 @@ static void _MenuKey(uint8_t code) {
             break;
         case KEY_DELETE:
             if (selected < FLP_DRIVES) { FLPInsert(selected,NULL);settingsChanged = true; }
+            if (item->choose == _Browse6) { CDInsert(NULL);settingsChanged = true; }
             break;
         case KEY_ESC:
             _Close();break;

@@ -77,7 +77,7 @@ The Amiga stops while it is open. Arrow keys move and change, Return chooses, De
 - **Drives' speed** is 1 to 16 times a real one's. A few games' own loaders need it to be as a real one.
 - **Hard drives** are HDFs, either all of a drive or one partition. **New hard drive** makes an empty one, to be formatted with Workbench's Install disk.
 - **Directory drive** makes `/amiga/drive` one of the Amiga's drives (below).
-- **CD** is the CD32's (below).
+- **CD** is there for a CD32 only (below), as the hard drives are for an A1200.
 - **Machine** is an A1200, an A500 or a CD32. It changes at once, as if just turned on, and is remembered. Each needs its own ROM (`roms.md`), and those whose ROM isn't there are passed over.
 - **Television** is PAL or NTSC. Leave it at PAL, unless a game is an American one that is too slow or has its bottom missing.
 - **Chip RAM** is 2MB in an A1200. In an A500 it is 512K, or 1MB for the few games that want it.
