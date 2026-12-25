@@ -11,7 +11,7 @@
 #       sweep.py [-a N] [-f FIRST] [-s SECONDS] [-u] [-l LIST]
 #           -a -f       Every Nth, from which
 #           -l          Those in a file, a name on each line, instead (such as an earlier build/sweep/bad.txt)
-#           -u          FS-UAE's beside each
+#           -u          FS-UAE's beside each, the least alike first (with how much, 0 to 1)
 #
 #       Everything is pressed in turn : fire, the mouse's button, Return, space. The results are in build/sweep : results.txt,
 #       bad.txt, and bad-1.png and on. The games are only read where they are, and their disks here are deleted after.
@@ -24,6 +24,17 @@ OUT = os.path.join(G.OUT,"sweep");SMALL = (200,113);PICTURES = 6
 PRESS = "fire,lmb,key28,key2C"
 
 def Presses(seconds): return ",".join("{0}:{1}".format(t,p) for t,p in zip(range(14,int(seconds),4),PRESS.split(",") * 100))
+
+#
+#       How alike two pictures' colours are, 0 to 1. (Where the picture is on the screen isn't quite the same.)
+#
+def Alike(a,b):
+    def Colours(p):
+        found = {}
+        for n,(red,green,blue) in p.resize((160,90),0).getcolors(100000): c = (red >> 5,green >> 5,blue >> 5);found[c] = found.get(c,0) + n
+        found.pop((0,0,0),None);return found                                    # (Black is mostly the edges)
+    x,y = Colours(a),Colours(b);most = max(sum(x.values()),sum(y.values()))
+    return 1 if most < 60 else sum(min(n,y.get(c,0)) for c,n in x.items()) / most
 
 def Run(n,name,a):
     title = os.path.splitext(os.path.basename(name))[0];place = tempfile.mkdtemp(prefix = "g",dir = OUT);os.makedirs(place + "/amiga")
@@ -48,6 +59,7 @@ def Run(n,name,a):
             times = [ int(a.s * (i + 1) / PICTURES) for i in range(PICTURES) ];o = place + "/u.ppm"
             subprocess.run([ os.path.join(G.HERE,"uae.sh"),",".join(map(str,times)),o ] + [ place + "/" + d for d in disks[:4] ],capture_output = True,timeout = a.s + 60,env = dict(os.environ,GRAB_DO = Presses(a.s)))
             theirs = [ Image.open(o + str(i + 1)).convert("RGB").resize(SMALL) for i in range(PICTURES) if os.path.exists(o + str(i + 1)) ]
+            if theirs: said += " {0:.2f}".format(max(Alike(p,t) for p in full[-3:] for t in theirs[-3:]))
         return n,title,said,[ p.resize(SMALL) for p in full ],theirs
     except Exception as e: return n,title,"FAILED {0}".format(e),[],[]
     finally: shutil.rmtree(place,ignore_errors = True)
@@ -61,12 +73,13 @@ if __name__ == "__main__":
     everything = [ n for n in G.Collection() if not re.search(r"[Dd]isk ?[2-9] of",n) ]
     names = everything[a.f::a.a]
     if a.l:
-        want = [ l.split("\t")[-1].rstrip("\n") for l in open(a.l) if l.strip() ];names = [ n for w in want for n in everything if os.path.splitext(os.path.basename(n))[0] == w ][:200]
+        want = [ l.split("\t")[-1].rstrip("\n") for l in open(a.l) if l.strip() ];names = [ n for w in want for n in everything if os.path.splitext(os.path.basename(n))[0] == w ]
     with ThreadPoolExecutor(a.j) as pool: results = sorted(pool.map(lambda x : Run(x[0],x[1],a),enumerate(names)))
     shutil.rmtree(G.DISKS,ignore_errors = True)
     open(OUT + "/results{0}.txt".format(a.w),"w").write("".join("{0}\t{1}\n".format(r[2],r[1]) for r in results))
     bad = [ r for r in results if r[2] != "ok" and r[2] != "NO ADF" ] if not a.u else results
     open(OUT + "/bad{0}.txt".format(a.w),"w").write("".join("{0}\t{1}\n".format(r[2],r[1]) for r in bad))
+    if a.u: bad = results = sorted(results,key = lambda r : r[2].split()[-1])   # The least alike first
     kinds = {}
     for r in results: kinds[r[2].split()[0]] = kinds.get(r[2].split()[0],0) + 1
     print(len(results),"started :",kinds)
