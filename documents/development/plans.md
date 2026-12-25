@@ -269,8 +269,8 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 11. Real programs
 
-- [ ] The lists below, on the PC first. **A program must work on the PC before it is tried on the board.**
-- [ ] Each result in `../validation.md` as soon as it is known, as `c128` does.
+- [x] The lists below, on the PC first. **A program must work on the PC before it is tried on the board.** (All tried on the PC, and the whole collection by sweep.py, without a crash. The first ten and seven of the next nine were measured on the board. UFO was only tried on the PC, and Worms wants fast RAM.)
+- [x] Each result in `../validation.md` as soon as it is known, as `c128` does. (Phase 11 there has them, with those that differ from FS-UAE and are not explained.)
 - [x] A script that starts each disk without a window, waits, and keeps a picture, so the whole collection can be looked through for crashes and black screens. It runs several at once, each with its own port for `control.py`. (`games.py` for some, beside FS-UAE or not, and `sweep.py` for all of them, or every Nth. Each has its own directory rather than a port.)
 
 ### 12. Documents

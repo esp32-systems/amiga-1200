@@ -37,10 +37,20 @@ At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Co
 | Super Stardust AGA | In play | 50.0 | 50.0 | 84-85% | 69-76% |
 | Dungeon Master II AGA | In the dungeon, from its hard drive image | 50.0 | 50.0 | 78% | 53% |
 | Breathless AGA | In play, 3D | 50.0 | 50.0 | 81% | 69% |
+| Banshee AGA | Pressed through to play | 50.0 | 50.0 | 80-89% | 71-81% |
+| Aladdin AGA | In play | 49.9 | 49.9 | 92-93% | 82-83% |
+| Roadkill AGA | Its HAM pictures | 50.0 | **25-29** | 70-73% | 49-52% |
+| Roadkill AGA | After them | 50.0 | 50.0 | 76% | 59% |
+| Chaos Engine AGA | Pressed through to play | 50.0 | 50.0 | 73-77% | 49-54% |
+| Diggers AGA | Pressed through | 50.0 | 50.0 | 71% | 47% |
+| Guardian AGA | Pressed through | 50.0 | 50.0 | 75% | 51% |
+| Civilization AGA | Pressed through | 50.0 | 50.0 | 72% | 66% |
 
-**So all ten run at full speed, with every frame shown.** The A1200's own frame rate in 3D is what it was : Breathless is as slow as on a real one.
+**So all seventeen run at full speed, and all but Roadkill's HAM pictures show every frame.** (The first ten were measured before the drawing was made quicker again.) The A1200's own frame rate in 3D is what it was : Breathless is as slow as on a real one.
 
-- **Dropped frames** were seen in one place, a part of Pinball Illusions' introduction (37 shown of 50). The Amiga itself kept its speed. That was before HAM pictures were made quicker, and it hasn't been measured since.
+- **Dropped frames** were seen in one place, a part of Pinball Illusions' introduction (37 shown of 50). The Amiga itself kept its speed. That was before HAM pictures were made quicker. Tried again since, it showed all 50, but only one unchanging screen was measured, so that part has still to be.
+- **Roadkill** needs 19.6ms of core 1 for a drawn frame of HAM. That is just too near the 20 there are, so every other one is dropped.
+- **The processor's decoding table (128K) is in slow memory.** There is no room for it inside the chip with everything else. All the figures here are with it there, and the board says so as it starts.
 - **Turbo** : Breathless keeps 50 frames at twice the processor's speed (28MHz, 92% of core 0). At four times it gets 51MHz and 45 frames a second, with 22 shown.
 
 ## The first measurements : what the board can do

@@ -123,12 +123,26 @@
 - **Clystron, Future Basket and AnotherWorld** show something different from FS-UAE, and have not been looked into.
 - **Chambers of Shaolin** gets further in FS-UAE. Its title moves the stack, and its last RTS then goes to address 0. It runs through what its loader left in low memory, and whether it lives depends on the timing. Here it does with the drives at 16 times, one of the two copies does at 1, and neither at 8.
 
+**309 more ended on a picture that did not change**, and were put beside FS-UAE too, the least alike first. Nine of the 13 sheets were looked at (the other four are of the most alike). Nearly all are the same : a menu, a language to choose, a disk to put in, or the Workbench. The differences :
+
+- **Starglider 2, Brides of Dracula** : mistakes here, now put right (below).
+- **Panza Kick Boxing** : see above.
+- **Garfield's Winter Tail** was at its menu, and starts with the fire button.
+- Dragonslayer, Battle Command, Midwinter and Predator get further here than in FS-UAE, and Gem'x and Space Assault show text that it does not.
+
+**The whole collection again, with one drive for each disk** (60 seconds each, all but the Starglider 2 correction in) : 1,895 started, 1,352 run, 390 end on a still picture, 96 blank, 55 have no ADF, 2 can't be read. None crashed. 30 of the 96 were not among the 70 before :
+
+- 10 were still loading, and run when given 90 seconds. (The first sweep gave them that.)
+- 20 are blank at 90 seconds. Beside FS-UAE they are the same or fail there too, but for Geisha, which goes past its first screen here. Two of them (Ork, Gobliiins 2) are not blank, but text in one colour.
+- **Kick Off** is black with one drive, here and in FS-UAE, and runs here with two (`drives 2`).
+
 ### Mistakes it found
 
 | What | Seen in |
 | --- | --- |
 | DF0 must say what it is when its motor is off, which looks like "ready" | Bobs Bad Day |
 | A drive that is chosen just as the motor signal goes off is on | Bobs Bad Day |
+| The copper is done a line at a time, ahead of the CPU. When the CPU stops it, what it did later in that line must be forgotten : Kickstart's empty window had replaced the program's | Starglider 2 |
 | A disk is somewhere else in its turn each time its motor starts. It had been where it stopped, and a loader's tries (203.2ms each) kept time with it (202.7ms), and missed the index hole for 20 seconds on one track | Brides of Dracula |
 | The custom chips are at all of $DFxxxx, not only $DFF000 | Dennis, which uses $DF009C |
 | A display window whose right comes before its left never shuts | Dragon Wars, Arnhem, Omniplay Basketball |
