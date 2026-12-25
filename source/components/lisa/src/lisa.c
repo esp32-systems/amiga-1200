@@ -108,6 +108,16 @@ static void KEEPINRAM(_Change)(int reg,uint32_t value,int beam) {
     c->reg = reg;c->beam = beam;c->value = value;
 }
 
+/**
+ * @brief      The copper has been stopped : it had run ahead, to the end of the line, and what it did after this never was.
+ */
+void LSAForgetAfter(int beam) {
+    if (line == NULL) return;
+    int kept = 0;
+    for (int i = 0;i < line->changes;i++) if (line->change[i].beam <= beam || line->change[i].reg >= REG_FETCH) line->change[kept++] = line->change[i];
+    line->changes = kept;
+}
+
 void KEEPINRAM(LSAWrite)(int reg,uint16_t d,int beam) {
     if (reg == 0x106) { colourBank = (d >> 8) & 0xE0;isLow = (d & 0x200) != 0; }
     if (reg == 0x104) readsColours = (d & 0x100) != 0;

@@ -23,6 +23,7 @@ void LSAStartFrame(bool draw);
 void LSAStartLine(int line,bool isLong);
 void LSAEndLine(void);
 void LSAWrite(int reg,uint16_t d,int beam);
+void LSAForgetAfter(int beam);                                                      // The copper was stopped there
 
 //
 //      Room for some of the bitplanes' data : bytes for each plane, each plane's being spare after the last. block is -1

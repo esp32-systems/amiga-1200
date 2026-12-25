@@ -250,6 +250,7 @@ void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
             _FetchTo(beam);
             const uint16_t was = alice.dmacon;
             alice.dmacon = _Set(was,d) & 0x07FF;
+            if (was & ~alice.dmacon & (DMA_COPPER | DMA_MASTER)) LSAForgetAfter(beam); // (Starglider 2)
             if ((was ^ alice.dmacon) & (DMA_COPPER | DMA_MASTER)) { if (ALCCopperCanRun()) ALCCopperLine(); }
             ALCBlitterCanRun();
             PAUChangedDMA(was);
