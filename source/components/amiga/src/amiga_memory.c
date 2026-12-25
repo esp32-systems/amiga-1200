@@ -69,9 +69,10 @@ static void _WriteConfig(uint32_t a,uint8_t d) {
 //      The CIAs run from the E clock, a tenth of the 68000's : an access waits for it.
 //
 static int64_t KEEPINRAM(_WaitForE)(void) {
-    const int64_t cycles = amiga.cpuTime + ((amiga.runsTo != 0) ? cpu.given - CPUCyclesLeft() : 0);
+    const int turbo = AMIGetTurbo();                                                // (The wait is as long however quick the CPU is.)
+    const int64_t cycles = amiga.cpuTime + ((amiga.runsTo != 0) ? (cpu.given - CPUCyclesLeft()) / turbo : 0);
     const int into = (int)(cycles % 20);
-    CPUTakeCycles(20 - into + 20);
+    CPUTakeCycles((20 - into + 20) * turbo);
     return (cycles - into) / 20 + 1;
 }
 

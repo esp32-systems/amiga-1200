@@ -283,20 +283,29 @@ static void KEEPINRAM(_Place)(const uint8_t *from,int at,int count,bool isAdded)
     }
 }
 
+static void KEEPINRAM(_PlaceWide)(const uint8_t *from,int at,int count,int times) { // Each pixel 2 or 4 times
+    const int limit = X_COUNT << resolution;
+    while (count > 0 && at < 0) {                                                   // (The first can be partly outside)
+        for (int i = 0;i < times;i++) if (at + i >= 0) raw[at + i] |= *from;
+        from++;count--;at += times;
+    }
+    if (count > (limit - at) / times) count = (limit - at) / times;
+    uint8_t *to = raw + at;
+    if (times == 2) for (;count > 0;count--,to += 2) { const uint8_t v = *from++;to[0] |= v;to[1] |= v; }
+    else for (;count > 0;count--,to += 4) { const uint8_t v = *from++;to[0] |= v;to[1] |= v;to[2] |= v;to[3] |= v; }
+}
+
 static void KEEPINRAM(_Block)(const BLOCK *b) {
     const uint8_t *data = (const uint8_t *)(b + 1);
     const int count = b->bytes * 8;
     if (count > (int)sizeof(chunky[0])) return;
     const int one = _Start(b,0),two = _Start(b,1),shift = 2 - resolution;
     if (b->resolution != resolution) {                                              // The line is finer than this : make it so
-        const int times = 1 << (resolution - b->resolution);
-        for (int f = 0;f < 2;f++) {
-            uint8_t *c = chunky[f];
-            memset(c,0,count);
-            for (int p = f;p < b->planes;p += 2) for (int i = 0;i < count;i++) c[i] |= ((data[p * b->stride + ((i >> 3) ^ 1)] >> (7 - (i & 7))) & 1) << p;
-            const int at = ((f ? two : one) - X_BASE * 4) >> shift;
-            for (int i = 0;i < count * times;i++) if (at + i >= 0 && at + i < X_COUNT << resolution) raw[at + i] |= c[i / times];
-        }
+        const int times = 1 << (resolution - b->resolution),at = (one - X_BASE * 4) >> shift;
+        if (one == two || b->planes < 2) { _ToPixelsAll(data,chunky[0],b->planes,b->stride,b->bytes);_PlaceWide(chunky[0],at,count,times);return; }
+        _ToPixelsHalf(data,chunky[0],(b->planes + 1) / 2,b->stride * 2,b->bytes,0);
+        _ToPixelsHalf(data + b->stride,chunky[1],b->planes / 2,b->stride * 2,b->bytes,1);
+        _PlaceWide(chunky[0],at,count,times);_PlaceWide(chunky[1],(two - X_BASE * 4) >> shift,count,times);
         return;
     }
     if (one == two || b->planes < 2) {
@@ -506,6 +515,12 @@ static void KEEPINRAM(_Out)(uint8_t *row,int from,int to_,const uint32_t *p) {
         for (;x + 4 <= to_;x += 4,i += 8) {
             const uint32_t a = p[i[0]],b = p[i[1]],c = p[i[2]],d = p[i[3]],e = p[i[4]],f = p[i[5]],g = p[i[6]],h = p[i[7]];
             FOUR(a,MIX(a,b),b,c);FOUR(MIX(c,d),d,e,MIX(e,f));FOUR(f,g,MIX(g,h),h);
+        }
+    } else {
+        #define THREE(n,x,y,z) const uint32_t n##0 = p[i[x]],n##1 = p[i[x + 1]],n##2 = p[i[x + 2]],n##3 = p[i[x + 3]],y = MIX(n##0,n##1),z = MIX(n##1,n##2),n = MIX(n##2,n##3)
+        for (;x + 4 <= to_;x += 4,i += 16) {
+            THREE(a,0,b,c);THREE(d,4,e,f);THREE(g,8,h,j);THREE(k,12,l,m);
+            FOUR(b,c,a,e);FOUR(f,d,h,j);FOUR(g,l,m,k);
         }
     }
     while (x < to_) { _One(row,x++,i,p);i += step; }

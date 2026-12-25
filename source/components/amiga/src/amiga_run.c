@@ -26,7 +26,7 @@
 #include "cpu_debugger.h"
 #endif
 
-static int turbo = 1;
+static int turbo = 1,spare = 0;                                                     // spare : of the CPU's cycles, less than a real one
 
 int64_t KEEPINRAM(AMITime)(void) {
     if (amiga.runsTo == 0) return amiga.cpuTime / AMI_CPU_CYCLES;
@@ -101,7 +101,8 @@ static void KEEPINRAM(_RunLine)(void) {
             amiga.runsTo = amiga.due[next];
             const int done = CPUExecute((int)gap * turbo);
             amiga.runsTo = 0;
-            amiga.cpuTime += done / turbo;
+            if (turbo == 1) amiga.cpuTime += done;
+            else { spare += done;amiga.cpuTime += spare / turbo;spare %= turbo; }
             if (done < (int)gap * turbo) continue;                                  // Cut short : something nearer
         }
         if (next == EVENT_LINE) break;
@@ -176,7 +177,7 @@ void AMISetSpeed(int times) {
     _StartAgain();
 }
 int AMIGetSpeed(void) { return speed; }
-void AMISetTurbo(int times) { turbo = (times < 1) ? 1 : (times > 8) ? 8 : times; }
+void AMISetTurbo(int times) { spare = 0;turbo = (times < 1) ? 1 : (times > 8) ? 8 : times; }
 int AMIGetTurbo(void) { return turbo; }
 
 void AMIPause(bool on) { paused = on;framesLeft = 0;_StartAgain(); }
