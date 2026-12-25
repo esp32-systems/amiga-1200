@@ -74,7 +74,7 @@ void AUDChangedDMA(uint16_t was) {
             c->hasNext = false;c->isOn = true;c->isManual = false;c->isLow = true;c->count = 0;
             _Fetch(n);
             PAUSetRequest(INT_AUD0 + n);                                            // (It has what it needs : they can be changed.)
-        } else c->isOn = false;                                                     // (What it puts out stays where it was.)
+        } else c->isManual = true;                                                  // It ends as if the CPU fed it : see _Next
     }
 }
 
@@ -94,15 +94,16 @@ void AUDWrite(int n,int reg,uint16_t d) {
 }
 
 /**
- * @brief      A channel's next byte. One can be the next one's volume or period instead of being heard.
+ * @brief      A channel's next byte. One can be the next one's volume or period instead of being heard. With its DMA off a channel
+ *             asks for a word (by its interrupt) after each it has played, and stops when that is still waiting : a game can turn the
+ *             DMA off and wait for that to know that it has finished (Ground Wars). What it puts out stays where it was.
  */
 static void KEEPINRAM(_Next)(int n) {
     CHANNEL *c = &channel[n];
     const int attached = (paula.adkcon >> n) & 0x11;
     if (c->isLow) {
-        if (!c->hasNext) {                                                          // The CPU didn't give it another
-            if (c->isManual) { c->isOn = c->isManual = false;return; }
-        } else { c->data = c->next;c->hasNext = false; }
+        if (c->isManual && (paula.intreq & (0x80 << n))) { c->isOn = c->isManual = false;return; } // Nobody saw to the last one : it stops
+        c->data = c->next;c->hasNext = false;                                       // (With no new word, the same one again)
         if (c->isManual) PAUSetRequest(INT_AUD0 + n);
         c->isLow = false;
         if (attached != 0 && n < 3) {
