@@ -343,7 +343,7 @@ An A1200 with a CD drive, a gamepad with more buttons, 1K that keeps its content
 - [x] Akiko's pixels to planes, its identity, and the memory that keeps its contents.
 - [x] The gamepad's seven buttons.
 - [x] The CD : ISO, and CUE with BIN, read from the SD card. Data, and music tracks mixed with Paula's.
-- [ ] **Done when** its own starting screen appears, a CD game plays on the PC and the board, and music tracks play.
+- [x] **Done when** its own starting screen appears, a CD game plays on the PC and the board, and music tracks play. (25th December 2026. The music was a made up CD's : no real one with music has been tried.)
 
 ## The games
 

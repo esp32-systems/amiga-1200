@@ -61,6 +61,7 @@ At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Co
 | Diggers AGA | Pressed through | 50.0 | 50.0 | 71% | 47% |
 | Guardian AGA | Pressed through | 50.0 | 50.0 | 75% | 51% |
 | Mean Arenas, as a CD32 | Pressed through | 50.0 | 50.0 | 76% | 55% |
+| Chaos Engine, as a CD32 | Choosing players | 50.0 | 50.0 | 80% | 61% |
 | Nigel Mansell, as a CD32 | Choosing a race | 49.9 | 49.9 | 86% | 46% |
 | Defender of the Crown 2, as a CD32 | Its introduction | 50.0 | 50.0 | 70-72% | 51% |
 | Guardian CD32, by WHDLoad, 8MB of fast RAM | In its demonstration | 49.9 | 49.1 | 88% | 67% |
