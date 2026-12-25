@@ -10,7 +10,7 @@ An emulator of the Amiga 1200, and of an A500 (`bus.isOld`) or a CD32 (`bus.isCD
 
 ## Where it is now
 
-**It works, on the PC and the board.** v1.1 is released, and its repository is public. All 18 phases are done. Those since v1.0 are more memory, NTSC, a directory as a drive, and the CD32 (`bus.isCD`). The owner has still to listen to a tune on the PC. Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
+**It works, on the PC and the board.** v1.1 is released, and its repository is public. All 18 phases are done. Those since v1.0 are more memory, NTSC, a directory as a drive, and the CD32 (`bus.isCD`). Seventeen games run at 50 frames a second on the board. About 1,895 were started on the PC, and none crashed it. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
 
 ## What to do next
 

@@ -252,7 +252,7 @@ The steps, in order, each kept only if it measures better : busiest instructions
 - [x] Four channels by DMA and by the processor, volumes, periods, and one changing another. (Every frequency is within 0.005%, and the levels are FS-UAE's to 0.3%.)
 - [x] Left and right, mixed on the board as its output is mono. The filter. (The filter is 3dB down at 3.3kHz.)
 - [x] Core 1 plays it from what core 0 copied, with times. (Done another way : core 0 adds up each line as it goes, which costs it about 4%, and core 1 filters and plays it. If phase 10 needs that 4%, it can be moved.)
-- [ ] **Done when** frequencies are right to 0.1%, and the owner has listened to a tune on both. (The frequencies are, to 0.005%, and four games' tunes match FS-UAE's. **Left for the owner : listening.**)
+- [x] **Done when** frequencies are right to 0.1%, and the owner has listened to a tune on both. (The frequencies are, to 0.005%, and four games' tunes match FS-UAE's. The owner listened to Rainbow Islands on the board and Pinball Dreams on the PC, 25th December 2026 : both are fine.)
 
 ### 9. The hard drive, and more RAM
 

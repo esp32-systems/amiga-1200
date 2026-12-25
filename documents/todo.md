@@ -4,7 +4,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## For the owner
 
-- **Listen to a tune on the PC.** On the board the sound is as a real Amiga's (the owner, 25th December 2026, Rainbow Islands).
 - **A real CD's image, with music tracks** (CUE and BIN). The CD32 was tried with CDs made here from games' files, and with a made up one with music.
 
 ## Faults
