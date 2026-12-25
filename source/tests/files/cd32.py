@@ -64,7 +64,10 @@ def Main():
     Tone(os.path.join(OUT,"a.wav"),1000,1500,5);Tone(os.path.join(OUT,"b.wav"),400,400,3)
     for n in "test.cue","test.iso": makecd.main(os.path.join(OUT,n),"TEST",os.path.join(OUT,"files"),"",*[ os.path.join(OUT,n) for n in ("a.wav","b.wav") ])
     volume = open(os.path.join(OUT,"test.iso"),"rb").read()
-    first,second,iso = [ Run(*a) for a in (("/test.cue","first"),("/test.cue","second"),("/test.iso","iso")) ]
+    with open(os.path.join(OUT,"files.cue"),"w") as f:                                # The same CD, as a file for each track
+        f.write('FILE "test.iso" BINARY\n TRACK 01 MODE1/2048\n  INDEX 01 00:00:00\nFILE "a.wav" WAVE\n TRACK 02 AUDIO\n  PREGAP 00:02:00\n  INDEX 01 00:00:00\n'
+                'FILE "b.wav" WAVE\n TRACK 03 AUDIO\n  INDEX 01 00:00:00\n')
+    first,second,iso,files = [ Run(*a) for a in (("/test.cue","first"),("/test.cue","second"),("/test.iso","iso"),("/files.cue","files")) ]
     r = first
     Check("It reached its end",r[:4] == b"DONE" and second[:4] == b"DONE",r[:4])
     Check("Akiko's identity",r[4:8] == b"\xC0\xCA\xCA\xFE",r[4:8].hex())
@@ -87,6 +90,9 @@ def Main():
     pressed = [ s & 0x0FFFFFFF for s in said if s & 0x0FFFFFFF ]
     Check("Its buttons, and directions",pressed == [ b for _,b in BUTTONS ],[ hex(s) for s in said ])
     Check("An ISO's data",iso[304:2352] == volume[16*2048:17*2048],iso[304:320].hex())
+    Check("A file for each track : contents and data",files[244:268] == r[244:268] and files[304:2352] == r[304:2352],files[244:268].hex())
+    l,right = Frequency("files.wav",0),Frequency("files.wav",1)
+    Check("and its music",abs(l[0]-1000) < 3 and abs(right[0]-1500) < 3 and l[1] > 6000,(l,right))
     print("{0} failed".format(failed))
     return failed != 0
 

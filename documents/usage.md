@@ -94,7 +94,7 @@ A 68000 at 7MHz, the first chips, 512K of chip RAM and 512K more, and Kickstart 
 
 ## The CD32
 
-An A1200 with a CD drive and a better gamepad. Choose **CD32** as the machine, and a CD for **CD** : a `.cue` file with its `.bin` files beside it, or an `.iso`. Then "Off and on again". With no CD, its own starting screen is shown.
+An A1200 with a CD drive and a better gamepad. Choose **CD32** as the machine, and a CD for **CD** : a `.cue` file with its `.bin` (or `.wav`) files beside it, or an `.iso`. Then "Off and on again". With no CD, its own starting screen is shown.
 
 - **Music tracks need a CUE and BIN.** An ISO has only the data.
 - **The gamepad** : A is red, B blue, X green and Y yellow, by where they are. The shoulders are its shoulders, and Start is play. With "Arrow keys" as a joystick, Right Ctrl is red, Right Alt blue, D green, S yellow, Z and A the shoulders, and Return play.

@@ -62,6 +62,8 @@ If the ROM is missing or isn't the right one, the screen says so.
 
 Some older games need an A500 instead of an A1200. If you want that too, add its ROM, Kickstart 1.3, to the same folder with the name `amiga-os-130.rom`. Then choose the machine in the menu.
 
+For CD32 games on a CD image, add a CD32's ROM as `amiga-cd32.rom`. It is one file of 1MB; `roms.md` says how to make it if yours is two.
+
 ### Updating
 
 To install a newer version, copy its `amiga-board.bin` to the board in the same way. This doesn't change the SD card, so you keep your ROM, disks and settings.

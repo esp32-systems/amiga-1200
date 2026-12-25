@@ -29,6 +29,7 @@
 
 #define AHEAD               (32)                                                    // Sectors, a power of 2
 #define AT_ONCE             (8)
+#define WAV_HEADER          (44)                                                    // What is before the music in a WAV
 
 CDDISC cdDisc;
 static char where[FS_MAXFILENAMESIZE + 1] = "";
@@ -89,7 +90,7 @@ static bool _ReadCue(const char *name) {
     FSClose(h);
     if (!ok) { free(text);return false; }
     text[size] = '\0';
-    int file = -1,before = 0,first = -1,gaps = 0,index0 = -1;                       // before : sectors in the files before this one
+    int file = -1,before = 0,first = -1,gaps = 0,index0 = -1,header = 0;             // before : sectors in the files before this one
     CDTRACK *t = NULL;
     char *next;
     for (char *p = text;p != NULL && *p != '\0';p = next) {
@@ -102,6 +103,7 @@ static bool _ReadCue(const char *name) {
             char *from = strchr(p,'"'),*to = (from == NULL) ? NULL : strchr(from + 1,'"');
             if (from == NULL) { from = p + 4;to = strrchr(p,' '); }
             if (to == NULL || to <= from) break;
+            header = (strstr(to + 1,"WAVE") != NULL) ? WAV_HEADER : 0;
             *to = '\0';from++;while (*from == ' ') from++;
             file = _AddFile(name,from);first = cdDisc.tracks;
             if (file < 0 || !_Open(file)) { LOG("%s isn't there",(file < 0) ? from : files[file]);free(text);return false; }
@@ -119,7 +121,7 @@ static bool _ReadCue(const char *name) {
             if (n == 0) index0 = at;
             if (n == 1) {
                 t->start = before + gaps + at;t->pregap = (index0 < 0) ? 0 : at - index0;
-                t->inFile = at * t->size;
+                t->inFile = header + at * t->size;
                 if (cdDisc.tracks - 1 > first && t[-1].size != t->size) t->inFile = t[-1].inFile + (t->start - t[-1].start) * t[-1].size; // Two sizes in one file
             }
         }
