@@ -47,7 +47,7 @@ typedef struct {
 
 static DRIVE drive[FLP_DRIVES];
 static uint8_t signals = 0xFF;                                                      // CIA B's port B : all off
-static int driveCount = 2,wantedDrives = 2,speed = 1;
+static int driveCount = 1,wantedDrives = 1,speed = 1;
 
 static uint8_t *track = NULL;                                                       // The MFM of
 static int trackOf = -1;                                                            // this drive * 256 + cylinder * 2 + side
@@ -380,7 +380,8 @@ int FLPCylinder(int n) { return drive[n].cylinder; }
 const uint8_t *FLPData(int n) { return drive[n].data; }
 
 void FLPReset(void) {
-    signals = 0xFF;driveCount = wantedDrives;
+    signals = 0xFF;driveCount = wantedDrives;                                       // Those with a disk in are there too
+    for (int n = 0;n < FLP_DRIVES;n++) if (drive[n].data != NULL && n >= driveCount) driveCount = n + 1;
     for (int n = 0;n < FLP_DRIVES;n++) { drive[n].motor = false;drive[n].changed = drive[n].data == NULL;if (drive[n].inserting > 1) drive[n].inserting = 1; }
     wordBits = 0;headTime = 0;
 }

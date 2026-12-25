@@ -69,6 +69,11 @@ def Disks(name,to):
         out.append("{0}.adf".format(n + 1));open(os.path.join(to,out[-1]),"wb").write(data)
     return out
 
+#
+#       One drive, and those that have a disk in : each takes chip memory from Kickstart, and old loaders go where another's would be.
+#
+def Configure(place,speed = 8): open(place + "/amiga/amiga.cfg","w").write("drivespeed {0}\ndrives 1\n".format(speed))
+
 def InFrames(do): return ",".join("{0}:{1}".format(int(float(d.split(":",1)[0]) * 50),d.split(":",1)[1]) for d in do.split(",")) if do else ""
 
 def Run(name,a):
@@ -77,7 +82,7 @@ def Run(name,a):
     try: disks = Disks(name,place)
     except Exception as e: return title,[],"can't be read : {0}".format(e)
     if not disks: return title,[],"no ADF in it"
-    open(place + "/amiga/amiga.cfg","w").write("drivespeed {0}\ndrives 4\n".format(1 if a.c else 8))
+    Configure(place,1 if a.c else 8)
     frames = int(a.s * 50);every = max(1,frames // a.n)
     options = [ x for i,d in enumerate(disks[:4]) for x in ("-df{0}".format(i),"/" + d) ] + (["-do",InFrames(a.d)] if a.d else []) + a.o.split()
     began = time.time()

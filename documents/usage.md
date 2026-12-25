@@ -63,7 +63,7 @@ The rest are where you would expect. Left Ctrl and both Amiga keys restart it, a
 The Amiga stops while it is open. Arrow keys move and change, Return chooses, Delete takes a disk out. In a list of files, a letter goes to the next that starts with it.
 
 - **DF0 to DF3.** A ZIP with several disks puts the next ones in the drives after it. Many games only look in DF0 : press F11 when they ask for the next.
-- **Drives** is how many there are. Some games go wrong with more than one or two.
+- **Drives** is how many there are at least. A drive with a disk in it when the machine is reset is there too. Leave it at 1, as on a real A1200 : each drive takes some chip RAM. Of about 1,900 games, of those that start with one drive 7 don't with two, 23 with three and 33 with four.
 - **Drives' speed** is 1 to 16 times a real one's. A few games' own loaders need it to be as a real one.
 - **Hard drives** are HDFs, either all of a drive or one partition. **New hard drive** makes an empty one, to be formatted with Workbench's Install disk.
 - **Memory** is the 2MB of chip RAM, and 0 to 8MB of fast RAM. Both hard drives and memory need a restart.

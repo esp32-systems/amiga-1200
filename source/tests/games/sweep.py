@@ -31,7 +31,7 @@ def Run(n,name,a):
         try: disks = G.Disks(name,place)
         except Exception as e: return n,title,"UNREADABLE",[],[]
         if not disks: return n,title,"NO ADF",[],[]
-        open(place + "/amiga/amiga.cfg","w").write("drivespeed 8\ndrives 4\n")
+        G.Configure(place)
         frames = int(a.s * 50);every = frames // PICTURES;said = "ok"
         options = [ x for i,d in enumerate(disks[:4]) for x in ("-df{0}".format(i),"/" + d) ]
         try:

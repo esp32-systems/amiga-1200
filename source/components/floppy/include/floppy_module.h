@@ -34,7 +34,7 @@ bool FLPInsertPacked(int drive,uint8_t *data,uint32_t size,const char *name);   
 int FLPCountDisks(const char *name);                                                // In a ZIP, else 1. 0 : none, or not a disk
 bool FLPNextDisk(int drive);                                                        // The next in the same ZIP, or the first again
 
-void FLPSetDrives(int count);                                                       // 1 to 4, from the next reset
+void FLPSetDrives(int count);                                                       // At least (1 to 4), from the next reset
 int FLPGetDrives(void);
 void FLPSetSpeed(int times);                                                        // 1 as a real one's. Only while it reads by DMA
 int FLPGetSpeed(void);

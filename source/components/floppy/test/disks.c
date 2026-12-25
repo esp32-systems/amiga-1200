@@ -91,7 +91,10 @@ static void _DMA(bool isWriting) {
 }
 
 static void _Signals(void) {
-    FLPReset();
+    FLPReset();_Choose(1,false,0);_Check((FLPReadSignals() & 0x3C) == 0x3C,"DF1 is there, with one drive and no disk");
+    FLPInsertData(2,calloc(1,901120),901120,"");FLPReset();                         // A disk in a drive means it is there
+    _Choose(2,false,0);_Check(!(FLPReadSignals() & 0x20),"DF2 isn't there with a disk in");
+    FLPInsertData(2,NULL,0,"");FLPSetDrives(2);FLPReset();
     _Choose(-1,false,0);_Check((FLPReadSignals() & 0x3C) == 0x3C,"no drive chosen, but signals");
     _Choose(1,false,0);_Check(!(FLPReadSignals() & 0x04),"an empty drive has no change signal");
     uint32_t id = 0;                                                                // Motor on, off, then 32 times
