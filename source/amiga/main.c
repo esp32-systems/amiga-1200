@@ -82,10 +82,14 @@ static void _StorageROM(void) {
     FSClose(h);
 }
 
-static void _InsertFile(int drive,const char *name) {
+static void _InsertFile(int drive,const char *name) {                               // (Never written back : it isn't the storage's)
     uint32_t size;
-    uint8_t *data = _ReadFile(name,&size);
-    if (data != NULL && !FLPInsertData(drive,data,size,name)) LOG("%s can't be used as a disk",name);
+    char called[256],file[256];
+    snprintf(called,sizeof(called),"PC:%.240s",name);snprintf(file,sizeof(file),"%s",name);
+    char *hash = strrchr(file,'#');                                                 // Which disk in a ZIP
+    if (hash != NULL) *hash = '\0';
+    uint8_t *data = _ReadFile(file,&size);
+    if (data != NULL && !FLPInsertPacked(drive,data,size,called)) LOG("%s can't be used as a disk",name);
 }
 
 static void _Options(void) {

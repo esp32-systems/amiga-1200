@@ -24,6 +24,7 @@ typedef struct {
         uint16_t length,lastLength,sync,word;
         int bits;
         bool isOn,isWriting,isSynced,isByte;
+        uint8_t byte;
     } disk;
 } PAULA;
 
@@ -37,6 +38,7 @@ void PAUSetLine(int interrupt,bool on);
 void PAUChangedDMA(uint16_t was);
 void PAULine(void);                                                                 // The end of each line
 void PAUSetFilter(bool on);
+uint16_t PAUDiskWriteWord(void);                                                    // The next to write
 bool PAUDiskWord(uint16_t d);                                                       // One read. false : no DMA for it
 
 //

@@ -45,8 +45,9 @@ uint16_t KEEPINRAM(PAURead)(int reg) {
             return (isBusy ? 0 : 0x3000) | 0x0800 | ((paula.intreq & 0x0800) ? 0x4000 : 0);
         }
         case 0x01A: {                                                               // DSKBYTR
+            FLPRun(AMITime());
             const uint16_t d = (paula.disk.isByte ? 0x8000 : 0) | ((paula.disk.isOn && ALCDMA(DMA_DISK)) ? 0x4000 : 0) |
-                               ((paula.disk.length & 0x4000) ? 0x2000 : 0) | ((paula.disk.word == paula.disk.sync) ? 0x1000 : 0) | (paula.disk.word & 0xFF);
+                               ((paula.disk.length & 0x4000) ? 0x2000 : 0) | ((paula.disk.word == paula.disk.sync) ? 0x1000 : 0) | paula.disk.byte;
             paula.disk.isByte = false;
             return d;
         }
@@ -63,6 +64,7 @@ void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
         case 0x022: paula.disk.pointer = (paula.disk.pointer & 0xFFFF0000) | (d & 0xFFFE);break;
         case 0x024:                                                                 // DSKLEN : it takes two the same to start
             if ((d & 0x8000) && (paula.disk.lastLength & 0x8000)) {
+                FLPRun(AMITime());                                                  // (What went by before isn't its)
                 paula.disk.isOn = (d & 0x3FFF) != 0;paula.disk.isWriting = (d & 0x4000) != 0;
                 paula.disk.length = d;
                 paula.disk.isSynced = paula.disk.isWriting || !(paula.adkcon & 0x0400);
@@ -87,6 +89,14 @@ void KEEPINRAM(PAUWrite)(int reg,uint16_t d) {
         case 0x09C: paula.intreq = _Set(paula.intreq,d) | paula.lines;_Level();break;
         case 0x09E: paula.adkcon = _Set(paula.adkcon,d);break;
     }
+}
+
+uint16_t PAUDiskWriteWord(void) {
+    const uint16_t d = AMIChip16(paula.disk.pointer);
+    paula.disk.pointer = (paula.disk.pointer + 2) & (AMI_CHIP_SIZE - 2);
+    paula.disk.length = (paula.disk.length & 0xC000) | ((paula.disk.length - 1) & 0x3FFF);
+    if ((paula.disk.length & 0x3FFF) == 0) paula.disk.isOn = false;
+    return d;
 }
 
 /**

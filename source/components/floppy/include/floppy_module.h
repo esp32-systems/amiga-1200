@@ -12,18 +12,33 @@
 #include "common_module.h"
 
 #define FLP_DRIVES          (4)
+#define FLP_NAME            (256)
 
 void FLPReset(void);
 uint8_t FLPReadSignals(void);                                                       // CIA A's port A, bits 2 to 5, off is 1
 void FLPWriteSignals(uint8_t d);                                                    // CIA B's port B
-void FLPLine(void);
+void FLPLine(void);                                                                 // The end of each line
+void FLPRun(int64_t now);                                                           // What has gone past the head by now
 void FLPFrame(void);
 void FLPEvent(void);
 void FLPStartWriting(void);                                                         // Paula's DMA is to write
 void FLPStopWriting(void);
 
-bool FLPInsert(int drive,const char *name);                                         // An ADF, ADZ or ZIP. NULL or "" for none
-const char *FLPWhere(int drive);                                                    // What is in it
-bool FLPInsertData(int drive,uint8_t *data,uint32_t size,const char *name);         // An ADF in memory (malloced), which it keeps
-void FLPSetSpeed(int times);                                                        // 1 as a real one's
+//
+//      What is in a drive : an ADF, an ADZ, or one in a ZIP. "games.zip#2" is the second disk in it. NULL or "" is none. Those
+//      in ZIPs and ADZs are saved, if they are written to, as an ADF in /amiga/saves, which is used instead after that.
+//
+bool FLPInsert(int drive,const char *name);
+const char *FLPWhere(int drive);
+bool FLPInsertData(int drive,uint8_t *data,uint32_t size,const char *name);         // A malloced one, which it keeps
+bool FLPInsertPacked(int drive,uint8_t *data,uint32_t size,const char *name);       // The same, but it can be a ZIP or gzip
+int FLPCountDisks(const char *name);                                                // In a ZIP, else 1. 0 : none, or not a disk
+bool FLPNextDisk(int drive);                                                        // The next in the same ZIP, or the first again
+
+void FLPSetDrives(int count);                                                       // 1 to 4, from the next reset
+int FLPGetDrives(void);
+void FLPSetSpeed(int times);                                                        // 1 as a real one's. Only while it reads by DMA
+int FLPGetSpeed(void);
 bool FLPIsBusy(void);                                                               // A motor is on
+int FLPCylinder(int drive);
+const uint8_t *FLPData(int drive);                                                  // What is in it, or NULL

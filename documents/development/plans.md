@@ -230,10 +230,10 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 6. Floppy disks
 
-- [ ] ADF to MFM tracks, with the motor, head, side, index, and the drive's identity.
-- [ ] Paula's disk DMA, with its sync word.
-- [ ] Writing, back to the ADF.
-- [ ] ZIP and ADZ, with several disks in one. Ours, or the P4's own ROM routine if it suits. Written to a copy, never to the archive.
+- [x] ADF to MFM tracks, with the motor, head, side, index, and the drive's identity. (A decoder written on its own gets all 160 tracks back.)
+- [x] Paula's disk DMA, with its sync word.
+- [x] Writing, back to the ADF. (AmigaDOS writes a file, and it is there after starting again.)
+- [x] ZIP and ADZ, with several disks in one. Ours, or the P4's own ROM routine if it suits. Written to a copy, never to the archive. (Our own. Saved in /amiga/saves.)
 - [ ] The menu : disks in four drives, and changing them quickly for games on many.
 - [ ] A faster drive, in the menu.
 - [ ] **Done when** Workbench or a plain game starts from DF0 on both.
