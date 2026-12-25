@@ -52,6 +52,7 @@ void KEEPINRAM(AMISchedule)(AMIEVENT event,int64_t at) {
 //      only waits when bitplanes leave fewer than that. FS-UAE's times are the same, on average over a line.
 //
 #define CHIP_CYCLES         (12)                                                    // To use it, 7 more than an instruction counts,
+#define WRITE_CYCLES        (9)                                                     // to write to it : the CPU goes on before it is done,
 #define FETCH_CYCLES        (4)                                                     // and for a word of code, 2 more
 
 void KEEPINRAM(AMISetBus)(void) {
@@ -67,7 +68,7 @@ void KEEPINRAM(AMISetBus)(void) {
     static int last = 0;
     if (scale == last && cpu.fetchOther != 0) return;
     last = scale;
-    CPUSetCosts(CHIP_CYCLES * scale / 16 - 5,FETCH_CYCLES * scale / 16 - 2,2);
+    CPUSetCosts(CHIP_CYCLES * scale / 16 - 5,WRITE_CYCLES * scale / 16 - 5,FETCH_CYCLES * scale / 16 - 2,2);
 }
 
 static void KEEPINRAM(_Do)(AMIEVENT event) {

@@ -261,8 +261,8 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 10. Full speed
 
-- [ ] Contention : how much bitplanes, blitter and copper slow the processor in chip RAM.
-- [ ] The same speed tests on this and the reference emulator : within 10% of a stock A1200, on both.
+- [x] Contention : how much bitplanes, blitter and copper slow the processor in chip RAM. (Reads, writes and fetches from chip RAM each have a cost, which grows when bitplanes or the blitter take the bus.)
+- [x] The same speed tests on this and the reference emulator : within 10% of a stock A1200, on both. (The board gives the same 63 figures as the PC. On average ours take 0.94 to 1.04 of FS-UAE's time. Single kinds aren't all within 10% : with the cache on, calls with MOVEM take 1.3 times as long, copying 1.2, and divides 0.8.)
 - [ ] A profile on the board, of the heaviest games, and what is slow made faster.
 - [ ] Turbo, on the PC and the board : only the processor is faster.
 - [ ] **Done when** the ten games below run at 50 frames a second on the board, or `../limits.md` says which don't, and why.

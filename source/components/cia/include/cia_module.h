@@ -44,6 +44,7 @@ typedef struct {
     uint8_t control[2],mask,flags;
     int64_t assertedAt;                                                             // When the last one came
     int64_t interruptAt,readAt;                                                     // A timer's is to come ; $DxxD was read
+    int64_t sentAt;                                                                 // The serial register will have sent its byte
     bool interrupt;
     uint32_t tod,alarm,latched;                                                     // The 8520's : 24 bits, counting pulses
     bool todStopped,todLatched;

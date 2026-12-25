@@ -36,6 +36,7 @@ typedef struct _CPUState {
     uint32_t limit;                                                                 // Below this is chip RAM, read directly
     uint8_t *chip;
     int32_t chipWait;                                                               // Extra cycles, each time it is used
+    int32_t chipWriteWait;                                                          // The same for a write : it doesn't wait for the end
     int32_t fetchCost;                                                              // Extra for each word of code
     const uint16_t *decode;                                                         // Each opcode's handler, by number
     const void *handlers;                                                           // And where that is
@@ -83,7 +84,7 @@ int CPUExecute(int cycles);                                                     
 int CPUCyclesLeft(void);                                                            // While it runs, from the machine's calls
 void CPUAttention(void);                                                            // Look at the interrupts again
 void CPUTakeCycles(int cycles);                                                     // The machine needed these
-void CPUSetCosts(int chip,int fetchChip,int fetchOther);                            // See cpu_core.c
+void CPUSetCosts(int chip,int chipWrite,int fetchChip,int fetchOther);              // See cpu_core.c
 void CPUEndSoon(void);                                                              // End CPUExecute() after this instruction, the rest unused
 void CPUSetIRQ(int level);
 

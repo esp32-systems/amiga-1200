@@ -84,6 +84,7 @@ static void KEEPINRAM(_RunOne)(CIA *c,int64_t now,int delay) {
             if (c->countAt <= now) _CountB(c);
         }
     }
+    if (c->sentAt <= now) { c->sentAt = CIA_NEVER;c->flags |= 8;_Check(c); }
     if (c->interruptAt <= now) {
         c->assertedAt = c->interruptAt;
         const bool early = c->interruptAt + delay <= now;
@@ -106,6 +107,7 @@ int64_t KEEPINRAM(CIANext)(void) {
             if (matters && c->timer[n].running && c->timer[n].zero + IRQ_DELAY < next) next = c->timer[n].zero + IRQ_DELAY;
         }
         if (c->interruptAt < CIA_NEVER && c->interruptAt + IRQ_DELAY < next) next = c->interruptAt + IRQ_DELAY;
+        if (c->sentAt < next && (c->mask & 8)) next = c->sentAt;
         if (c->countAt < CIA_NEVER && c->countAt + IRQ_DELAY < next) next = c->countAt + IRQ_DELAY;
     }
     return next;
@@ -217,11 +219,17 @@ void KEEPINRAM(CIAWrite)(CIA *c,int reg,uint8_t d,int64_t now) {
             break;
         }
         case 11:    break;
-        case 12:    c->serial = d;if (c->control[0] & 0x40) { c->flags |= 8;_Check(c);if (c->sent != NULL) c->sent(d); }
+        case 12:                                                                    // Sent as an output, a bit each time that A is twice past 0.
+            c->serial = d;                                                          // If A has stopped, it never is : Pinball Dreams has its
+            if (c->control[0] & 0x40) {                                             // keys' interrupt for ever, if it is
+                if (c->timer[0].running) c->sentAt = c->timer[0].zero + 15 * (int64_t)(c->timer[0].latch + 1);
+                if (c->sent != NULL) c->sent(d);
+            }
                     break;
         case 13:    if (d & 0x80) c->mask |= d & 31; else c->mask &= ~(d & 31);
                     _Check(c);break;
         case 14:    if (((c->control[0] ^ d) & 0x40) && c->serialMode != NULL) c->serialMode((d & 0x40) != 0);
+                    if ((d & 0x41) != 0x41) c->sentAt = CIA_NEVER;
                     _Control(c,0,d,now);break;
         case 15:    _Control(c,1,d,now);break;
     }
@@ -245,7 +253,7 @@ void CIAReset(CIA *c) {
     for (int n = 0;n < 2;n++) { c->timer[n].latch = c->timer[n].count = 0xFFFF;c->timer[n].outAt = c->timer[n].onceTill = -1;c->timer[n].changedAt = -2; }
     memset(c->control,0,sizeof(c->control));
     c->countAt = CIA_NEVER;c->countedAt = -1;
-    c->interruptAt = CIA_NEVER;c->readAt = -1;
+    c->interruptAt = c->sentAt = CIA_NEVER;c->readAt = -1;
     c->mask = c->flags = 0;c->interrupt = false;
     c->tod = c->alarm = c->latched = 0;c->todStopped = true;c->todLatched = false;
 }

@@ -91,14 +91,14 @@ uint32_t QUICK cpuRead32(uint32_t a) {
 
 void QUICK cpuWrite8(uint32_t a,uint32_t d) {
     a &= CPU_ADDRESS;
-    if (a < cpu.limit) { cpu.cyc -= cpu.chipWait;cpu.chip[a ^ 1] = d;return; }
+    if (a < cpu.limit) { cpu.cyc -= cpu.chipWriteWait;cpu.chip[a ^ 1] = d;return; }
     uint8_t *p = cpu.writePage[a >> 16];
     if (p != NULL) p[(a & 0xFFFF) ^ 1] = d; else machine->write(a,d & 0xFF,1);
 }
 void QUICK cpuWrite16(uint32_t a,uint32_t d) {
     a &= CPU_ADDRESS;
     if (a & 1) { cpuWrite8(a,d >> 8);cpuWrite8(a + 1,d);return; }
-    if (a < cpu.limit) { cpu.cyc -= cpu.chipWait;*(WORD16 *)(cpu.chip + a) = d;return; }
+    if (a < cpu.limit) { cpu.cyc -= cpu.chipWriteWait;*(WORD16 *)(cpu.chip + a) = d;return; }
     uint8_t *p = cpu.writePage[a >> 16];
     if (p != NULL) *(WORD16 *)(p + (a & 0xFFFF)) = d; else machine->write(a,d & 0xFFFF,2);
 }
@@ -141,11 +141,11 @@ static void _FetchCosts(void) {
 }
 
 /**
- * @brief      Extra cycles : each use of chip RAM, and for each word of code there, and elsewhere.
+ * @brief      Extra cycles : each read of chip RAM, each write, and for each word of code there, and elsewhere.
  */
-void CPUSetCosts(int chip,int fetchChip,int fetchOther) {
+void CPUSetCosts(int chip,int chipWrite,int fetchChip,int fetchOther) {
     const bool inLoop = cpu.fetchCost == cpu.fetchLoop && cpu.fetchLoop != cpu.fetchFull;
-    cpu.chipWait = chip;cpu.fetchChip = fetchChip;cpu.fetchOther = fetchOther;
+    cpu.chipWait = chip;cpu.chipWriteWait = chipWrite;cpu.fetchChip = fetchChip;cpu.fetchOther = fetchOther;
     _FetchCosts();
     cpu.fetchCost = inLoop ? cpu.fetchLoop : cpu.fetchFull;
 }

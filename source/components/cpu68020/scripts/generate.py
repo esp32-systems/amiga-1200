@@ -37,7 +37,7 @@ CTRLALT = ["AI","DI","IX","AW","AL"]
 #
 #       Cycles to work out an address and read it ; how many more words it has ; and to write a MOVE's destination.
 #
-EACYCLES = { "Dn":0,"An":0,"AI":4,"PI":4,"PD":5,"DI":5,"IX":7,"AW":4,"AL":4,"PCDI":5,"PCIX":7,"IMM":0 }
+EACYCLES = { "Dn":0,"An":0,"AI":4,"PI":4,"PD":5,"DI":5,"IX":6,"AW":4,"AL":4,"PCDI":5,"PCIX":6,"IMM":0 }
 ADDRESSCYCLES = { "AI":2,"PI":2,"PD":2,"DI":2,"IX":4,"AW":2,"AL":4,"PCDI":2,"PCIX":4 }
 WRITECYCLES = { "Dn":0,"AI":2,"PI":2,"PD":3,"DI":3,"IX":5,"AW":2,"AL":4 }
 
@@ -188,7 +188,7 @@ def genmove():
                     lines += address(dst,"rx",size)
                 lines += write(dst,"rx",size,"src")
                 add("MOVE."+size,cid("MOVE",size,src,dst),[((line << 12) | sm | dm,sf | df)],lines,
-                    2 + EACYCLES[src] + WRITECYCLES[dst],words(src,size) + words(dst,size),"move.{0} %E{0},%F{0}".format(size))
+                    2 + EACYCLES[src] + WRITECYCLES[dst] - (3 if EACYCLES[src] and dst != "Dn" else 0),words(src,size) + words(dst,size),"move.{0} %E{0},%F{0}".format(size))
             if size != "b":
                 add("MOVEA."+size,cid("MOVEA",size,src),[((line << 12) | sm | (1 << 6),sf | (7 << 9))],
                     read(src,"ry",size,"src") + ["AREG(rx) = {0};".format(signextend(size,"src"))],
@@ -234,7 +234,7 @@ def genarithmetic():
                     work,value = operation(op,size)
                     add(op+"."+size,cid(op,size,"Dn",dst),[((line << 12) | ((4 + sizebits(size)) << 6) | dm,df | (7 << 9))],
                         ["src = {0};".format(dreg(size,"rx"))] + read(dst,"ry",size,"dst") + work + write(dst,"ry",size,value),
-                        4 + EACYCLES[dst],words(dst,size),"{0}.{1} %Dx,%E{1}".format(op.lower(),size))
+                        3 + EACYCLES[dst],words(dst,size),"{0}.{1} %Dx,%E{1}".format(op.lower(),size))
         if op in ("ADD","SUB","CMP"):                                           # ADDA SUBA CMPA
             for size,opmode in (("w",3),("l",7)):
                 for src in ALL:
@@ -263,7 +263,7 @@ def genarithmetic():
                     work,value = operation(op,size)
                     lines += work + write(dst,"ry",size,value)
                 add(op+"."+size,cid(op+"I",size,dst),[(bits | (sizebits(size) << 6) | dm,df)],lines,
-                    (2 if dst == "Dn" or op == "CMP" else 4) + EACYCLES[dst],words("IMM",size) + words(dst,size),
+                    (2 if dst == "Dn" or op == "CMP" else 3) + EACYCLES[dst],words("IMM",size) + words(dst,size),
                     "{0}i.{1} %I{1},%E{1}".format(op.lower(),size))
     for op,bits,sym in (("OR",0x0000,"|"),("AND",0x0200,"&"),("EOR",0x0A00,"^")):  # To CCR and SR
         add(op+"ItoCCR",cid(op+"ItoCCR"),[(bits | 0x3C,0)],
@@ -458,7 +458,7 @@ def genbranches():
             ["base = PCOF(pc);","src = (uint32_t)(int32_t)(int16_t)F16();",
              "if (!({0})) {{".format(CONDITIONS[cc]),
              "    res = (DREG16(ry) - 1) & 0xFFFF;DREG16(ry) = res;",
-             "    if (LIKELY(res != 0xFFFF)) { BRANCH(base + src);NEXT(6,2); }","}","ENDLOOP((int32_t)src);"],
+             "    if (LIKELY(res != 0xFFFF)) { BRANCH(base + src);NEXT(8,2); }","}","ENDLOOP((int32_t)src);"],
             8,1,"db{0} %Dy,%Jw".format("ra" if cc == 1 else CCNAMES[cc].lower()))
         for form,free,get,count in (("b",0x00FF,"src = (uint32_t)(int32_t)(int8_t)op;",0),
                                     ("w",0,"src = (uint32_t)(int32_t)(int16_t)F16();",1),("l",0,"src = F32();",2)):
@@ -505,19 +505,19 @@ def genmovem():
             if mode == "PD":                                                    # (An itself : what it will be after one)
                 lines += ["ea = AREG(ry);",
                           "for (const uint32_t *r = c->r + 15;src != 0;src >>= 1,r--) {",
-                          "    if (src & 1) {{ ea -= {0};dst = *r;if (r == &AREG(ry)) dst -= {0};WR{1}(ea,dst);cyc -= 3; }}".format(n,BITS[size]),
+                          "    if (src & 1) {{ ea -= {0};dst = *r;if (r == &AREG(ry)) dst -= {0};WR{1}(ea,dst);cyc -= 2; }}".format(n,BITS[size]),
                           "}","AREG(ry) = ea;"]
             else:
                 lines += address(mode,"ry",size) + \
                          ["for (const uint32_t *r = c->r;src != 0;src >>= 1,r++) {",
-                          "    if (src & 1) {{ WR{1}(ea,*r);ea += {0};cyc -= 3; }}".format(n,BITS[size]),"}"]
+                          "    if (src & 1) {{ WR{1}(ea,*r);ea += {0};cyc -= 2; }}".format(n,BITS[size]),"}"]
             add("MOVEM."+size,cid("MOVEM",size,"tomem",mode),[(0x4880 | (szbit << 6) | m,f)],lines,4 + WRITECYCLES[mode],1 + words(mode,size),
                 "movem.{0} %Km%L{1},%E{0}".format(size,"r" if mode == "PD" else "n"))
         for mode in ["AI","PI","DI","IX","AW","AL","PCDI","PCIX"]:
             m,f = eafield(mode)
             lines = ["src = F16();"] + (["ea = AREG(ry);"] if mode == "PI" else address(mode,"ry",size))
             lines += ["for (uint32_t *r = c->r;src != 0;src >>= 1,r++) {",
-                      "    if (src & 1) {{ dst = {0};*r = dst;ea += {1};cyc -= 4; }}".format(signextend(size,rd(size,"ea")),n),"}"]
+                      "    if (src & 1) {{ dst = {0};*r = dst;ea += {1};cyc -= 2; }}".format(signextend(size,rd(size,"ea")),n),"}"]
             if mode == "PI":
                 lines += ["AREG(ry) = ea;"]
             add("MOVEM."+size,cid("MOVEM",size,"toreg",mode),[(0x4C80 | (szbit << 6) | m,f)],lines,6 + EACYCLES[mode],1 + words(mode,size),

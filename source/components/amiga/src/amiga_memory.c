@@ -99,7 +99,7 @@ static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
         case 0xBF:  return _ReadCIA(a,2);
         case 0xDA:  return GAYRead(a,2);
         case 0xDE:  return GAYReadIdentity(a) << 8;
-        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait);return ALCRead(a & 0x1FE); }
+        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait - 5);return ALCRead(a & 0x1FE); }
                     return 0;
         case 0xE8:  return (_ReadConfig(a) << 8) | 0xFF;
     }
@@ -111,7 +111,7 @@ static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
         case 0xBF:  _WriteCIA(a,d,2);break;
         case 0xDA:  GAYWrite(a,d,2);break;
         case 0xDE:  GAYWriteIdentity(a);break;
-        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait);ALCWrite(a & 0x1FE,d,AMIBeam()); }
+        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait - 5);ALCWrite(a & 0x1FE,d,AMIBeam()); }
                     break;
         case 0xE8:  _WriteConfig(a,d >> 8);break;
     }

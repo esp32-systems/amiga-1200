@@ -696,8 +696,7 @@ void LSARedraw(void) { redraw = true; }
 void LSASetView(int left,int width) { viewLeft = left;viewWidth = width;redraw = true; }
 
 void LSAReset(void) {
-    LSAWait();
-    line = NULL;
+    LSAWait();                                                                      // (The line it is in goes on : a program can do a RESET.)
     con0 = con1 = con2 = clxcon = clxcon2 = fetchMode = diwStart = diwStop = diwHigh = 0;con3 = 0x0C00;con4 = 0x0011;
     diwHighSet = dualIsReady = inWindow = false;
     colourBank = 0;isLow = readsColours = false;

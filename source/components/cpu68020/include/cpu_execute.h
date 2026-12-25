@@ -79,14 +79,14 @@ uint32_t cpuFullIndex(uint32_t base,uint32_t extension);                        
     else { c->cyc = cyc;_v = SLOW1(cpuRead32,_a);cyc = c->cyc; } _v; })
 
 #define WR8(address,data)  { uint32_t _a = (address),_d = (data); \
-    if (LIKELY(_a < c->limit)) { *(BYTE8 *)(c->chip + (_a ^ 1)) = _d;cyc -= c->chipWait; } \
+    if (LIKELY(_a < c->limit)) { *(BYTE8 *)(c->chip + (_a ^ 1)) = _d;cyc -= c->chipWriteWait; } \
     else { c->cyc = cyc;(void)SLOW2(cpuWrite8,_a,_d);cyc = c->cyc; } }
 #define WR16(address,data) { uint32_t _a = (address),_d = (data); \
-    if (LIKELY(_a < c->limit && !(_a & 1))) { *(WORD16 *)(c->chip + _a) = _d;cyc -= c->chipWait; } \
+    if (LIKELY(_a < c->limit && !(_a & 1))) { *(WORD16 *)(c->chip + _a) = _d;cyc -= c->chipWriteWait; } \
     else { c->cyc = cyc;(void)SLOW2(cpuWrite16,_a,_d);cyc = c->cyc; } }
 #define WR32(address,data) { uint32_t _a = (address),_d = (data); \
     if (LIKELY(_a < c->limit && !(_a & 1))) { WORD16 *_p = (WORD16 *)(c->chip + _a); \
-        _p[0] = _d >> 16;_p[1] = _d;cyc -= c->chipWait; } \
+        _p[0] = _d >> 16;_p[1] = _d;cyc -= c->chipWriteWait; } \
     else { c->cyc = cyc;(void)SLOW2(cpuWrite32,_a,_d);cyc = c->cyc; } }
 
 #define BSTEP(r)            (((r) == 7) ? 2 : 1)                                    // (A7)+ and -(A7) bytes move 2

@@ -6,8 +6,13 @@
         org     $F80000
         dc.w    $1114,$4EF9
         dc.l    start
+flag:   dc.w    0                           ; 1 for the cache on (times.py puts it there)
 start:  lea     $DFF000,a5
         lea     $1FF00,sp
+        moveq   #9,d0                       ; The cache emptied, and on or off
+        and.w   flag(pc),d0
+        or.w    #8,d0
+        movec   d0,cacr
         move.w  #$7FFF,$09A(a5)
         move.w  #$7FFF,$096(a5)
         move.b  #3,$BFE201
