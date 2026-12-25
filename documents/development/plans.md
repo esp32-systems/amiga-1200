@@ -203,12 +203,12 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 3. The machine starts
 
-- [ ] Memory, the ROM over chip RAM at reset, and its checksum tested. The board's from the SD card.
-- [ ] The beam, events, interrupts, and both CIAs.
-- [ ] The copper.
-- [ ] Enough of the custom registers, and Alice's and Lisa's identity numbers.
-- [ ] `control.py` : memory, registers, keys, screen shots.
-- [ ] **Done when** Kickstart runs to its "insert disk" animation without a fault, seen in the debugger.
+- [x] Memory, the ROM over chip RAM at reset, and its checksum tested. The board's from the SD card. (The board has Kickstart 3.1 built in, from `firmware` ; `/amiga/kick.rom` on the SD card is used instead if it is there. That was tried on the PC with 3.0, not yet on the board's card.)
+- [x] The beam, events, interrupts, and both CIAs.
+- [x] The copper.
+- [x] Enough of the custom registers, and Alice's and Lisa's identity numbers.
+- [x] `control.py` : memory, registers, keys, screen shots.
+- [x] **Done when** Kickstart runs to its "insert disk" animation without a fault, seen in the debugger. (On the PC and the board. On the board it is at full speed, 82% of core 0 : more than the sanity check said, so there is work for phase 10.)
 
 ### 4. The picture
 

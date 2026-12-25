@@ -52,6 +52,13 @@ void DBGStartStopped(void) {
     startStopped = true;
 }
 
+static void (*idle)(void) = NULL,(*machineReset)(void) = NULL;
+
+/**
+ * @brief      What to call while it waits (control.py's commands), and to reset the machine. Either can be NULL.
+ */
+void DBGSetMachine(void (*whenIdle)(void),void (*reset)(void)) { idle = whenIdle;machineReset = reset; }
+
 /**
  * @return     true if the debugger's screen is on the display : the application should
  *             not draw.
@@ -215,7 +222,7 @@ int DBGExecute(int cycles) {
     while (true) {
         if (resetRequest) {                                                         // F1
             resetRequest = false;
-            CPUReset();
+            if (machineReset != NULL) machineReset(); else CPUReset();
             dbg.codeAddress = CPUGetPC();
             Redraw();
         }
@@ -234,6 +241,7 @@ int DBGExecute(int cycles) {
         }
         if (!COMAppRunning()) return cycles;                                        // Closed : let the application end.
         COMUpdate();                                                                // Display, USB, keys.
+        if (idle != NULL) idle();
         Keys();
         if (COMClock() - lastDraw >= 100) Redraw();                                 // Keep the cycle count etc. current.
     }

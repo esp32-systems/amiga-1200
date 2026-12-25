@@ -45,6 +45,7 @@ typedef struct _CPUState {
     uint32_t codeStart,codeSize;                                                    // What pcBase is right for
     const uint16_t *loopFrom,*loopTo;                                               // The short loop it is in (the cache)
     int32_t fetchFull,fetchLoop;                                                    // fetchCost, outside one and in one
+    int32_t given;                                                                  // What CPUExecute() was asked for
     int32_t saved;                                                                  // Cycles put by, by CPUAttention()
     uint32_t s,m,t1,t0;                                                             // Supervisor, master, trace : 0 or 1
     uint32_t intMask,irqLevel;
@@ -81,7 +82,7 @@ int CPUExecute(int cycles);                                                     
 int CPUCyclesLeft(void);                                                            // While it runs, from the machine's calls
 void CPUAttention(void);                                                            // Look at the interrupts again
 void CPUTakeCycles(int cycles);                                                     // The machine needed these
-void CPUEndSoon(void);                                                              // End CPUExecute() after this instruction
+void CPUEndSoon(void);                                                              // End CPUExecute() after this instruction, the rest unused
 void CPUSetIRQ(int level);
 
 uint32_t CPUGetSR(void);

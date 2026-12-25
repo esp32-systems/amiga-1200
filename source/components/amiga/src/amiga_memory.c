@@ -1,0 +1,237 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      amiga_memory.c
+//      Purpose :   The memory map : RAM, ROM, the CIAs, the chips, and autoconfig.
+//      Date :      25th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      000000  Chip RAM, 2MB (the ROM is here at reset)        DA0000  Gayle : IDE, and its registers
+//      200000  Fast RAM, up to 8MB, where Kickstart puts it    DE0000  Gayle's identity
+//      BFD000  CIA B, even bytes                               DFF000  The custom chips
+//      BFE001  CIA A, odd bytes                                E80000  Autoconfig
+//      E00000  The ROM again                                   F80000  Kickstart
+//
+
+#include <string.h>
+#include "amiga_module.h"
+#include "alice_module.h"
+#include "paula_module.h"
+#include "cia_module.h"
+#include "gayle_module.h"
+#include "floppy_module.h"
+#ifndef RUNTIME
+#include "esp_heap_caps.h"
+#endif
+
+AMIMACHINE amiga;
+
+static uint32_t wantedFast = 0;
+static bool fastIsConfigured;                                                       // Kickstart has said where it is
+
+// *******************************************************************************************
+//
+//                                      Autoconfig : fast RAM
+//
+// *******************************************************************************************
+
+//
+//      A board shows its registers a nibble at a time, in the top of each even byte, all but the first inverted.
+//
+static uint8_t _ReadConfig(uint32_t a) {
+    if (amiga.fastSize == 0 || fastIsConfigured) return 0xFF;
+    const int size = (amiga.fastSize == 0x800000) ? 0 : (amiga.fastSize == 0x400000) ? 7 : (amiga.fastSize == 0x200000) ? 6 : 5;
+    static const uint8_t rest[] = { 0x51,0xC0,0,0x07,0xDB,0,0,0,1 };                // Product, flags, -, maker (2011), serial 1
+    const int n = (a & 0xFF) >> 1;                                                  // Which nibble
+    uint8_t value;
+    if (n < 2) value = 0xE0 | size; else value = (n / 2 <= 9) ? ~rest[n / 2 - 1] : 0xFF;
+    return ((n & 1) ? value << 4 : value) | 0x0F;
+}
+
+static void _WriteConfig(uint32_t a,uint8_t d) {
+    if ((a & 0xFF) == 0x4C) { fastIsConfigured = true;return; }                     // "Go away"
+    if ((a & 0xFF) != 0x48 || amiga.fastSize == 0 || fastIsConfigured) return;
+    fastIsConfigured = true;
+    LOG("Fast RAM : %dK at %02X0000",(int)(amiga.fastSize >> 10),d);
+    if (d >= 0x20 && d + (amiga.fastSize >> 16) <= 0xA0) CPUSetPages(d,amiga.fastSize >> 16,amiga.fast,amiga.fast);
+}
+
+// *******************************************************************************************
+//
+//                                      What isn't memory
+//
+// *******************************************************************************************
+
+//
+//      The CIAs run from the E clock, a tenth of the 68000's : an access waits for it.
+//
+static int64_t KEEPINRAM(_WaitForE)(void) {
+    const int64_t cycles = amiga.cpuTime + ((amiga.runsTo != 0) ? cpu.given - CPUCyclesLeft() : 0);
+    const int into = (int)(cycles % 20);
+    CPUTakeCycles(20 - into + 6);
+    return (cycles - into) / 20 + 1;
+}
+
+static uint32_t KEEPINRAM(_ReadCIA)(uint32_t a,int size) {
+    const int reg = (a >> 8) & 15;
+    const bool isA = !(a & 0x1000),isB = !(a & 0x2000);
+    uint32_t even = 0xFF,odd = 0xFF;
+    const int64_t now = _WaitForE();
+    if (isB && (size > 1 || !(a & 1))) even = CIARead(&cia2,reg,now);
+    if (isA && (size > 1 || (a & 1))) odd = CIARead(&cia1,reg,now);
+    AMISchedule(EVENT_CIA,CIANext());                                               // (In its own clocks : see AMISchedule)
+    return (size == 1) ? ((a & 1) ? odd : even) : (even << 8) | odd;
+}
+
+static void KEEPINRAM(_WriteCIA)(uint32_t a,uint32_t d,int size) {
+    const int reg = (a >> 8) & 15;
+    const int64_t now = _WaitForE();
+    if (!(a & 0x2000) && (size > 1 || !(a & 1))) CIAWrite(&cia2,reg,(size > 1) ? d >> 8 : d,now);
+    if (!(a & 0x1000) && (size > 1 || (a & 1))) CIAWrite(&cia1,reg,d,now);
+    AMISchedule(EVENT_CIA,CIANext());
+}
+
+static uint32_t KEEPINRAM(_Read16)(uint32_t a) {
+    switch (a >> 16) {
+        case 0xBF:  return _ReadCIA(a,2);
+        case 0xDA:  return GAYRead(a,2);
+        case 0xDE:  return GAYReadIdentity(a) << 8;
+        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait);return ALCRead(a & 0x1FE); }
+                    return 0;
+        case 0xE8:  return (_ReadConfig(a) << 8) | 0xFF;
+    }
+    return 0;
+}
+
+static void KEEPINRAM(_Write16)(uint32_t a,uint32_t d) {
+    switch (a >> 16) {
+        case 0xBF:  _WriteCIA(a,d,2);break;
+        case 0xDA:  GAYWrite(a,d,2);break;
+        case 0xDE:  GAYWriteIdentity(a);break;
+        case 0xDF:  if ((a & 0xF000) == 0xF000) { CPUTakeCycles(cpu.chipWait);ALCWrite(a & 0x1FE,d,AMIBeam()); }
+                    break;
+        case 0xE8:  _WriteConfig(a,d >> 8);break;
+    }
+}
+
+static uint32_t KEEPINRAM(_Read)(uint32_t a,int size) {
+    if (size == 4) { const uint32_t h = _Read16(a);return (h << 16) | _Read16(a + 2); }
+    if (size == 2) return _Read16(a);
+    const int page = a >> 16;
+    if (page == 0xBF) return _ReadCIA(a,1);
+    if (page == 0xDA) return GAYRead(a,1);
+    const uint32_t v = _Read16(a & ~1);
+    return (a & 1) ? v & 0xFF : v >> 8;
+}
+
+static void KEEPINRAM(_Write)(uint32_t a,uint32_t d,int size) {
+    if (size == 4) { _Write16(a,d >> 16);_Write16(a + 2,d & 0xFFFF);return; }
+    if (size == 2) { _Write16(a,d);return; }
+    const int page = a >> 16;
+    if (page == 0xBF) _WriteCIA(a,d,1);
+    else if (page == 0xDA) GAYWrite(a,d,1);
+    else _Write16(a & ~1,(d << 8) | d);                                             // (A byte is on both halves of the bus.)
+}
+
+// *******************************************************************************************
+//
+//                                          The map
+//
+// *******************************************************************************************
+
+/**
+ * @brief      The ROM over chip RAM, or not. Writes always go to the RAM.
+ */
+void AMISetOverlay(bool on) {
+    amiga.overlay = on;
+    CPUSetPages(0,32,amiga.chip,amiga.chip);
+    if (on) CPUSetPages(0,8,amiga.rom,amiga.chip);
+    CPUShowChip(!on);
+    CPUSetPC(CPUGetPC());                                                           // (It may be running there.)
+}
+
+/**
+ * @brief      Kickstart, from its file : bytes in the Amiga's order. 256K ones are there twice.
+ *
+ * @return     false if it isn't one
+ */
+bool AMISetROM(const uint8_t *rom,uint32_t size) {
+    if (size != AMI_ROM_SIZE && size != AMI_ROM_SIZE / 2) { LOG("A ROM of %d bytes ?",(int)size);return false; }
+    uint32_t sum = 0;                                                               // The longs add up to $FFFFFFFF, with carries
+    for (uint32_t i = 0;i < size;i += 4) {
+        const uint32_t v = ((uint32_t)rom[i] << 24) | (rom[i + 1] << 16) | (rom[i + 2] << 8) | rom[i + 3];
+        sum += v;if (sum < v) sum++;
+    }
+    if (sum != 0xFFFFFFFF) LOG("The ROM's checksum is wrong (%08X)",(unsigned)sum); // (Changed ones can work.)
+    for (uint32_t i = 0;i < AMI_ROM_SIZE;i += 2) *(uint16_t *)(amiga.rom + i) = (rom[i % size] << 8) | rom[i % size + 1];
+    return true;
+}
+
+bool AMISetFast(uint32_t size) { wantedFast = size;return true; }
+
+static uint8_t *_Allocate(uint32_t size) {
+    #ifdef RUNTIME
+    return calloc(1,size);
+    #else
+    return heap_caps_aligned_calloc(64,1,size,MALLOC_CAP_SPIRAM);
+    #endif
+}
+
+static void _SetInterruptA(bool on,bool early) { PAUSetLine(INT_PORTS,on); }
+static void _SetInterruptB(bool on,bool early) { PAUSetLine(INT_EXTER,on); }
+static uint8_t _ReadA(void) { return (CIAOutA(&cia1) & cia1.directionA) | (~cia1.directionA & (CTRFire() | FLPReadSignals() | 3)); }
+static uint8_t _ReadAB(void) { return CIAOutB(&cia1); }                             // The parallel port : nothing there
+static uint8_t _ReadB(void) { return CIAOutA(&cia2); }                              // Serial and parallel signals, all off
+static uint8_t _ReadBB(void) { return CIAOutB(&cia2); }
+
+static void _ChangedA(void) {
+    const uint8_t a = CIAOutA(&cia1);
+    if (((a & 1) != 0) != amiga.overlay) AMISetOverlay((a & 1) != 0);
+    PAUSetFilter(!(a & 2));                                                         // The power light : bright is the filter on
+}
+static void _ChangedB(void) { FLPWriteSignals(CIAOutB(&cia2)); }
+
+static void _ResetDevices(void) {                                                   // RESET, or the start of it all
+    CIAReset(&cia1);CIAReset(&cia2);
+    AMISchedule(EVENT_CIA,AMI_NEVER);
+    ALCReset();PAUReset();GAYReset();FLPReset();KEYReset();
+    fastIsConfigured = false;
+    CPUSetPages(0x20,0x80,NULL,NULL);
+    AMISetOverlay(true);
+}
+
+bool AMIInitialise(const uint8_t *rom,uint32_t romSize) {
+    static const CPUMACHINE machine = { _Read,_Write,_ResetDevices,NULL };
+    if (amiga.chip == NULL) {
+        amiga.chip = _Allocate(AMI_CHIP_SIZE + 64);amiga.rom = _Allocate(AMI_ROM_SIZE);
+        if (amiga.chip == NULL || amiga.rom == NULL || !CPUInitialise(&machine,amiga.chip,AMI_CHIP_SIZE)) return false;
+    }
+    if (!AMISetROM(rom,romSize)) return false;
+    CPUSetPages(0xF8,8,amiga.rom,NULL);CPUSetPages(0xE0,8,amiga.rom,NULL);
+    cia1.inA = _ReadA;cia1.inB = _ReadAB;cia1.changed = _ChangedA;cia1.setInterrupt = _SetInterruptA;
+    cia1.serialMode = KEYHandshake;
+    cia2.inA = _ReadB;cia2.inB = _ReadBB;cia2.changed = _ChangedB;cia2.setInterrupt = _SetInterruptB;
+    if (!ALCInitialise()) return false;
+    AMIReset(true);
+    return true;
+}
+
+/**
+ * @brief      Reset. A cold one clears the RAM, as if it had been off.
+ */
+void AMIReset(bool isCold) {
+    if (isCold) {
+        memset(amiga.chip,0,AMI_CHIP_SIZE);
+        if (wantedFast != amiga.fastSize) {
+            free(amiga.fast);amiga.fast = NULL;amiga.fastSize = 0;
+            if (wantedFast != 0 && (amiga.fast = _Allocate(wantedFast)) != NULL) amiga.fastSize = wantedFast;
+        }
+        if (amiga.fast != NULL) memset(amiga.fast,0,amiga.fastSize);
+    }
+    _ResetDevices();
+    CPUReset();
+    cpu.chipWait = 5;cpu.fetchFull = cpu.fetchLoop = cpu.fetchCost = 4;
+}

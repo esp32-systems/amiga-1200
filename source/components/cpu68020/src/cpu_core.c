@@ -394,7 +394,7 @@ void QUICK CPUAttention(void) { if (cpu.cyc > 0) { cpu.saved += cpu.cyc;cpu.cyc 
 
 int CPUCyclesLeft(void) { return cpu.cyc + cpu.saved; }
 void CPUTakeCycles(int cycles) { cpu.cyc -= cycles; }
-void CPUEndSoon(void) { cpu.cyc = 0;cpu.saved = 0; }
+void QUICK CPUEndSoon(void) { cpu.given -= cpu.cyc + cpu.saved;cpu.cyc = 0;cpu.saved = 0; }
 
 //
 //      T0 traces an instruction that goes somewhere, or that writes the status register (or a control register).
@@ -410,9 +410,15 @@ static bool _IsFlow(uint32_t from,uint32_t op) {
  *
  * @return     How many it was
  */
+#ifdef CPU_DEBUGGER
+#include "../debugger/cpu_debugger.h"
+int CPUExecute(int cycles) { return DBGExecute(cycles); }
+int QUICK CPUExecuteInstructions(int cycles) {
+#else
 int QUICK CPUExecute(int cycles) {
+#endif
     CPUSTATE *c = &cpu;
-    c->cyc = cycles;c->saved = 0;
+    c->cyc = c->given = cycles;c->saved = 0;
     const bool breaks = (c->breakAddress[0] & c->breakAddress[1]) != -1;
     c->breakHit = false;
     while (c->cyc > 0) {
@@ -431,7 +437,7 @@ int QUICK CPUExecute(int cycles) {
         if (UNLIKELY(c->saved != 0)) { c->cyc += c->saved;c->saved = 0; }
         if (UNLIKELY(trace && c->isTraced && (isAll || _IsFlow(from,op)))) { c->stopped = false;cpuException(9,2,CPUGetPC(),from); }
     }
-    const int done = cycles - c->cyc;
+    const int done = c->given - c->cyc;
     c->totalCycles += done;
     return done;
 }

@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      cia.c
-//      Purpose :   The two 6526 CIAs.
+//      Purpose :   The two 8520 CIAs.
 //      Date :      24th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -13,9 +13,10 @@
 //      the screen. It never shows 0, but what it is loaded with, twice. It starts 2 cycles after it is told to
 //      (3 if it is loaded as well), and goes on for 2 when it is stopped. B, when it counts A, is 1 behind it.
 //      For a cycle after it is stopped or loaded it still shows what it did.
-//      These are the 8521s of the C128D with an 8568, not a 6526 : the interrupt is in the same cycle as the
-//      timer's flag, unless the flags were read the cycle before. Then it is a cycle later.
-//      (source/tests/timing compares all of this with VICE.)
+//      The interrupt is in the same cycle as the timer's flag, unless the flags were read the cycle before.
+//      The 8520 is as the C128's 8521, but the time of day is a 24 bit counter of pulses, and writing a stopped timer's
+//      high byte starts it if it is to stop at 0.
+//      (The timers were compared with VICE, in the C128 project.)
 //
 
 #include <string.h>
@@ -133,15 +134,15 @@ uint8_t KEEPINRAM(CIARead)(CIA *c,int reg,int64_t now) {
         case 5:     return _Reads(&c->timer[0],now) >> 8;
         case 6:     return _Reads(&c->timer[1],now) + (now == c->countedAt);        // (It is seen a cycle later.)
         case 7:     return _Reads(&c->timer[1],now) >> 8;
-        case 8: {                                                                   // The tenths let it go on.
-            const uint8_t d = c->todLatched ? c->latched[0] : c->tod[0];
+        case 8: {                                                                   // The low byte lets it go on
+            const uint32_t t = c->todLatched ? c->latched : c->tod;
             c->todLatched = false;
-            return d;
+            return t;
         }
-        case 11:    if (!c->todLatched) { memcpy(c->latched,c->tod,4);c->todLatched = true; }
-                    return c->latched[3];
-        case 9: case 10:
-                    return c->todLatched ? c->latched[(reg & 15) - 8] : c->tod[(reg & 15) - 8];
+        case 9:     return (c->todLatched ? c->latched : c->tod) >> 8;
+        case 10:    if (!c->todLatched && !(c->control[1] & ALARM)) { c->latched = c->tod;c->todLatched = true; }
+                    return (c->todLatched ? c->latched : c->tod) >> 16;
+        case 11:    return 0xFF;
         case 12:    return c->serial;
         case 13: {
             const uint8_t flags = c->flags;
@@ -202,47 +203,37 @@ void KEEPINRAM(CIAWrite)(CIA *c,int reg,uint8_t d,int64_t now) {
         case 5: case 7: {
             CIATIMER *t = &c->timer[(reg & 15) == 7];
             t->latch = (t->latch & 0xFF) | (d << 8);_Latched(t,now);
-            if (!t->running && !(c->control[(reg & 15) == 7] & START)) t->count = t->latch;
+            if (!t->running && !(c->control[(reg & 15) == 7] & START)) {
+                t->count = t->latch;
+                if (c->control[(reg & 15) == 7] & ONCE) _Control(c,(reg & 15) == 7,c->control[(reg & 15) == 7] | START,now);
+            }
             break;
         }
-        case 8: case 9: case 10: case 11: {
-            const int n = (reg & 15) - 8;
-            if (c->control[1] & ALARM) c->alarm[n] = d;
-            else { c->tod[n] = d;if (n == 3) c->todStopped = true;if (n == 0) c->todStopped = false; }
+        case 8: case 9: case 10: {
+            const int shift = ((reg & 15) - 8) * 8;
+            uint32_t *t = (c->control[1] & ALARM) ? &c->alarm : &c->tod;
+            *t = (*t & ~(0xFFu << shift)) | ((uint32_t)d << shift);
+            if (t == &c->tod) c->todStopped = shift != 0;                           // The low byte starts it
             break;
         }
+        case 11:    break;
         case 12:    c->serial = d;if (c->control[0] & 0x40) { c->flags |= 8;_Check(c);if (c->sent != NULL) c->sent(d); }
                     break;
         case 13:    if (d & 0x80) c->mask |= d & 31; else c->mask &= ~(d & 31);
                     _Check(c);break;
-        case 14:    _Control(c,0,d,now);break;
+        case 14:    if (((c->control[0] ^ d) & 0x40) && c->serialMode != NULL) c->serialMode((d & 0x40) != 0);
+                    _Control(c,0,d,now);break;
         case 15:    _Control(c,1,d,now);break;
     }
 }
 
-static bool _BCD(uint8_t *p,uint8_t limit) {
-    if ((++*p & 15) == 10) *p += 6;
-    if (*p != limit) return false;
-    *p = 0;
-    return true;
-}
-
 /**
- * @brief      The time of day, from the mains, 50 times a second.
+ * @brief      The 24 bit counter's pulse : each frame for one CIA, each line for the other.
  */
-void CIAFrame(CIA *c) {
-    if (c->todStopped || ++c->todCount < ((c->control[0] & 0x80) ? 5 : 6)) return;
-    c->todCount = 0;
-    if (++c->tod[0] == 10) {
-        c->tod[0] = 0;
-        if (_BCD(&c->tod[1],0x60) && _BCD(&c->tod[2],0x60)) {
-            uint8_t h = c->tod[3] & 0x1F,pm = c->tod[3] & 0x80;
-            if (h == 0x11) pm ^= 0x80;
-            if (h == 0x12) h = 1; else if (h == 9) h = 0x10; else h++;
-            c->tod[3] = h | pm;
-        }
-    }
-    if (memcmp(c->tod,c->alarm,4) == 0) CIAFlag(c,2);
+void KEEPINRAM(CIATick)(CIA *c) {
+    if (c->todStopped) return;
+    c->tod = (c->tod + 1) & 0xFFFFFF;
+    if (c->tod == c->alarm) CIAFlag(c,2);
 }
 
 /**
@@ -256,7 +247,5 @@ void CIAReset(CIA *c) {
     c->countAt = CIA_NEVER;c->countedAt = -1;
     c->interruptAt = CIA_NEVER;c->readAt = -1;
     c->mask = c->flags = 0;c->interrupt = false;
-    memset(c->tod,0,4);memset(c->alarm,0,4);
-    c->tod[3] = 1;c->todStopped = true;c->todLatched = false;c->todCount = 0;
-    c->setInterrupt(false,false);
+    c->tod = c->alarm = c->latched = 0;c->todStopped = true;c->todLatched = false;
 }

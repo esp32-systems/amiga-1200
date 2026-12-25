@@ -60,3 +60,7 @@ disks/
 *.rom
 !firmware/*.rom
 !firmware/*.adf
+#
+#       Made from Kickstart, in firmware.
+#
+source/amiga/rom.c

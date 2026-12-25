@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      Compiled when CPU_DEBUGGER is defined (CPU_DEBUGGER = 1 in an application's
-//      Makefile). cpu_execute.h then calls its run loop CPUExecuteInstructions(), which
+//      Makefile). cpu_core.c then calls its run loop CPUExecuteInstructions(), which
 //      stops before an instruction at a break address (cpu.breakAddress[]), and defines
 //      CPUExecute() to call DBGExecute(). Nothing is written into memory.
 //
@@ -28,13 +28,13 @@
 #include <stdbool.h>
 
 void DBGStartStopped(void);                                                         // Start in the debugger (-debug)
+void DBGSetMachine(void (*whenIdle)(void),void (*reset)(void));                     // While it waits, and to reset
 int DBGExecute(int cycles);                                                         // CPUExecute(), under the debugger
 bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.
 int DBGDisassemble(uint32_t address,char *buffer);                                  // One instruction, returns its length.
 int32_t DBGStepOverAddress(uint32_t address);                                       // After a call or TRAP there, else -1.
 
 //
-//      Defined in cpu_execute.h, with the application's memory macros.
+//      Defined in cpu_core.c.
 //
 int CPUExecuteInstructions(int cycles);                                             // The emulator's run loop.
-uint8_t CPUPeek(uint32_t address);                                                  // Read memory, no I/O side effects (CPU_PEEK8).

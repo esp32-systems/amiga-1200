@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      now is the time, in cycles of the 1MHz clock since the machine started. Timers aren't counted :
+//      now is the time, in cycles of the E clock (709kHz) since the machine started. Timers aren't counted :
 //      a running one has the time it will next go past 0.
 //
 
@@ -37,6 +37,7 @@ typedef struct {
     void (*setInterrupt)(bool on,bool early);                                       // early : the CPU has seen that it is on, so it
                                                                                     // is taken after this instruction
     void (*sent)(uint8_t d);                                                        // The serial register sent one (or NULL)
+    void (*serialMode)(bool isOutput);                                              // Its direction was changed (or NULL)
     uint8_t portA,portB,directionA,directionB,serial;
     CIATIMER timer[2];
     int64_t countAt,countedAt;                                                      // B counting A : when it will, and did
@@ -44,9 +45,8 @@ typedef struct {
     int64_t assertedAt;                                                             // When the last one came
     int64_t interruptAt,readAt;                                                     // A timer's is to come ; $DxxD was read
     bool interrupt;
-    uint8_t tod[4],alarm[4],latched[4];                                             // 10ths, seconds, minutes, hours (BCD)
+    uint32_t tod,alarm,latched;                                                     // The 8520's : 24 bits, counting pulses
     bool todStopped,todLatched;
-    int todCount;
 } CIA;
 
 extern CIA cia1,cia2;
@@ -57,7 +57,7 @@ void CIAWrite(CIA *c,int reg,uint8_t d,int64_t now);
 int64_t CIANext(void);                                                              // When a timer next goes past 0
 void CIARun(int64_t now);
 void CIARunAfter(int64_t now,int more);                                             // more : the last instruction looked sooner
-void CIAFrame(CIA *c);                                                              // Time of day, 50 a second
+void CIATick(CIA *c);                                                               // A pulse for the 24 bit counter
 void CIAFlag(CIA *c,int bit);                                                       // 3 serial, 4 the FLAG pin
 static inline uint8_t CIAOutA(const CIA *c) { return c->portA | ~c->directionA; }
 static inline uint8_t CIAOutB(const CIA *c) { return c->portB | ~c->directionB; }

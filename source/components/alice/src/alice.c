@@ -1,0 +1,261 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      alice.c
+//      Purpose :   The beam, the registers, and what is fetched for each line.
+//      Date :      25th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+#include <string.h>
+#include "alice_module.h"
+#include "lisa_module.h"
+#include "paula_module.h"
+#include "floppy_module.h"
+
+ALICE alice;
+
+#define FIRST_FETCH         (0x18)                                                  // Nothing is fetched outside these
+#define LAST_FETCH          (0xD8)
+#define SPRITE_FETCH        (0x15)                                                  // Sprite 0's first
+#define BLANK_END           (25)                                                    // The sprites' first line
+
+// *******************************************************************************************
+//
+//                                      Bitplanes
+//
+//      The fetch comes in units : so many colour clocks, each getting so many words for each plane.
+//
+// *******************************************************************************************
+
+static struct {
+    bool begun,ended;                                                               // In this line
+    int next,stop;                                                                  // Where the next unit is, and where they end
+    int block;                                                                      // The block of it Lisa is being given, or -1
+    int units;                                                                      // and how many units are in it
+} fetch;
+
+static int _Planes(void) {
+    const int n = (alice.bplcon0 >> 12) & 7;
+    return (alice.bplcon0 & 0x10) ? 8 : n;
+}
+static int _Resolution(void) { return (alice.bplcon0 & 0x40) ? 2 : (alice.bplcon0 & 0x8000) ? 1 : 0; } // 0 low, 1 high, 2 super
+static int _FetchWords(void) { static const int words[4] = { 1,2,2,4 };return words[alice.fmode & 3]; } // For each access
+
+//
+//      A unit's length : a plane's access is 1, 2 or 4 words, and lasts 8, 4 or 2 clocks a word. At least 8 clocks are
+//      done at once, so there can be several accesses in it.
+//
+static int _UnitClocks(void) {
+    const int clocks = (8 >> _Resolution()) * _FetchWords();
+    return (clocks < 8) ? 8 : clocks;
+}
+static int _UnitWords(void) { return _UnitClocks() / (8 >> _Resolution()); }
+
+/**
+ * @brief      Fetch what would have been, up to a place in the line. It is called before anything that changes it.
+ */
+static void KEEPINRAM(_FetchTo)(int beam) {
+    if (fetch.ended) return;
+    if (!alice.inWindow || !ALCDMA(DMA_BITPLANES)) return;
+    const int unit = _UnitClocks(),planes = _Planes();
+    if (!fetch.begun) {
+        const int start = (alice.ddfStart < FIRST_FETCH) ? FIRST_FETCH : alice.ddfStart;
+        const int stop = (alice.ddfStop > LAST_FETCH) ? LAST_FETCH : alice.ddfStop;
+        if (beam <= start) return;
+        if (start > LAST_FETCH || stop < start || planes == 0) { if (beam > LAST_FETCH) fetch.ended = true;return; }
+        fetch.begun = true;fetch.next = start;fetch.block = -1;fetch.units = 0;
+        fetch.stop = start + ((stop - start + unit - 1) / unit + 1) * unit;         // It goes on for one more
+    }
+    int units = 0;
+    for (int at = fetch.next;at < fetch.stop && at < beam;at += unit) units++;
+    if (units > 0 && planes > 0) {
+        const int bytes = _UnitWords() * 2 * units;
+        int spare;
+        uint8_t *to = LSAAddFetch(&fetch.block,fetch.next,_Resolution(),alice.fmode & 3,planes,bytes,&spare);
+        for (int p = 0;p < planes;p++) {
+            uint32_t from = alice.planePointer[p] & (AMI_CHIP_SIZE - 2);
+            alice.planePointer[p] = from + bytes;
+            if (to == NULL) continue;                                               // (Too much in the line : Lisa has no room.)
+            if (from + bytes <= AMI_CHIP_SIZE) memcpy(to + p * spare,amiga.chip + from,bytes);
+            else for (int i = 0;i < bytes;i += 2) *(uint16_t *)(to + p * spare + i) = AMIChip16(from + i);
+        }
+    }
+    fetch.next += units * unit;
+    if (fetch.next >= fetch.stop) {
+        fetch.ended = true;
+        for (int p = 0;p < planes;p++) alice.planePointer[p] += alice.modulo[p & 1];
+    }
+}
+
+// *******************************************************************************************
+//
+//                                          Sprites
+//
+//      Each has two accesses in a line : its position, or its picture.
+//
+// *******************************************************************************************
+
+static uint32_t _SpriteLines(uint32_t position,uint32_t control,int *bottom) {
+    *bottom = (control >> 8) | ((control & 2) << 7) | ((control & 0x20) << 4);
+    return (position >> 8) | ((control & 4) << 6) | ((control & 0x40) << 3);
+}
+
+static void KEEPINRAM(_FetchSprites)(void) {
+    if (alice.line < BLANK_END || !ALCDMA(DMA_SPRITES)) return;
+    static const int widths[4] = { 1,2,2,4 };
+    const int words = widths[(alice.fmode >> 2) & 3];
+    for (int n = 0;n < 8;n++) {
+        uint32_t p = alice.spritePointer[n];
+        const int beam = SPRITE_FETCH + n * 4;
+        if (alice.line == alice.sprite[n].bottom || alice.line == BLANK_END) {      // A new position
+            const uint16_t position = AMIChip16(p),control = AMIChip16(p + words * 2);
+            alice.spritePointer[n] = (p + words * 4) & (AMI_CHIP_SIZE - 2);
+            alice.sprite[n].on = false;
+            ALCWrite(0x140 + n * 8,position,beam);ALCWrite(0x142 + n * 8,control,beam);
+            continue;
+        }
+        if (alice.line == alice.sprite[n].top) alice.sprite[n].on = true;
+        if (!alice.sprite[n].on) continue;
+        uint16_t a[4] = { 0,0,0,0 },b[4] = { 0,0,0,0 };
+        for (int i = 0;i < words;i++) { a[i] = AMIChip16(p + i * 2);b[i] = AMIChip16(p + (words + i) * 2); }
+        alice.spritePointer[n] = (p + words * 4) & (AMI_CHIP_SIZE - 2);
+        LSASprite(n,beam,a,b);
+    }
+}
+
+// *******************************************************************************************
+//
+//                                      The beam
+//
+// *******************************************************************************************
+
+//
+//      Where the window's top and bottom are. The ninth bits are guessed, unless DIWHIGH was written after.
+//
+static void _Window(void) {
+    alice.windowTop = alice.diwStart >> 8;
+    alice.windowBottom = (alice.diwStop >> 8) | ((alice.diwStop & 0x8000) ? 0 : 0x100);
+    if (alice.diwHighSet) {
+        alice.windowTop = (alice.diwStart >> 8) | ((alice.diwHigh & 7) << 8);
+        alice.windowBottom = (alice.diwStop >> 8) | (((alice.diwHigh >> 8) & 7) << 8);
+    }
+}
+
+int ALCStartFrame(void) {
+    alice.isLong = (alice.bplcon0 & 4) ? !alice.isLong : true;                      // Interlaced : long and short in turn
+    alice.lines = alice.isLong ? AMI_LINES : AMI_LINES - 1;
+    alice.line = -1;alice.inWindow = false;
+    ALCCopperJump(0);
+    return alice.lines;
+}
+
+void KEEPINRAM(ALCStartLine)(void) {
+    alice.line++;
+    if (alice.line == alice.windowTop) alice.inWindow = true;
+    if (alice.line == alice.windowBottom) alice.inWindow = false;
+    fetch.begun = fetch.ended = false;fetch.next = 0;
+    LSAStartLine(alice.line,alice.isLong);
+    _FetchSprites();
+    ALCCopperStartLine();
+}
+
+void KEEPINRAM(ALCEndLine)(void) {
+    _FetchTo(AMI_LINE + 64);
+    LSAEndLine();
+}
+
+// *******************************************************************************************
+//
+//                                      Registers
+//
+// *******************************************************************************************
+
+static uint16_t _Set(uint16_t old,uint16_t d) { return (d & 0x8000) ? old | (d & 0x7FFF) : old & ~d; }
+
+uint16_t KEEPINRAM(ALCRead)(int reg) {
+    switch (reg) {
+        case 0x002: return (alice.dmacon & 0x07FF) | (alice.blit.busy ? 0x4000 : 0) | (alice.blit.zero ? 0x2000 : 0);
+        case 0x004: {                                                               // VPOSR : an A1200's Alice, PAL
+            return (alice.isLong ? 0x8000 : 0) | 0x2300 | ((alice.line >> 8) & 7);
+        }
+        case 0x006: return ((alice.line & 0xFF) << 8) | AMIBeam();
+        case 0x00A: return CTRReadPort(0);
+        case 0x00C: return CTRReadPort(1);
+        case 0x00E: return LSAReadCollisions();
+        case 0x07C: return 0x00F8;                                                  // Lisa
+        default:    if (reg >= 0x180 && reg < 0x1C0) return LSAReadColour((reg - 0x180) / 2);
+                    return PAURead(reg);
+    }
+}
+
+void KEEPINRAM(ALCWrite)(int reg,uint16_t d,int beam) {
+    if (reg >= 0x180 && reg < 0x1C0) { LSAWrite(reg,d,beam);return; }               // Colours, most often
+    if (reg >= 0x40 && reg < 0x76) { ALCBlitterWrite(reg,d);return; }
+    if (reg == 0x07E || (reg >= 0x9A && reg < 0xE0)) { PAUWrite(reg,d);return; }    // DSKSYNC, INTENA, INTREQ, ADKCON and sound
+    switch (reg) {
+        case 0x02A: alice.isLong = (d & 0x8000) != 0;break;                         // VPOSW
+        case 0x02E: alice.copperDanger = (d & 2) != 0;break;
+        case 0x080: case 0x084: {
+            uint32_t *p = &alice.copperList[(reg - 0x80) / 4];
+            *p = (*p & 0xFFFF) | ((d & 0x1F) << 16);
+            break;
+        }
+        case 0x082: case 0x086: {
+            uint32_t *p = &alice.copperList[(reg - 0x80) / 4];
+            *p = (*p & 0xFFFF0000) | (d & 0xFFFE);
+            break;
+        }
+        case 0x088: ALCCopperJump(0);break;
+        case 0x08A: ALCCopperJump(1);break;
+        case 0x08E: alice.diwStart = d;alice.diwHighSet = false;_Window();LSAWrite(reg,d,beam);break;
+        case 0x090: alice.diwStop = d;alice.diwHighSet = false;_Window();LSAWrite(reg,d,beam);break;
+        case 0x1E4: alice.diwHigh = d;alice.diwHighSet = true;_Window();LSAWrite(reg,d,beam);break;
+        case 0x092: _FetchTo(beam);alice.ddfStart = d & 0xFC;break;
+        case 0x094: _FetchTo(beam);alice.ddfStop = d & 0xFC;break;
+        case 0x096: {
+            _FetchTo(beam);
+            const uint16_t was = alice.dmacon;
+            alice.dmacon = _Set(was,d) & 0x07FF;
+            if ((was ^ alice.dmacon) & (DMA_COPPER | DMA_MASTER)) { if (ALCCopperCanRun()) ALCCopperLine(); }
+            PAUChangedDMA(was);
+            break;
+        }
+        case 0x100: _FetchTo(beam);alice.bplcon0 = d;LSAWrite(reg,d,beam);break;
+        case 0x108: _FetchTo(beam);alice.modulo[0] = d & 0xFFFE;break;
+        case 0x10A: _FetchTo(beam);alice.modulo[1] = d & 0xFFFE;break;
+        case 0x1DC: alice.beamcon = d;break;
+        case 0x1FC: _FetchTo(beam);alice.fmode = d;LSAWrite(reg,d,beam);break;
+        default:
+            if (reg >= 0xE0 && reg < 0x100) {
+                _FetchTo(beam);
+                uint32_t *p = &alice.planePointer[(reg - 0xE0) / 4];
+                *p = (reg & 2) ? (*p & 0xFFFF0000) | (d & 0xFFFE) : (*p & 0xFFFF) | ((d & 0x1F) << 16);
+            } else if (reg >= 0x120 && reg < 0x140) {
+                uint32_t *p = &alice.spritePointer[(reg - 0x120) / 4];
+                *p = (reg & 2) ? (*p & 0xFFFF0000) | (d & 0xFFFE) : (*p & 0xFFFF) | ((d & 0x1F) << 16);
+            } else if (reg >= 0x98 && reg < 0x180) {                                // Lisa's : planes' and sprites' registers
+                if (reg >= 0x140) {
+                    const int n = (reg - 0x140) / 8;
+                    static uint16_t position[8],control[8];
+                    if ((reg & 6) == 0) position[n] = d;
+                    if ((reg & 6) == 2) control[n] = d;
+                    if ((reg & 6) < 4) alice.sprite[n].top = _SpriteLines(position[n],control[n],&alice.sprite[n].bottom);
+                }
+                LSAWrite(reg,d,beam);
+            } else if (reg < 0x40) PAUWrite(reg,d);
+            break;
+    }
+}
+
+void ALCReset(void) {
+    memset(&alice,0,sizeof(alice));
+    alice.line = 0;alice.lines = AMI_LINES;alice.isLong = true;
+    alice.diwStop = 0;_Window();
+    for (int i = 0;i < 8;i++) alice.sprite[i].top = alice.sprite[i].bottom = -1;
+    AMISchedule(EVENT_COPPER,AMI_NEVER);AMISchedule(EVENT_BLITTER,AMI_NEVER);
+    LSAReset();
+}
+
+bool ALCInitialise(void) { return LSAInitialise(); }

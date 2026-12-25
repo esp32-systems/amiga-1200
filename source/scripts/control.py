@@ -3,7 +3,7 @@
 # *******************************************************************************************
 #
 #       Name :      control.py
-#       Purpose :   Control the Commodore 128 emulator (on the board, or the PC) from the PC.
+#       Purpose :   Control the Amiga emulator (on the board, or the PC) from the PC.
 #       Date :      24th December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
@@ -100,13 +100,13 @@ class Link:
                     line = self._ReadLine(end - time.time())
                 except ControlError:
                     break
-                if line.startswith("OK C128CONTROL"):
+                if line.startswith("OK AMIGACONTROL"):
                     time.sleep(0.05)                                            # Anything after it : discard.
                     self.buffer = b""
                     self._Receive()
                     self.lastReply = time.time()
                     return
-        raise ControlError("The Commodore 128 does not answer : is the emulator running ?")
+        raise ControlError("The Amiga does not answer : is the emulator running ?")
 
     #
     #       Send a command, return the reply after OK (or raise its error).
@@ -232,10 +232,13 @@ class Storage:
 #
 # *******************************************************************************************
 
-FRAME_RATE = 985248 / (312 * 63)                                                # 50.12 frames a second
+FRAME_RATE = 3546895 / (227 * 313)                                                # 49.92 frames a second
 
-REGISTERS = ["A","X","Y","S","P","PC","AF","BC","DE","HL","IX","IY","SP","PC","CPU","MMU","COMMON","PORT"]
-MODES = { "c128":"0","c64":"1","z80":"2" }
+REGISTERS = ["D{0}".format(i) for i in range(8)] + ["A{0}".format(i) for i in range(8)] + ["PC","SR"]
+CHIPS = ["LINE","DMACON","INTENA","INTREQ","BPLCON0","FMODE","DIWSTRT","DIWSTOP","DDFSTRT","DDFSTOP","COP1LC","COP2LC","COPPC"] + ["BPL{0}PT".format(i + 1) for i in range(8)]
+CUSTOM = { "dmaconr":0x02,"vposr":0x04,"vhposr":0x06,"joy0dat":0x0A,"joy1dat":0x0C,"adkconr":0x10,"potgor":0x16,"intenar":0x1C,"intreqr":0x1E,
+           "dmacon":0x96,"intena":0x9A,"intreq":0x9C,"adkcon":0x9E,"bplcon0":0x100,"bplcon1":0x102,"bplcon2":0x104,"bplcon3":0x106,"bplcon4":0x10C,
+           "fmode":0x1FC,"diwstrt":0x8E,"diwstop":0x90,"diwhigh":0x1E4,"ddfstrt":0x92,"ddfstop":0x94,"color00":0x180 }
 
 #
 #       Keys, by name, as their USB codes. SHIFT, CTRL, ALT and WIN are bits of a byte.
@@ -251,7 +254,7 @@ KEYS.update({ chr(49 + i):0x1E + i for i in range(9) })
 KEYS.update({ "f{0}".format(i + 1):0x3A + i for i in range(12) })
 MODIFIERS = { "ctrl":0x01,"shift":0x02,"alt":0x04,"win":0x08,"rctrl":0x10,"rshift":0x20,"altgr":0x40 }
 
-JOYSTICK = { "up":1,"down":2,"left":4,"right":8,"fire":16 }
+JOYSTICK = { "up":1,"down":2,"left":4,"right":8,"fire":16,"second":32 }
 
 def PressKeys(link,text,seconds):                                               # Joined with +
     modifiers,codes = 0,[]
@@ -267,34 +270,24 @@ def PressKeys(link,text,seconds):                                               
     link.Command("KEYS","0")
 
 #
-#       The text on the screen, from the picture's own registers.
+#       The copper's list, as it is in memory. (To where it waits for ever, or a number of lines.)
 #
-def ScreenLines(link):
-    def IO(a): return int(link.Command("IO","{0:X}".format(a)),16)
-    if link.Command("SHOW") == "1":                                             # The 8568 : 80 across
-        def Register(n):
-            link.Command("IO","D600","{0:X}".format(n))
-            return IO(0xD601)
-        width,height,start,bank = 80,Register(6),Register(12) * 256 + Register(13),4
-    else:
-        width,height,bank = 40,25,int(link.Command("REGS").split()[16],16) >> 6
-        start = (~IO(0xDD00) & 3) * 0x4000 + (IO(0xD018) >> 4) * 0x400
-    data = ReadMemory(link,start,width * height,"BANK {0}".format(bank))
-    lines = []
-    for y in range(height):
-        row = [ c & 0x7F for c in data[y * width:(y + 1) * width] ]
-        lines.append("".join(chr(c + 0x40) if c < 0x20 else chr(c) if c < 0x40 else chr(c) if 0x41 <= c < 0x5B or 0x61 <= c < 0x7B else "." for c in row).rstrip())
-    return lines
-
-def Screen(link):
-    print("\n".join(ScreenLines(link)))
+def Copper(link,address,count):
+    data = ReadMemory(link,address,count * 4)
+    names = { v:k.upper() for k,v in CUSTOM.items() }
+    for i in range(count):
+        a,b = struct.unpack(">HH",data[i * 4:i * 4 + 4])
+        if not a & 1: text = "MOVE #${0:04X},{1}".format(b,names.get(a & 0x1FE,"${0:03X}".format(a & 0x1FE)))
+        else: text = "{0} line {1}, across ${2:02X}, mask {3:04X}".format("SKIP" if b & 1 else "WAIT",a >> 8,a & 0xFE,b)
+        print("{0:06X} {1:04X} {2:04X}  {3}".format(address + i * 4,a,b,text))
+        if a == 0xFFFF and b == 0xFFFE: break
 
 def TypeText(link,text):
     text = text.replace("\\n","\n")
     for at in range(0,len(text),200):
         part = text[at:at + 200]
         link.Command("TYPE",Hex(part.encode("latin-1")))
-        time.sleep(len(part) * 5 / FRAME_RATE + 0.2)
+        time.sleep(len(part) * 9 / FRAME_RATE + 0.2)
 
 def WaitFrames(link,timeout):                                                   # Until RUN's frames are done
     end = time.time() + timeout
@@ -420,7 +413,7 @@ def Profile(link,core1,lines):
         if not some: break
         where += some
     here = os.path.dirname(os.path.abspath(__file__))
-    elf = os.path.join(here,"..","c128","build","board","p4","firmware.elf")
+    elf = os.path.join(here,"..","amiga","build","board","p4","firmware.elf")
     tool = os.path.expanduser("~/.platformio/packages/toolchain-riscv32-esp/bin/riscv32-esp-elf-addr2line")
     different = sorted(set(where))
     out = subprocess.run([ tool,"-f","-e",elf ] + different,capture_output = True,text = True).stdout.split("\n")
@@ -458,7 +451,7 @@ def ReadNumber(text):
     return int(text,16)
 
 def Main():
-    parser = argparse.ArgumentParser(description = "Control the Commodore 128 emulator, on the board or on the PC.",
+    parser = argparse.ArgumentParser(description = "Control the Amiga emulator, on the board or on the PC.",
         formatter_class = argparse.RawDescriptionHelpFormatter,
         epilog = """commands:
   ls [dir]                      list the storage (SD card)
@@ -468,12 +461,10 @@ def Main():
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
 
-  reset [c128 | c64 | z80]      reset, and start in a mode (default c128)
-  show [vic | vdc]              which picture is shown
+  reset [cold]                  reset, or as if it had been switched off
   sound                         what was played in the last 10ms
-  turbo [n] [z]                 the 8502's (0 or 1) and the Z80's (0 real, 1 4MHz, 2 turbo)
-  disk [unit] [name]            what is in the drives, or change it : an image, or a directory
-  cart [file | -]               the cartridge, or put one in (- for none) and restart
+  turbo [n]                     the CPU's speed, 1 to 8 times
+  disk [drive] [name]           what is in the drives, or change it : an ADF, or - for none
   pause / resume                stop and start it
   run <frames>                  run that many frames, then pause
   profile [core] [lines]        where the board's time goes, by function or line, over 2 seconds
@@ -481,21 +472,18 @@ def Main():
   status                        paused or not, and the frame count
   network                       its state, and its address
 
-  regs [reg=value ...]          show both CPUs' registers, or change the 8502's (A X Y S P PC)
-  peek <address> [count]        show memory, as the 8502 sees it, but not the chips
-  poke <address> <byte> ...     change memory
-  io <address> [value]          read a chip's register, or write it
-  bank <n> [address] [count]    show RAM : bank 0 to 3, or 4 for the 8568's
-  screen                        the text on the screen
-  nmi                           press RESTORE
-  mouse <across> <down> [n]     move it (decimal) ; buttons are 1 left, 2 right
-  joy <1 | 2> <moves> ...       move a joystick : up down left right fire, one after another. Those
+  regs [reg=value ...]          show the 68020's registers, or change them
+  chips                         where the beam is, DMA, interrupts, the display's registers and pointers
+  peek <address> [count]        show memory, but not chips
+  poke <address> <byte> ...     change memory, or a chip
+  io <register> [value]         read a custom register (which can change it), or write it : 3 digits, or its name
+  copper [address] [count]      a copper list (default : the first)
+  mouse <across> <down> [n]     move it (decimal) ; buttons are 1 left, 2 right, 4 middle
+  joy <1 | 2> <moves> ...       move a joystick : up down left right fire second, one after another. Those
                                 joined with + go together (left+fire)
   type <text>                   type it ; \\n is RETURN
   key <keys> ...                press keys, one after another. Those joined with + go
                                 together (ctrl+shift+a) ; scroll is the debugger's
-  load <local> [address] [go]   put a program from the PC in memory, where its first two bytes
-                                say (or as it is, at an address), and start it there
 
   shot [local]                  save the display, as a PNG file (default shot.png)
   bench [seconds]               run flat out for a time (default 10) : its speed
@@ -556,12 +544,8 @@ def Run(link,words,args):
         Need(words,1,1,"mkdir <dir>")
         storage.MakeDirectory(words[0])
     elif command == "reset":
-        Need(words,0,1,"reset [c128 | c64 | z80]")
-        if words and words[0] not in MODES: raise ControlError("reset [c128 | c64 | z80]")
-        link.Command("RESET",MODES[words[0]] if words else "0")
-    elif command == "show":
-        Need(words,0,1,"show [vic | vdc]")
-        print("vdc" if link.Command("SHOW",*[ "1" if w == "vdc" else "0" for w in words ]) == "1" else "vic")
+        Need(words,0,1,"reset [cold]")
+        link.Command("RESET","1" if words else "0")
     elif command == "sound":
         Need(words,0,0,"sound")
         data = bytes.fromhex(link.Command("SOUND"))
@@ -586,20 +570,21 @@ def Run(link,words,args):
         Need(words,2,3,"mouse <across> <down> [buttons]")
         link.Command("MOUSE",*[ "{0:X}".format(int(w) & 0xFFFF) for w in words ])
     elif command == "turbo":
-        Need(words,0,2,"turbo [0|1] [Z80's : 0|1|2]")
-        cpu,z = link.Command("TURBO",*words).split()
-        print("8502 : {0}, Z80 : {1}".format("turbo" if cpu == "1" else "real",("real","4MHz","turbo")[int(z)]))
+        Need(words,0,1,"turbo [n]")
+        print("The CPU : {0} times".format(int(link.Command("TURBO",*words),16)))
     elif command == "disk":
-        Need(words,0,2,"disk [unit] [image or directory]")
-        for unit in [ int(words[0]) ] if words else range(8,12):
-            name = link.Command("DISK","{0:X}".format(unit),*[ Name(w) for w in words[1:] ],timeout = 60)
-            print("{0} : {1}".format(unit,bytes.fromhex(name).decode("utf-8")))
-    elif command == "cart":
-        Need(words,0,1,"cart [file | -]")
-        name = link.Command("CARTRIDGE",*[ Name(w) for w in words ],timeout = 60)
-        print("Cartridge : {0}".format(bytes.fromhex(name or "").decode("utf-8") or "none"))
-        if words:
-            link.Command("RESET")
+        Need(words,0,2,"disk [drive] [file]")
+        for drive in [ int(words[0]) ] if words else range(4):
+            name = link.Command("DISK","{0:X}".format(drive),*[ Name(w) for w in words[1:] ],timeout = 60)
+            print("DF{0} : {1}".format(drive,bytes.fromhex(name).decode("utf-8") or "empty"))
+    elif command == "chips":
+        Need(words,0,0,"chips")
+        for i,(n,v) in enumerate(zip(CHIPS,link.Command("CHIPS").split())): print("{0:8} {1}".format(n,v),end = "\n" if i % 6 == 5 else "   ")
+        print()
+    elif command == "copper":
+        Need(words,0,2,"copper [address] [count]")
+        address = Number(words[0]) if words else int(link.Command("CHIPS").split()[10],16)
+        Copper(link,address,Number(words[1]) if len(words) > 1 else 0x400)
     elif command == "pause":
         link.Command("PAUSE")
     elif command == "resume":
@@ -629,9 +614,9 @@ def Run(link,words,args):
             reg,value = setting.split("=",1)
             link.Command("SETREG",reg.upper(),"{0:X}".format(Number(value)))
         values = link.Command("REGS").split()
-        p = int(values[4],16)
-        flags = "".join(c if p & (0x80 >> i) else "." for i,c in enumerate("NV-BDIZC"))
-        print("  ".join("{0}={1}".format(n,v) for n,v in zip(REGISTERS,values)) + "  " + flags)
+        for at in (0,8): print("  ".join("{0}={1}".format(n,v) for n,v in zip(REGISTERS[at:at + 8],values[at:at + 8])))
+        sr = int(values[17],16)
+        print("PC={0}  SR={1}  {2}  {3} interrupts {4}".format(values[16],values[17],"".join(c if sr & (16 >> i) else "." for i,c in enumerate("XNZVC")),"supervisor" if sr & 0x2000 else "user",(sr >> 8) & 7))
     elif command == "peek":
         Need(words,1,2,"peek <address> [count]")
         address = Number(words[0])
@@ -640,18 +625,8 @@ def Run(link,words,args):
         Need(words,2,999,"poke <address> <byte> ...")
         WriteMemory(link,Number(words[0]),bytes(Number(w) & 0xFF for w in words[1:]))
     elif command == "io":
-        Need(words,1,2,"io <address> [value]")
-        print(link.Command("IO",*[ "{0:X}".format(Number(w)) for w in words ]))
-    elif command == "bank":
-        Need(words,1,3,"bank <n> [address] [count]")
-        address = Number(words[1]) if len(words) > 1 else 0
-        Dump(address,ReadMemory(link,address,Number(words[2]) if len(words) > 2 else 0x40,"BANK {0:X}".format(Number(words[0]))))
-    elif command == "screen":
-        Need(words,0,0,"screen")
-        Screen(link)
-    elif command == "nmi":
-        Need(words,0,0,"nmi")
-        link.Command("NMI")
+        Need(words,1,2,"io <register> [value]")
+        print(link.Command("IO","{0:X}".format(CUSTOM[words[0].lower()] if words[0].lower() in CUSTOM else Number(words[0])),*[ "{0:X}".format(Number(w)) for w in words[1:] ]))
     elif command == "type":
         Need(words,1,999,"type <text>")
         TypeText(link," ".join(words))
@@ -660,20 +635,6 @@ def Run(link,words,args):
         for keys in words:
             PressKeys(link,keys,0.08)
             time.sleep(0.04)
-    elif command == "load":
-        go = len(words) > 1 and words[-1] == "go"
-        if go:
-            words.pop()
-        Need(words,1,2,"load <local> [address] [go]")
-        data = open(words[0],"rb").read()
-        if len(words) > 1:
-            address = Number(words[1])
-        else:
-            address,data = data[0] | (data[1] << 8),data[2:]
-        WriteMemory(link,address,data)
-        if go:
-            link.Command("SETREG","PC","{0:X}".format(address))
-        print("${0:04X}-${1:04X}".format(address,address + len(data) - 1))
     elif command == "shot":
         Need(words,0,1,"shot [local]")
         local = words[0] if words else "shot.png"
