@@ -71,7 +71,7 @@ At a stock A1200's speed, on 25th December 2026, by `tests/games/onboard.py`. Co
 
 - **Dropped frames** were seen in one place, a part of Pinball Illusions' introduction (37 shown of 50). The Amiga itself kept its speed. That was before HAM pictures were made quicker. Tried again since, it showed all 50, but only one unchanging screen was measured, so that part has still to be.
 - **Roadkill** needs 19.6ms of core 1 for a drawn frame of HAM. That is just too near the 20 there are, so every other one is dropped.
-- **The processor's decoding table (128K) is in slow memory.** There is no room for it inside the chip with everything else. All the figures here are with it there, and the board says so as it starts.
+- **The processor's decoding table (128K) is in slow memory.** There is no room for it inside the chip with everything else. All the figures here are with it there, and the board says so as it starts. A 34K one inside the chip, that decodes in two steps, was tried on 26th December 2026 and was no quicker : 75.9% of core 0 asking for a disk (75.3% with this one), and 72.1% in Workbench (71.9%).
 - **Turbo** : Breathless keeps 50 frames at twice the processor's speed (28MHz, 92% of core 0). At four times it gets 51MHz and 45 frames a second, with 22 shown.
 
 ## The first measurements : what the board can do
