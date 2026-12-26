@@ -251,8 +251,8 @@ static void _ChangeVolume(int direction) { SETSetVolume((SETGetVolume() / 10 * 1
 static void _Stereo(char *buffer,int size) { snprintf(buffer,size,"%d%%",AUDGetSeparation()); }
 static void _ChangeStereo(int direction) { AUDSetSeparation((AUDGetSeparation() / 10 * 10 + direction * 10 + 110) % 110); }
 
-static void _Pads(char *buffer,int size) { snprintf(buffer,size,"Port %d",INPGetFirstPort() + 1); }
-static void _ChangePads(int direction) { INPSetFirstPort(!INPGetFirstPort()); }
+static void _Pads(char *buffer,int size) { if (INPGetFirstPort() == 2) snprintf(buffer,size,"Both ports"); else snprintf(buffer,size,"Port %d",INPGetFirstPort() + 1); }
+static void _ChangePads(int direction) { INPSetFirstPort((INPGetFirstPort() + direction + 3) % 3); }
 static void _Keys(char *buffer,int size) { snprintf(buffer,size,"%s",INPGetKeyJoystick() ? "Joystick : arrows, Right Ctrl, Right Alt" : "Keys"); }
 static void _ChangeKeys(int direction) { INPSetKeyJoystick(!INPGetKeyJoystick()); }
 

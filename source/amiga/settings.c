@@ -80,7 +80,7 @@ static const struct {
     { "display",50,60,SETGetDisplay,SETSetDisplay },
     { "volume",0,100,SETGetVolume,SETSetVolume },
     { "stereo",0,100,AUDGetSeparation,AUDSetSeparation },
-    { "firstport",0,1,INPGetFirstPort,INPSetFirstPort },                            // The first joystick's port, less 1
+    { "firstport",0,2,INPGetFirstPort,INPSetFirstPort },                            // The first joystick's port, less 1, or 2 for both
     { "keyjoystick",0,1,INPGetKeyJoystick,INPSetKeyJoystick }
 };
 

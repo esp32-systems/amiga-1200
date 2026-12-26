@@ -31,6 +31,7 @@
 
 static volatile bool resetWanted = false,turboWanted = false;
 static volatile int diskWanted = -1;
+#define BOTH_PORTS      (2)
 static int firstPort = 1,keyJoystick = 0;
 static volatile int keyPad = 0;                                                     // What those keys say
 static volatile uint16_t keys[64];                                                  // From the keyboard's task to the Amiga's
@@ -60,7 +61,7 @@ static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
 void INPInitialise(void) { KBDSetKeyHandler(_KeyChanged); }
 void INPKey(uint8_t code,uint8_t modifiers,bool isDown) { _KeyChanged(code,modifiers,isDown); }
 int INPGetFirstPort(void) { return firstPort; }
-void INPSetFirstPort(int n) { firstPort = n & 1;CTRSetJoystick(0,0);CTRSetJoystick(1,0); }
+void INPSetFirstPort(int n) { firstPort = (n >= 0 && n <= BOTH_PORTS) ? n : 1;CTRSetJoystick(0,0);CTRSetJoystick(1,0); }
 int INPGetKeyJoystick(void) { return keyJoystick; }
 void INPSetKeyJoystick(int on) { keyJoystick = on != 0;keyPad = 0; }
 
@@ -74,14 +75,23 @@ static int _Pad(int n) {
            ((p->buttons & HIDPAD_LB) ? 0x400 : 0) | ((p->buttons & HIDPAD_MENU) ? 0x800 : 0);
 }
 
+/**
+ * @brief      A port's gamepad : 0 the first, 1 the second. The first has both ports, if that was chosen and there is no second.
+ */
+static int _PadFor(int port) {
+    const HIDGAMEPAD *second = HIDReadGamepad(1);
+    if (firstPort == BOTH_PORTS) return (port == 1 || second == NULL || !second->connected) ? 0 : 1;
+    return (port == firstPort) ? 0 : 1;
+}
+
 void INPUpdate(void) {
     static int lastPad[2] = { 0,0 };
     static int32_t lastX,lastY,lastButtons = 0;
     static bool wasMouse = false;
     while (keysOut != keysIn) { const uint16_t k = keys[keysOut & 63];keysOut++;KEYPressUSB(k & 0xFF,(k & 0x100) != 0); }
-    for (int n = 0;n < 2;n++) {                                                     // The first is in port 2, as games want, or the other
-        const int pad = _Pad(n) | ((n == 0) ? keyPad : 0);
-        if (pad != lastPad[n]) { lastPad[n] = pad;CTRSetJoystick(n ? 1 - firstPort : firstPort,pad); }
+    for (int port = 0;port < 2;port++) {                                            // The first is in port 2, as games want, or the other, or both
+        const int n = _PadFor(port),pad = _Pad(n) | ((n == 0) ? keyPad : 0);
+        if (pad != lastPad[port]) { lastPad[port] = pad;CTRSetJoystick(port,pad); }
     }
     int32_t x,y,buttons;
     if (HIDGetMouseMovement(&x,&y)) {                                               // How far, since it started
