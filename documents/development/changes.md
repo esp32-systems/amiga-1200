@@ -2,6 +2,11 @@
 
 What has changed, newest first. Commits have the detail.
 
+## 26th December 2026 : since version 1.1
+
+- **The first joystick can have both ports** ("First joystick" in the menu). If there is a second gamepad, each has its own.
+- **The debugger's disassembly is in lower case**, but for its hex numbers.
+
 ## 25th December 2026
 
 ### v1.1
