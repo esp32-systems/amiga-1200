@@ -13,6 +13,7 @@
 //
 
 #include <stdlib.h>
+#include "storage_module.h"
 #include "amiga_module.h"
 #include "alice_module.h"
 #include "lisa_module.h"
@@ -228,6 +229,7 @@ bool AMIUpdate(void) {
     #endif
     if (draw) { lastDrawn = now;statistics.drawn++; }
     AMIRunFrame(draw);
+    if (FLPIsBusy()) STGLoading();                                                  // Flash the LED
     framesSince++;statistics.frames++;
     statistics.busy += COMClockMicroseconds() - now;
     if (framesLeft != 0) framesLeft--;
