@@ -2,7 +2,7 @@
 
 What has changed, newest first. Commits have the detail.
 
-## 26th December 2026 : since version 1.1
+## 26th December 2026 : version 1.2
 
 - **The board's green LED flashes while something loads.**
 - **The first joystick can have both ports** ("First joystick" in the menu). If there is a second gamepad, each has its own.
