@@ -132,6 +132,9 @@ static void KEEPINRAM(_RunLine)(void) {
  * @brief      Run a frame, from the top. draw : show it.
  */
 void KEEPINRAM(AMIRunFrame)(bool draw) {
+    #ifdef CPU_DEBUGGER
+    DBGNewFrame();
+    #endif
     const int lines = ALCStartFrame();
     LSAStartFrame(draw);
     CTRFrame();

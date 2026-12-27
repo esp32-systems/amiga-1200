@@ -30,6 +30,7 @@
 void DBGStartStopped(void);                                                         // Start in the debugger (-debug)
 void DBGSetMachine(void (*whenIdle)(void),void (*reset)(void));                     // While it waits, and to reset
 int DBGExecute(int cycles);                                                         // CPUExecute(), under the debugger
+void DBGNewFrame(void);                                                             // The machine : a frame begins (CY counts from it)
 bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.
 int DBGDisassemble(uint32_t address,char *buffer);                                  // One instruction, returns its length.
 int32_t DBGStepOverAddress(uint32_t address);                                       // After a call or TRAP there, else -1.

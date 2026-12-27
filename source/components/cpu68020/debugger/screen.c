@@ -18,7 +18,7 @@
 //                                      then the instruction from column 8 (34 characters
 //                                      at most)
 //          Rows 0-7, columns 43-65     D0-D7 and A0-A7
-//          Rows 9-14, columns 43-65    PC and SR, USP, SSP ; the flags (T S, the
+//          Rows 9-14, columns 43-65    PC and SR ; US VB IS MS ; the flags (T S, the
 //                                      interrupt mask, X N Z V C) ; the cycles and the
 //                                      breakpoint ; STOP or HALTED
 //          Rows 19-26                  Memory from the data address : the address, 8
@@ -97,6 +97,20 @@ static void _LowerCase(char *p) {
     }
 }
 
+static uint64_t frameStart = 0;                                                     // The cycle count when this frame began
+
+/**
+ * @brief      The machine calls this when each frame begins.
+ */
+void DBGNewFrame(void) { frameStart = cpu.totalCycles; }
+
+static void _Cycles(int col,int row) {                                              // Since then (a reset can put the count back)
+    char buffer[12];
+    const uint64_t now = cpu.totalCycles;
+    snprintf(buffer,sizeof(buffer),"%u",(unsigned)(now < frameStart ? now : now - frameStart));
+    Text(col,row,buffer,DBG_DATA,DBG_BACKGROUND);
+}
+
 /**
  * @brief      Fill the grid with the debugger screen.
  */
@@ -130,9 +144,9 @@ void DBGDrawScreen(void) {
     _Register(REGISTERS,9,"PC",CPUGetPC(),6);
     _Register(REGISTERS + 12,9,"SR",CPUGetSR(),4);
     const bool isMaster = cpu.s && cpu.m;                                           // (The one in use is A7.)
-    _Register(REGISTERS,10,"USP",cpu.s ? cpu.usp : cpu.r[15],8);
+    _Register(REGISTERS,10,"US",cpu.s ? cpu.usp : cpu.r[15],8);
     _Register(REGISTERS + 12,10,"VB",cpu.vbr,8);
-    _Register(REGISTERS,11,"ISP",(cpu.s && !cpu.m) ? cpu.r[15] : cpu.isp,8);
+    _Register(REGISTERS,11,"IS",(cpu.s && !cpu.m) ? cpu.r[15] : cpu.isp,8);
     _Register(REGISTERS + 12,11,"MS",isMaster ? cpu.r[15] : cpu.msp,8);
     uint32_t sr = CPUGetSR();                                                       // The flags : a letter if set.
     snprintf(buffer,sizeof(buffer),"%c %c I%d %c %c %c %c %c",(sr & (CPU_SR_T1 | CPU_SR_T0)) ? 'T' : '-',(sr & CPU_SR_S) ? 'S' : '-',
@@ -140,7 +154,8 @@ void DBGDrawScreen(void) {
              (sr & 2) ? 'V' : '-',(sr & 1) ? 'C' : '-');
     Text(REGISTERS,12,"F",DBG_ADDRESS,DBG_BACKGROUND);
     Text(REGISTERS + 3,12,buffer,DBG_DATA,DBG_BACKGROUND);
-    _Register(REGISTERS,13,"CY",(uint32_t)cpu.totalCycles,8);
+    Text(REGISTERS,13,"CY",DBG_ADDRESS,DBG_BACKGROUND);
+    _Cycles(REGISTERS + 3,13);
     Text(REGISTERS + 12,13,"BP",DBG_ADDRESS,DBG_BACKGROUND);                        // The breakpoint, if there is one.
     if (dbg.breakpoint >= 0) _Hex(REGISTERS + 15,13,dbg.breakpoint,6,DBG_DATA,DBG_BACKGROUND);
     else Text(REGISTERS + 15,13,"------",DBG_DATA,DBG_BACKGROUND);

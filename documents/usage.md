@@ -58,6 +58,20 @@ Run `build/amiga` in the directory that is to be its storage, or give it with `-
 | Ctrl-Escape | Restart |
 | Scroll Lock | The debugger |
 
+## The debugger
+
+| | |
+| --- | --- |
+| Scroll Lock | Stop, and run again |
+| F5, Escape | Run |
+| F7, F8 | One instruction, or over a call |
+| F9 | A breakpoint at the top line, or none |
+| F2 | Back to where it is |
+| F1 | Restart |
+| 0-9, A-F | The code's address. With Shift, the memory's |
+| Up, Down | The memory, a screenful back or on |
+| Tab, held | The picture |
+
 ## The Amiga's keys
 
 | PC | Amiga |
@@ -132,4 +146,8 @@ An ADF is changed. A ZIP or an ADZ isn't : what was written is kept as an ADF in
 
 ## Controlling it from the PC
 
-`source/scripts/control.py -h` lists what it can do : copy files, change disks, press keys, take pictures, read memory and measure. `-r` is for the PC version, started with `-control`.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+
+```
+control.py shot   save the display, as shot.png
+```

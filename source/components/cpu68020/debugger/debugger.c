@@ -43,6 +43,7 @@ DEBUGGERSTATE dbg = {
 
 static bool startStopped = false,started = false;
 static bool stepRequest = false,resetRequest = false,runRequest = false;
+static bool runOnRelease = false;
 static uint32_t lastKeyCheck,lastDraw;
 
 /**
@@ -179,7 +180,10 @@ static void _Keys(void) {
         }
         if (PRESSED(KEY_F1)) resetRequest = true;                                   // F1 : reset
         if (PRESSED(KEY_F2)) { dbg.codeAddress = CPUGetPC();changed = true; }       // F2 : back to the PC
-        if (PRESSED(KEY_F5) || PRESSED(KEY_SCROLLLOCK)) runRequest = true;          // F5, Scroll Lock : run
+        if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;
+        if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) {
+            runOnRelease = false;runRequest = true;                                 // Run once the key is up, so the
+        }                                                                           // program doesn't see it.
         if (PRESSED(KEY_F7)) stepRequest = true;                                    // F7 : step
         if (PRESSED(KEY_F8)) {                                                      // F8 : step over a call
             dbg.stepBreakpoint = DBGStepOverAddress(CPUGetPC());
@@ -188,6 +192,10 @@ static void _Keys(void) {
         if (PRESSED(KEY_F9)) {                                                      // F9 : the breakpoint here, or
             dbg.breakpoint = (dbg.breakpoint == (int32_t)dbg.codeAddress) ? -1 : (int32_t)dbg.codeAddress;
             changed = true;                                                         // none if it was here.
+        }
+        if (PRESSED(KEY_UP) || PRESSED(KEY_DOWN)) {                                 // The memory, a screen up or down.
+            dbg.dataAddress = (dbg.dataAddress + (PRESSED(KEY_UP) ? -0x80 : 0x80)) & 0xFFFFFF;
+            changed = true;
         }
         bool showing = !keys[KEY_TAB];                                              // TAB held : the display.
         if (showing != dbg.showing) { dbg.showing = showing;changed = true; }
