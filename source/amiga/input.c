@@ -98,6 +98,7 @@ void INPUpdate(void) {
         if (wasMouse) CTRMoveMouse(x - lastX,y - lastY);
         lastX = x;lastY = y;wasMouse = true;
         HIDGetMouseStatus(NULL,NULL,&buttons);
+        buttons = (buttons & 1) | ((buttons & 4) >> 1) | ((buttons & 2) << 1);  // Here 2 is the right one, and 4 the middle one.
         if (buttons != lastButtons) { lastButtons = buttons;CTRSetButtons(0,buttons); }
     }
     if (diskWanted >= 0) { const int n = diskWanted;diskWanted = -1;if (FLPNextDisk(n)) LOG("DF%d : %s",n,FLPWhere(n)); }
