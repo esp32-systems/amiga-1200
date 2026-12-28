@@ -2,7 +2,7 @@
 
 What has changed, newest first. Commits have the detail.
 
-## Not released yet
+## 28th December 2026 : version 1.5
 
 - **On the SD card, everything is in `/amiga-1200`** : the ROMs in `/amiga-1200/system`, which were in `/roms`. It was `/amiga` for the rest. Move yours, or it won't find them.
 
