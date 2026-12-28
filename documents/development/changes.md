@@ -2,6 +2,10 @@
 
 What has changed, newest first. Commits have the detail.
 
+## 28th December 2026 : version 1.4
+
+- **The debugger shows memory as separate bytes**, not run together.
+
 ## 28th December 2026 : version 1.3
 
 - **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift, on a board that has the launcher.

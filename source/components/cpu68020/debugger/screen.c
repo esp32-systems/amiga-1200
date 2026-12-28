@@ -21,8 +21,8 @@
 //          Rows 9-14, columns 43-65    PC and SR ; US VB IS MS ; the flags (T S, the
 //                                      interrupt mask, X N Z V C) ; the cycles and the
 //                                      breakpoint ; STOP or HALTED
-//          Rows 19-26                  Memory from the data address : the address, 8
-//                                      words, 16 characters
+//          Rows 19-26                  Memory from the data address : the address, 16
+//                                      bytes, 16 characters
 //
 
 #include <ctype.h>
@@ -162,14 +162,14 @@ void DBGDrawScreen(void) {
     if (cpu.halted) Text(REGISTERS,14,"HALTED",DBG_BREAKPOINT,DBG_BACKGROUND);
     else if (cpu.stopped) Text(REGISTERS,14,"STOP",DBG_HIGHLIGHT,DBG_BACKGROUND);
 
-    a = dbg.dataAddress;                                                            // Memory : 8 words, then as text.
+    a = dbg.dataAddress;                                                            // Memory : 16 bytes, then as text.
     for (int row = MEMORY_TOP;row < MEMORY_TOP + MEMORY_LINES;row++) {
         _Hex(0,row,a,6,DBG_ADDRESS,DBG_BACKGROUND);
         for (int i = 0;i < 16;i++) {
             uint8_t c = CPUPeek16(a + i) >> (((a + i) & 1) ? 0 : 8);
-            _Hex(8 + (i >> 1) * 5 + (i & 1) * 2,row,c,2,DBG_DATA,DBG_BACKGROUND);
+            _Hex(8 + i * 3,row,c,2,DBG_DATA,DBG_BACKGROUND);
             char ch[2] = { (char)((c >= 0x20 && c < 0x7F) ? c : '.'),'\0' };
-            Text(49 + i,row,ch,DBG_DATA,DBG_BACKGROUND);
+            Text(56 + i,row,ch,DBG_DATA,DBG_BACKGROUND);
         }
         a = (a + 16) & 0xFFFFFF;
     }
