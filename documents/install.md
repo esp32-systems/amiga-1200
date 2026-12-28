@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROM
 
-Put the board's SD card in your PC. Create a folder on it called `roms`, and inside that a folder called `amiga`. Copy the ROM into the `amiga` folder. It must be called `amiga-os-310-a1200.rom`. Then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `amiga-1200`, and inside that a folder called `system`. Copy the ROM into the `system` folder. It must be called `amiga-os-310-a1200.rom`. Then put the card back in the board and restart it.
 
 If the ROM is missing or isn't the right one, the screen says so.
 
@@ -89,7 +89,7 @@ sudo usermod -aG dialout $USER
 There is nothing to install: the emulator runs from its own folder.
 
 1. Unpack the Windows download into a folder, such as `C:\amiga`. Keep `amiga.exe` and `SDL3.dll` together, as the program needs both.
-2. In that folder, create a folder called `roms`, and inside that a folder called `amiga`.
+2. In that folder, create a folder called `roms`, and inside that a folder called `amiga-1200`.
 3. Copy the ROM into it. It must be called `amiga-os-310-a1200.rom`. You should now have:
 
    ```

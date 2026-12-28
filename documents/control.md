@@ -24,7 +24,7 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | `rm <file> ...` | delete files, or empty directories |
 | `mv <old> <new>` | rename a file |
 | `mkdir <dir>` | make a directory |
-| `roms [local dir]` | put the ROMs in /roms/amiga-1200 (from build/roms/amiga-1200) |
+| `roms [local dir]` | put the ROMs in /amiga-1200/system (from build/roms/amiga-1200) |
 
 ## Disks, tapes and cartridges
 

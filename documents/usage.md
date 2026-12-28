@@ -14,7 +14,7 @@ In `source/amiga` :
 | `make compile` | Build it for the board, without touching the board |
 | `make upload` | Build it for the board, and send it |
 
-**Kickstart isn't included.** `roms.md` says which it is, and where it goes : `/roms/amiga-1200` on the SD card. `install.md` has how to install a ready made version, step by step.
+**Kickstart isn't included.** `roms.md` says which it is, and where it goes : `/amiga-1200/system` on the SD card. `install.md` has how to install a ready made version, step by step.
 
 ## The board
 

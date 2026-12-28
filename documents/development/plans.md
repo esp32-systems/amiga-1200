@@ -285,7 +285,7 @@ The owner, 25th December 2026 : "make this fit the standards in /aux/systems/com
 
 - [x] The framework is the C128's newest, with nothing changed that needn't be. (`render.c` keeps its check for lost display rows.)
 - [x] No chip includes the machine's header : `components/chipset`. (Twelve programs give the same picture, chip RAM and sound as before, byte for byte.)
-- [x] Kickstart is a file in `/roms/amiga-1200`, and is waited for. `control.py roms` and `getroms.py`. (Tried on the PC : the display lists it, and it starts when it is sent.)
+- [x] Kickstart is a file in `/amiga-1200/system`, and is waited for. `control.py roms` and `getroms.py`. (Tried on the PC : the display lists it, and it starts when it is sent.)
 - [x] `--help` has all the options, from `help.txt`.
 - [x] The style : headings, column 85, underscores on private functions.
 - [x] The Windows version. (Under Wine it draws the same Workbench as Linux's.)
@@ -303,7 +303,7 @@ Asked for by the owner on 25th December 2026, after Rainbow Islands crashed : it
 
 - [x] The 68000 : a second build of the instructions from the same generator, with its own times, frames, address errors and illegal instructions. Tested against Musashi's 68000, its cycles too. (And SingleStepTests' : 1,000,060 with no failures, and the same cycles but for DIV, CHK and ADDQ.L to An.)
 - [x] The machine : its memory, no Gayle, and the first chips (what they say they are, and what they don't have).
-- [x] Kickstart 1.3 from `/roms/amiga-1200/amiga-os-130.rom`, only needed for the A500.
+- [x] Kickstart 1.3 from `/amiga-1200/system/amiga-os-130.rom`, only needed for the A500.
 - [x] Changed from the menu, the settings, the command line and `control.py`.
 - [x] Its times beside FS-UAE's A500 (`times.py`). Within 1% but for a blit and copying at once (4%) with no picture ; 4% quick on average with 4 low planes, and with 4 high ones, where multiplies and divides are far too quick, as on the A1200.
 - [x] Rainbow Islands plays, on the PC and the board (the owner finished its first level), and the A1200 is as it was, byte for byte.

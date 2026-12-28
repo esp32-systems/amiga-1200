@@ -193,7 +193,7 @@ static void _ChangeMachine(int direction) {
         i = (i + direction + 3) % 3;
         if (APPChangeModel(models[i])) { _Say("It is now a%s %s, just turned on",(models[i] == 32) ? "" : "n",names[i]);return; }
     }
-    _Say("The others' ROMs aren't in /roms/amiga-1200");
+    _Say("The others' ROMs aren't in /amiga-1200/system");
 }
 
 static void _Television(char *buffer,int size) { snprintf(buffer,size,"%s",AMIGetNTSC() ? "NTSC, 60Hz" : "PAL, 50Hz"); }

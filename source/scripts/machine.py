@@ -60,7 +60,7 @@ def MachineCommand(link,storage,words,args):
         if words[0] not in ("1200","500","32"): raise ControlError("It can be 1200, 500 or 32")
         link.Command("MACHINE","{0:X}".format(int(words[0])));time.sleep(0.5)
     is_ = int(link.Command("MACHINE"),16);print("A CD32" if is_ == 32 else "An A{0}".format(is_))
-    if words and str(is_) != words[0]: raise ControlError("The other's ROM isn't in /roms/amiga-1200")
+    if words and str(is_) != words[0]: raise ControlError("The other's ROM isn't in /amiga-1200/system")
 
 @Command("build [pal | ntsc] [fast megabytes] [chip K] [0 | 1 : the directory drive]","the television, megabytes of fast RAM, K of an A500's chip RAM, and the directory drive, from reset cold",words = (0,4))
 def BuildCommand(link,storage,words,args):
