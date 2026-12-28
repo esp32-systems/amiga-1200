@@ -16,7 +16,7 @@
 //          -hd0 -hd1 <file>    A hard drive (HDF), on the storage
 //          -rom <file>         Another Kickstart (from the PC, not the storage)
 //          -machine <n>        1200 or 500
-//          -directory <n>      1 : /amiga/drive on the storage is a drive, SD0
+//          -directory <n>      1 : /amiga-1200/drive on the storage is a drive, SD0
 //          -ntsc <n>           1 is an NTSC Amiga, 0 a PAL one
 //          -chip <n>           Kilobytes of an A500's chip RAM : 512 or 1024
 //          -fast <n>           Megabytes of fast RAM : 0, 1, 2, 4 or 8
@@ -67,7 +67,7 @@ static void _Sound(int16_t *stereo,int frames) { AUDFill(stereo,frames);if (bus.
 static ROMFILE roms[] = { { "amiga-os-310-a1200.rom",AMI_ROM_SIZE },{ NULL } };     // Kickstart 3.1
 static ROMFILE oldROMs[] = { { "amiga-os-130.rom",AMI_ROM_SIZE / 2 },{ NULL } };    // An A500's, Kickstart 1.3
 static ROMFILE cdROMs[] = { { "amiga-cd32.rom",AMI_ROM_SIZE * 2 },{ NULL } }; // A CD32's two, Kickstart first
-#define OTHER_ROM       "/roms/amiga/kick.rom"                                      // Used instead for the A1200, if it is there
+#define OTHER_ROM       "/roms/amiga-1200/kick.rom"                                      // Used instead for the A1200, if it is there
 
 static uint32_t framesWanted = 0,every = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL,*soundFile = NULL;
@@ -120,7 +120,7 @@ static bool _LoadROM(void) {
     if (AMIGetModel() == 1200 && _OtherROM()) return true;
     ROMFILE *rom = _ROMFor(AMIGetModel());
     CTLSetWaiting(true);
-    if (!ROMLoad("amiga",rom,CTLUpdate) || !AMISetROM(rom->data,rom->size)) return false;
+    if (!ROMLoad("amiga-1200",rom,CTLUpdate) || !AMISetROM(rom->data,rom->size)) return false;
     ROMFree(rom);
     CTLSetWaiting(false);
     return true;
@@ -134,7 +134,7 @@ static bool _LoadROM(void) {
 bool APPChangeModel(int model) {
     ROMFILE *rom = _ROMFor(model);
     if (model != 1200 || !_OtherROM()) {
-        if (!ROMTry("amiga",rom)) { LOG("%s isn't there",rom->name);return false; }
+        if (!ROMTry("amiga-1200",rom)) { LOG("%s isn't there",rom->name);return false; }
         const bool ok = AMISetROM(rom->data,rom->size);
         ROMFree(rom);
         if (!ok) return false;

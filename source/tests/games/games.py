@@ -73,16 +73,16 @@ def Disks(name,to):
 #       One drive, and those that have a disk in : each takes chip memory from Kickstart, and old loaders go where another's would be.
 #
 def Configure(place,speed = 8):
-    os.makedirs(place + "/roms/amiga",exist_ok = True)
-    old = ROOT + "/build/roms/amiga/amiga-os-130.rom"
-    if os.path.exists(old) and not os.path.exists(place + "/roms/amiga/amiga-os-130.rom"): os.symlink(old,place + "/roms/amiga/amiga-os-130.rom")
-    open(place + "/amiga/amiga.cfg","w").write("drivespeed {0}\ndrives 1\n".format(speed))
+    os.makedirs(place + "/roms/amiga-1200",exist_ok = True)
+    old = ROOT + "/build/roms/amiga-1200/amiga-os-130.rom"
+    if os.path.exists(old) and not os.path.exists(place + "/roms/amiga-1200/amiga-os-130.rom"): os.symlink(old,place + "/roms/amiga-1200/amiga-os-130.rom")
+    open(place + "/amiga-1200/amiga.cfg","w").write("drivespeed {0}\ndrives 1\n".format(speed))
 
 def InFrames(do): return ",".join("{0}:{1}".format(int(float(d.split(":",1)[0]) * 50),d.split(":",1)[1]) for d in do.split(",")) if do else ""
 
 def Run(name,a):
     title = os.path.splitext(os.path.basename(name))[0]
-    place = os.path.join(OUT,re.sub(r"[^A-Za-z0-9]+","-",title));shutil.rmtree(place,ignore_errors = True);os.makedirs(place + "/amiga")
+    place = os.path.join(OUT,re.sub(r"[^A-Za-z0-9]+","-",title));shutil.rmtree(place,ignore_errors = True);os.makedirs(place + "/amiga-1200")
     try: disks = Disks(name,place)
     except Exception as e: return title,[],"can't be read : {0}".format(e)
     if not disks: return title,[],"no ADF in it"

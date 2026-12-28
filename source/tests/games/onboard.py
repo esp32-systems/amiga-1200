@@ -8,7 +8,7 @@
 #
 # *******************************************************************************************
 #
-#       onboard.py "/amiga/games/Name.zip" disks "15:key return,20:joy 2 fire,60:cores 5,65:shot a.png,66:profile"
+#       onboard.py "/amiga-1200/games/Name.zip" disks "15:key return,20:joy 2 fire,60:cores 5,65:shot a.png,66:profile"
 #
 #       Games want the joystick in port 2, so "joy 2 fire". Seconds, and one of control.py's commands. The disks are the ZIP's, put in the drives from DF0 : "1234" or "6123".
 #

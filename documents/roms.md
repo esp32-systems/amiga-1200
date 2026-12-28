@@ -4,11 +4,11 @@ The Amiga needs one : Kickstart 3.1, for the A1200. To be an A500 as well, it ne
 
 ## Where it goes
 
-**`/roms/amiga/` on the SD card**, with the name `amiga-os-310-a1200.rom`. Make the two directories, and put it there. There is nothing to build.
+**`/roms/amiga-1200/` on the SD card**, with the name `amiga-os-310-a1200.rom`. Make the two directories, and put it there. There is nothing to build.
 
 - If it is missing, or is the wrong size, the display says so. The Amiga starts by itself when it is there.
 - Or fetch it on the PC (below), and send it to a board that is running, even one that is waiting for it : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/amiga/` in that. If it isn't there, `build/roms/amiga/`, beside the program, is looked in. That is where `getroms.py` puts it.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/amiga-1200/` in that. If it isn't there, `build/roms/amiga-1200/`, beside the program, is looked in. That is where `getroms.py` puts it.
 
 ## What is needed
 
@@ -24,7 +24,7 @@ The CD32's is what its one chip has (391640-03). Many have it as two files of 51
 
 ### Another one instead
 
-If there is a `/roms/amiga/kick.rom`, it is used for the A1200, and the usual one isn't needed. It can be 512K or 256K. These start, on the PC :
+If there is a `/roms/amiga-1200/kick.rom`, it is used for the A1200, and the usual one isn't needed. It can be 512K or 256K. These start, on the PC :
 
 | | Bytes | SHA-256 |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ There is no project of the Amiga's own that gives it away.
 - **Amiga Forever**, sold by Cloanto, https://www.amigaforever.com/, is a licensed product with the Kickstart ROMs in it. **Some editions' ROMs are encoded**, with a `rom.key` beside them : those are 11 bytes longer, and can't be used here. Cloanto says that the Plus Edition's aren't (https://cloanto.com/kb/16-128). It hasn't been bought or tried here.
 - **Your own A1200** : read from its two chips.
 
-To find it in any directory, whatever it is called there, check its SHA-256, and copy it to `build/roms/amiga` :
+To find it in any directory, whatever it is called there, check its SHA-256, and copy it to `build/roms/amiga-1200` :
 
 ```
 python3 source/scripts/getroms.py /path/to/its/directory

@@ -14,11 +14,11 @@ In `source/amiga` :
 | `make compile` | Build it for the board, without touching the board |
 | `make upload` | Build it for the board, and send it |
 
-**Kickstart isn't included.** `roms.md` says which it is, and where it goes : `/roms/amiga` on the SD card. `install.md` has how to install a ready made version, step by step.
+**Kickstart isn't included.** `roms.md` says which it is, and where it goes : `/roms/amiga-1200` on the SD card. `install.md` has how to install a ready made version, step by step.
 
 ## The board
 
-Put disks on the SD card, anywhere. The menu lists `/amiga` first. Its settings are in `/amiga/amiga.cfg`.
+Put disks on the SD card, anywhere. The menu lists `/amiga-1200` first. Its settings are in `/amiga-1200/amiga.cfg`.
 
 ## The PC version
 
@@ -34,7 +34,7 @@ Run `build/amiga` in the directory that is to be its storage, or give it with `-
 | `-cd <file>` | A CD32's CD, on the storage : CUE with BIN, or ISO |
 | `-chip <n>` | An A500's chip RAM : 512 or 1024 (K) |
 | `-ntsc <n>` | 1 for an NTSC Amiga, 0 for PAL |
-| `-directory <n>` | 1 : `/amiga/drive` is a drive |
+| `-directory <n>` | 1 : `/amiga-1200/drive` is a drive |
 | `-fast <n>` | Megabytes of fast RAM : 0, 1, 2, 4 or 8 |
 | `-turbo <n>` | The CPU's speed only, 1 to 8 times |
 | `-speed <n>` | All of it, 1 to 16 times, or 0 for flat out |
@@ -90,7 +90,7 @@ The Amiga stops while it is open. Arrow keys move and change, Return chooses, De
 - **Drives** is how many there are at least. A drive with a disk in it when the machine is reset is there too. Leave it at 1, as on a real A1200 : each drive takes some chip RAM. Of about 1,900 games, of those that start with one drive 7 don't with two, 23 with three and 33 with four.
 - **Drives' speed** is 1 to 16 times a real one's. A few games' own loaders need it to be as a real one.
 - **Hard drives** are HDFs, either all of a drive or one partition. **New hard drive** makes an empty one, to be formatted with Workbench's Install disk.
-- **Directory drive** makes `/amiga/drive` one of the Amiga's drives (below).
+- **Directory drive** makes `/amiga-1200/drive` one of the Amiga's drives (below).
 - **CD** is there for a CD32 only (below), as the hard drives are for an A1200.
 - **Machine** is an A1200, an A500 or a CD32. It changes at once, as if just turned on, and is remembered. Each needs its own ROM (`roms.md`), and those whose ROM isn't there are passed over.
 - **Television** is PAL or NTSC. Leave it at PAL, unless a game is an American one that is too slow or has its bottom missing.
@@ -112,21 +112,21 @@ An A1200 with a CD drive and a better gamepad. Choose **CD32** as the machine, a
 
 - **Music tracks need a CUE and BIN.** An ISO has only the data.
 - **The gamepad** : A is red, B blue, X green and Y yellow, by where they are. The shoulders are its shoulders, and Start is play. With "Arrow keys" as a joystick, Right Ctrl is red, Right Alt blue, D green, S yellow, Z and A the shoulders, and Return play.
-- **What games save** is kept in `/amiga/cd32.sav`.
+- **What games save** is kept in `/amiga-1200/cd32.sav`.
 - Floppy drives and the directory drive work with it. It starts from a disk in DF0 if there is one, so take it out. Hard drive files don't.
 
 ## Games for WHDLoad
 
 These are packs with a `.slave` file. They run on the A1200 from the directory drive, whichever machine they came from, and need more than is here :
 
-1. Copy a Workbench disk to `/amiga/drive`, so that it starts from it (below).
+1. Copy a Workbench disk to `/amiga-1200/drive`, so that it starts from it (below).
 2. Put `WHDLoad` (free, from whdload.de) in its `C`, and unpack the game beside it.
 3. Most want a Kickstart as a file, in `Devs/Kickstarts` : `kick40068.A1200` or `kick34005.A500`, each with its `.RTB` file, from `skick` on Aminet.
 4. Choose 8M of Fast RAM. In a Shell, go to the game's directory and type `WHDLoad <its slave> PRELOAD`.
 
 ## A directory as a drive
 
-Turn on **Directory drive** in the menu, and restart. What is in `/amiga/drive` on the card is then a disk called Files, in the drive SD0. They are ordinary files : put them there with a PC, and look at what the Amiga wrote with one. It is off unless chosen, as some games don't like anything extra.
+Turn on **Directory drive** in the menu, and restart. What is in `/amiga-1200/drive` on the card is then a disk called Files, in the drive SD0. They are ordinary files : put them there with a PC, and look at what the Amiga wrote with one. It is off unless chosen, as some games don't like anything extra.
 
 - **To start from it**, copy all of a Workbench disk there (`copy df0: sd0: all clone`). It is started from if it has an `s/startup-sequence` and there is no disk in DF0.
 - **Names** are the same on both, but what a card can't have in a name becomes a code : a \ is `%5C`.
@@ -135,7 +135,7 @@ Turn on **Directory drive** in the menu, and restart. What is in `/amiga/drive` 
 
 ## Disks that are written to
 
-An ADF is changed. A ZIP or an ADZ isn't : what was written is kept as an ADF in `/amiga/saves`, and used instead from then on. Delete that to have the original back.
+An ADF is changed. A ZIP or an ADZ isn't : what was written is kept as an ADF in `/amiga-1200/saves`, and used instead from then on. Delete that to have the original back.
 
 ## If a game won't start
 

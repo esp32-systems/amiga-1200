@@ -54,7 +54,7 @@ uint16_t PAUDiskWriteWord(void) {
 static FILE *files[4];                                                              // Storage, as files here
 int32_t FSOpenMode(char *name,int mode) {
     if (mode & FSMODE_WRITE) saves++;
-    for (int i = 0;i < 4;i++) if (files[i] == NULL) { files[i] = fopen(name[0] == '/' && !strncmp(name,"/amiga",6) ? name + 1 : name,(mode & FSMODE_CREATE) ? "wb+" : "rb");return files[i] == NULL ? -3 : i; }
+    for (int i = 0;i < 4;i++) if (files[i] == NULL) { files[i] = fopen(name[0] == '/' && !strncmp(name,"/amiga-1200",6) ? name + 1 : name,(mode & FSMODE_CREATE) ? "wb+" : "rb");return files[i] == NULL ? -3 : i; }
     return -11;
 }
 int32_t FSSize(int32_t h) { struct stat s;fflush(files[h]);fstat(fileno(files[h]),&s);return s.st_size; }

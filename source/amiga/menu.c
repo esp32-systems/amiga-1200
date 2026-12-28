@@ -168,8 +168,8 @@ static void _MakeNew(void) {                                                    
     char name[32];
     FSOBJECTINFO info;
     int n = 1;
-    do snprintf(name,sizeof(name),"/amiga/drive%d.hdf",n++); while (FSStatus(name,&info) == 0 && n < 100);
-    FSCreateDirectory("/amiga");
+    do snprintf(name,sizeof(name),"/amiga-1200/drive%d.hdf",n++); while (FSStatus(name,&info) == 0 && n < 100);
+    FSCreateDirectory("/amiga-1200");
     if (!HDFCreate(name,newSize)) { _Say("It can't be made");return; }
     for (int i = 0;i < HDF_DRIVES;i++) if (HDFWhere(i)[0] == '\0' && HDFInsert(i,name)) { settingsChanged = true;_Say("Restart it, then format DH%d with Workbench",i);return; }
     _Say("%s has been made",name);
@@ -193,7 +193,7 @@ static void _ChangeMachine(int direction) {
         i = (i + direction + 3) % 3;
         if (APPChangeModel(models[i])) { _Say("It is now a%s %s, just turned on",(models[i] == 32) ? "" : "n",names[i]);return; }
     }
-    _Say("The others' ROMs aren't in /roms/amiga");
+    _Say("The others' ROMs aren't in /roms/amiga-1200");
 }
 
 static void _Television(char *buffer,int size) { snprintf(buffer,size,"%s",AMIGetNTSC() ? "NTSC, 60Hz" : "PAL, 50Hz"); }
@@ -365,7 +365,7 @@ static void _Browse(int what) {
     if (entries == NULL) { _Say("There is no memory for it");return; }
     FSOBJECTINFO info;
     if (directory[0] != '\0') strcpy(last,directory);
-    else if (FSStatus("/amiga",&info) == 0) strcpy(last,"/amiga");
+    else if (FSStatus("/amiga-1200",&info) == 0) strcpy(last,"/amiga-1200");
     browsingFor = what;
     if (_Where(what)[0] == '/' && strlen(_Where(what)) < sizeof(last)) {            // It starts where the disk is
         strcpy(last,_Where(what));

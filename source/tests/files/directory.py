@@ -79,7 +79,7 @@ def Start(where,machine,frames,*options):
 
 def Run(what):
     machine,disk = what
-    where = os.path.join(OUT,machine);drive = os.path.join(where,"amiga/drive");said = []
+    where = os.path.join(OUT,machine);drive = os.path.join(where,"amiga-1200/drive");said = []
     shutil.rmtree(where,ignore_errors = True);os.makedirs(drive + "/s")
     os.symlink(os.path.join(ROOT,"build/roms"),where + "/roms");shutil.copy(os.path.join(ROOT,"disks/workbench",disk),where)
     script = SCRIPT if machine == "1200" else re.sub("(?m)^(?=.)","df0:c/",SCRIPT)
@@ -97,7 +97,7 @@ def Run(what):
     extra = os.path.join(drive,"One/.amiga")
     text = open(extra).read() if os.path.exists(extra) else ""
     Check("Protection and a comment",text == "plain\t1\t-\tA comment\n",repr(text))
-    shutil.move(drive + "/wb",where + "/amiga/new");shutil.rmtree(drive);os.rename(where + "/amiga/new",drive)
+    shutil.move(drive + "/wb",where + "/amiga-1200/new");shutil.rmtree(drive);os.rename(where + "/amiga-1200/new",drive)
     sequence = [ os.path.join(d,f) for d,_,fs in os.walk(drive) for f in fs if f.lower() == "startup-sequence" ][0]
     text = open(sequence,encoding = "latin1").read()
     os.remove(sequence)                                                             # (It may be protected)

@@ -11,7 +11,7 @@
 #pragma once
 #include "common_module.h"
 
-#define FOL_DIRECTORY       "/amiga/drive"
+#define FOL_DIRECTORY       "/amiga-1200/drive"
 #define FOL_ROM_AT          (0x80)                                                  // In the board : its DiagArea
 
 bool FOLIsWanted(void);

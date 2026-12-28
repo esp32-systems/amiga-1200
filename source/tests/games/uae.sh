@@ -13,7 +13,7 @@
 #       Its picture at each of those times : out.ppm1 and on, if there are several. GRAB_DO is what to press, and
 #       UAE_OPTIONS has more options for it, and UAE_MODEL=500 is an A500. It is silent : its sound is OpenAL's, so SDL's setting alone does not do it.
 #
-P=$(cd "$(dirname "$0")/../pictures" && pwd);F=$(cd "$(dirname "$0")/../../../build/roms/amiga" && pwd)
+P=$(cd "$(dirname "$0")/../pictures" && pwd);F=$(cd "$(dirname "$0")/../../../build/roms/amiga-1200" && pwd)
 seconds=$1;out=$2;shift 2
 if [ "$UAE_MODEL" = 500 ]; then model=A500;rom=amiga-os-130.rom; else model=A1200;rom=amiga-os-310-a1200.rom; fi
 [ $P/build/grab.so -nt $P/grab.c ] || gcc -shared -fPIC -O2 -o $P/build/grab.so $P/grab.c -ldl

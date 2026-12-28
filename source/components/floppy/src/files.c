@@ -15,7 +15,7 @@
 #include "archive_module.h"
 #include "storage_module.h"
 
-#define SAVES               "/amiga/saves"
+#define SAVES               "/amiga-1200/saves"
 
 static bool _Ends(const char *name,const char *with) {
     const int n = strlen(name),w = strlen(with);
@@ -179,7 +179,7 @@ void FLPSave(int n,const char *name,const uint8_t *data,uint32_t size) {
     char save[FLP_NAME];
     if (name[0] != '/') return;
     if (_Ends(name,".adf")) snprintf(save,sizeof(save),"%.*s",FLP_NAME - 1,name);
-    else { FSCreateDirectory("/amiga");FSCreateDirectory(SAVES);_SaveName(name,save); }
+    else { FSCreateDirectory("/amiga-1200");FSCreateDirectory(SAVES);_SaveName(name,save); }
     const int32_t h = FSOpenMode(save,FSMODE_READ | FSMODE_WRITE | FSMODE_CREATE);
     const bool isDone = h >= 0 && FSWrite(h,(void *)data,size) == (int32_t)size;
     if (h >= 0) FSClose(h);

@@ -11,13 +11,13 @@
 #
 #       python3 getroms.py <directory> [to]
 #
-#       It goes by what is in each file, not its name, so any copy will do. The second is build/roms/amiga if not
-#       given, where the PC's emulator looks as well as in /roms/amiga on its storage. "control.py roms" sends it from
+#       It goes by what is in each file, not its name, so any copy will do. The second is build/roms/amiga-1200 if not
+#       given, where the PC's emulator looks as well as in /roms/amiga-1200 on its storage. "control.py roms" sends it from
 #       there to the SD card. See documents/roms.md.
 #
 import hashlib,os,sys
 
-TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/amiga")
+TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/amiga-1200")
 ROMS = {                                                                        # SHA-256 of each
     "amiga-os-130.rom":"ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53",
     "amiga-os-310-a1200.rom":"6d43840d4099a74170ea0f0425b6257c3891ebcaa39c4d1840075a9ab22b5707",
