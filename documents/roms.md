@@ -8,7 +8,7 @@ The Amiga needs one : Kickstart 3.1, for the A1200. To be an A500 as well, it ne
 
 - If it is missing, or is the wrong size, the display says so. The Amiga starts by itself when it is there.
 - Or fetch it on the PC (below), and send it to a board that is running, even one that is waiting for it : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/amiga-1200/` in that. If it isn't there, `build/roms/amiga-1200/`, beside the program, is looked in. That is where `getroms.py` puts it.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `amiga-1200/system/` in that. If it isn't there, `build/roms/amiga-1200/`, beside the program, is looked in. That is where `getroms.py` puts it.
 
 ## What is needed
 
