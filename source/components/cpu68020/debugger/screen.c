@@ -126,7 +126,7 @@ void DBGDrawScreen(void) {
     char buffer[96];
     uint32_t a = dbg.codeAddress;                                                   // Disassembly
     for (int row = 0;row < CODE_LINES;row++) {
-        bool isPC = (a == CPUGetPC());
+        bool isPC = (a == (CPUGetPC() & CPU_ADDRESS));
         _Hex(0,row,a,6,isPC ? DBG_HIGHLIGHT : DBG_ADDRESS,((int32_t)a == dbg.breakpoint) ? DBG_BREAKPOINT : DBG_BACKGROUND);
         int size = DBGDisassemble(a,buffer);
         _LowerCase(buffer);
@@ -141,7 +141,7 @@ void DBGDrawScreen(void) {
         name[0] = 'A';
         _Register(REGISTERS + 12,i,name,cpu.r[8 + i],8);
     }
-    _Register(REGISTERS,9,"PC",CPUGetPC(),6);
+    _Register(REGISTERS,9,"PC",(CPUGetPC() & CPU_ADDRESS),6);
     _Register(REGISTERS + 12,9,"SR",CPUGetSR(),4);
     const bool isMaster = cpu.s && cpu.m;                                           // (The one in use is A7.)
     _Register(REGISTERS,10,"US",cpu.s ? cpu.usp : cpu.r[15],8);

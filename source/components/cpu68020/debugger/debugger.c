@@ -90,7 +90,7 @@ static void _Stop(void) {
     cpu.breakAddress[0] = cpu.breakAddress[1] = -1;
     dbg.running = false;
     dbg.stepBreakpoint = -1;
-    dbg.codeAddress = CPUGetPC();
+    dbg.codeAddress = (CPUGetPC() & CPU_ADDRESS);
     DBGPlatformSound(false);
     dbg.showing = true;
     _Redraw();
@@ -132,7 +132,7 @@ static void _WaitKeysUp(void) {
  */
 static int _Run(void) {
     int cycles = 0;
-    uint32_t pc = CPUGetPC();
+    uint32_t pc = (CPUGetPC() & CPU_ADDRESS);
     if ((int32_t)pc == dbg.breakpoint || (int32_t)pc == dbg.stepBreakpoint) cycles = _StepOne();
     cpu.breakAddress[0] = dbg.breakpoint;
     cpu.breakAddress[1] = dbg.stepBreakpoint;
@@ -179,14 +179,14 @@ static void _Keys(void) {
             }
         }
         if (PRESSED(KEY_F1)) resetRequest = true;                                   // F1 : reset
-        if (PRESSED(KEY_F2)) { dbg.codeAddress = CPUGetPC();changed = true; }       // F2 : back to the PC
+        if (PRESSED(KEY_F2)) { dbg.codeAddress = (CPUGetPC() & CPU_ADDRESS);changed = true; }       // F2 : back to the PC
         if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;
         if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) {
             runOnRelease = false;runRequest = true;                                 // Run once the key is up, so the
         }                                                                           // program doesn't see it.
         if (PRESSED(KEY_F7)) stepRequest = true;                                    // F7 : step
         if (PRESSED(KEY_F8)) {                                                      // F8 : step over a call
-            dbg.stepBreakpoint = DBGStepOverAddress(CPUGetPC());
+            dbg.stepBreakpoint = DBGStepOverAddress((CPUGetPC() & CPU_ADDRESS));
             if (dbg.stepBreakpoint < 0) stepRequest = true; else runRequest = true;
         }
         if (PRESSED(KEY_F9)) {                                                      // F9 : the breakpoint here, or
@@ -231,7 +231,7 @@ int DBGExecute(int cycles) {
         if (resetRequest) {                                                         // F1
             resetRequest = false;
             if (machineReset != NULL) machineReset(); else CPUReset();
-            dbg.codeAddress = CPUGetPC();
+            dbg.codeAddress = (CPUGetPC() & CPU_ADDRESS);
             _Redraw();
         }
         if (dbg.running) break;
@@ -243,7 +243,7 @@ int DBGExecute(int cycles) {
         if (stepRequest) {                                                          // F7, F8 not on a call
             stepRequest = false;
             done += _StepOne();
-            dbg.codeAddress = CPUGetPC();
+            dbg.codeAddress = (CPUGetPC() & CPU_ADDRESS);
             _Redraw();
             return done;
         }

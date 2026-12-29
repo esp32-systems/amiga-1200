@@ -33,7 +33,7 @@ What follows is what each found, as of 25th December 2026.
 |---|---|
 | Random programs against Musashi's 68EC020, all of memory and the registers compared after each instruction | 10 million instructions, every handler tried. One differs, below |
 | The QL project's 68000 tests (SingleStepTests), for what is the same on both | 746,649 passed, none failed. 253,411 don't apply |
-| The same as a 68000 : cycles, and all that an address error leaves (the frame, and the registers) | 1,000,057 passed, none failed, 3 are wrong in the suite. The cycles are the same but for DIV (not compared), CHK, and ADDQ.L and SUBQ.L to an address register (8, where the suite has 6) |
+| The same as a 68000 : cycles, and all that an address error leaves (the frame, and the registers), but for a jump's to an odd address : its frame is as FS-UAE's, and not as the suite's | 1,000,057 passed, none failed, 3 are wrong in the suite. The cycles are the same but for DIV (not compared), CHK, and ADDQ.L and SUBQ.L to an address register (8, where the suite has 6) |
 | Frames, tracing, the three stacks, control registers, odd addresses, from Motorola's manual | 108 of 108 |
 | The disassembler against Musashi's : lengths and names | 2,842,500 of 2,842,500 |
 | The board against the PC : a sum of the registers after each of 599,350 random instructions | The same, 778DDB0B |

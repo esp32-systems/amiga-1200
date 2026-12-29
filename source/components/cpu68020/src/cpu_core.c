@@ -49,7 +49,7 @@ static const CPUHANDLER cpuHandlers[];
 //      Lines A and F have their own vectors. It isn't traced, as it doesn't run.
 //
 static RARE void _ILLEGAL(uint32_t op,CPUSTATE *c,const uint16_t *pc,int32_t cyc) {
-    if (c->pcBase == (uintptr_t)nowhere - c->codeStart && machine->code != NULL) machine->code(PCOF(pc - 1));
+    if (c->pcBase == (uintptr_t)nowhere - c->codeStart && machine->code != NULL) machine->code(PCOF(pc - 1) & CPU_ADDRESS);
     EXCEPTION((op >> 12) == 0xA ? 10 : (op >> 12) == 0xF ? 11 : 4,0,PCOF(pc - 1),0);
     c->isTraced = false;
     LEAVE();
@@ -148,7 +148,8 @@ uint16_t CPUPeek16(uint32_t a) {
 //      a loop is as slow as anything else.
 //
 static void _FetchCosts(void) {
-    cpu.fetchFull = (cpu.codeStart < cpu.limit || (cpu.is68000 && cpu.codeStart == 0xC00000)) ? cpu.fetchChip : cpu.fetchOther; // (An A500's other RAM is on the chips' bus too.)
+    const uint32_t start = cpu.codeStart & CPU_ADDRESS;
+    cpu.fetchFull = (start < cpu.limit || (cpu.is68000 && start == 0xC00000)) ? cpu.fetchChip : cpu.fetchOther; // (An A500's other RAM is on the chips' bus too.)
     cpu.fetchLoop = (cpu.cacr & 1) ? 0 : cpu.fetchFull;
 }
 
@@ -164,9 +165,13 @@ void CPUSetCosts(int chip,int chipWrite,int fetchChip,int fetchOther) {
 
 /**
  * @brief      Set the PC to anywhere (even). Pages that follow on in the host's memory are taken together.
+ *
+ *             Only 24 bits of it reach the bus, but it keeps all 32 : a program can see the rest, with PC relative addresses and
+ *             in what is pushed.
  */
 void CPUSetPC(uint32_t address) {
     CPUSTATE *c = &cpu;
+    const uint32_t high = address & ~CPU_ADDRESS;
     address &= CPU_ADDRESS & ~1;
     if (address < c->limit) {
         c->pcBase = (uintptr_t)c->chip;c->codeStart = 0;c->codeSize = c->limit;
@@ -183,6 +188,7 @@ void CPUSetPC(uint32_t address) {
         c->codeStart = from << 16;c->codeSize = (to - from + 1) << 16;
     }
     c->pc = (const uint16_t *)(c->pcBase + address);
+    c->pcBase -= high;c->codeStart += high;
     c->loopFrom = c->loopTo = NULL;
     _FetchCosts();c->fetchCost = c->fetchFull;
 }
@@ -196,6 +202,11 @@ static void _Push32(uint32_t d) { cpu.r[15] -= 4;cpuWrite32(cpu.r[15],d); }
 //      before the end only for a MOVE, which may not have read all of where it is going. (From SingleStepTests' frames. Double
 //      Dragon 2 makes one on purpose, and looks for the instruction with it.)
 //
+//      A jump's is of the word after its opcode, and BSR's is where it was going. Its status has bit 3 clear, as the others have.
+//      (From FS-UAE's frames. SingleStepTests' have 4 less than where it was going, and the bit set, but Supercars finds the end
+//      of its BRA from this PC, and goes on from there.) The instruction didn't finish, so it isn't traced. Supercars' code is
+//      decoded by its trace exception, and would be decoded once too often.
+//
 static void _AddressError(uint32_t address,bool isJump,uint32_t sr) {
     CPUSTATE *c = &cpu;
     if (isJump && (c->started[-1] & 0xFFC0) == 0x4E80) c->r[15] += 4;               // (JSR looks before it pushes. BSR doesn't.)
@@ -203,15 +214,15 @@ static void _AddressError(uint32_t address,bool isJump,uint32_t sr) {
     const bool isMove = (op >> 12) >= 1 && (op >> 12) <= 3,isLong = mode == 7 && ((op >> 9) & 7) == 1;
     uint32_t pc = CPUGetPC() - 2;
     bool isWrite = c->isWriteFault && (op & 0xFF00) != 0x4200 && (op & 0xFFC0) != 0x40C0; // (CLR, and MOVE from SR, read first.)
-    c->isFault = c->isWriteFault = false;
-    if (isJump) { pc = address - 4;isWrite = false; }
+    c->isFault = c->isWriteFault = false;c->isTraced = false;
+    if (isJump) { pc = ((op & 0xFF00) == 0x6100) ? address : PCOF(c->started);isWrite = false; }
     else if (isMove && !isWrite) pc -= (mode >= 5) ? (isLong ? 4 : 2) : 0;
     else if (isMove && mode == 4) pc += 2;
     else if (isMove && isLong && source >= 0x10 && source != 0x3C) pc -= 2;
     CPUSetSR((sr & ~CPU_SR_T1) | CPU_SR_S);
     if (c->r[15] & 1) { LOG("68000 : halted, an odd stack");c->halted = true;return; }
     _Push32(pc);_Push16(sr);_Push16(op);_Push32(address);
-    _Push16((op & 0xFFE0) | (isWrite ? 0 : 0x10) | (isJump ? 8 : 0) | ((sr & CPU_SR_S) ? 4 : 0) | (isJump ? 2 : 1));
+    _Push16((op & 0xFFE0) | (isWrite ? 0 : 0x10) | ((sr & CPU_SR_S) ? 4 : 0) | (isJump ? 2 : 1));
     c->cyc -= 100;
     const uint32_t start = cpuRead32(3 * 4);
     if (start & 1) { LOG("68000 : halted, vector 3 is odd");c->halted = true;return; }
@@ -515,7 +526,7 @@ void QUICK CPUEndSoon(void) { cpu.given -= cpu.cyc + cpu.saved;cpu.cyc = 0;cpu.s
 static bool _IsFlow(uint32_t from,uint32_t op) {
     if ((op & 0xFFC0) == 0x46C0 || op == 0x007C || op == 0x027C || op == 0x0A7C || op == 0x4E7B || op == 0x4E72) return true;
     char text[96];
-    return CPUGetPC() != ((from + CPUDisassemble(from,CPUPeek16,text)) & CPU_ADDRESS);
+    return ((CPUGetPC() ^ (from + CPUDisassemble(from,CPUPeek16,text))) & CPU_ADDRESS) != 0;
 }
 
 /**
@@ -543,7 +554,7 @@ int QUICK CPUExecute(int cycles) {
         c->irqWaits = false;
         if (c->stopped) { c->cyc = 0;break; }
         if (UNLIKELY(breaks)) {
-            const int32_t pc = CPUGetPC();
+            const int32_t pc = CPUGetPC() & CPU_ADDRESS;
             if (pc == c->breakAddress[0] || pc == c->breakAddress[1]) { c->breakHit = true;break; }
         }
         const bool trace = (c->t1 | c->t0) != 0,isAll = c->t1;

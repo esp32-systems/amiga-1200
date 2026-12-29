@@ -11,7 +11,7 @@
 //
 //      single [68000] <tests.txt> ...          As the QL project's convert.py makes them
 //
-//      With 68000 it is that processor. Then the frames and cycles are compared, and for an address error, that there was one.
+//      With 68000 it is that processor. Then the frames and cycles are compared, and an address error's, but for a jump's PC.
 //
 //      Not compared : tests that end in an address error (a 68020 has none for data) ; the frame of any other exception
 //      (it is longer) ; MOVE from SR in user mode (privileged now) ; MOVEM -(An) with An in its list ; the cycles.
@@ -110,10 +110,21 @@ int main(int argc,char *argv[]) {
                 const uint32_t vector = (*(uint16_t *)(memory + 12) << 16 | *(uint16_t *)(memory + 14)) & 0xFFFFFE,sp = a.reg[16];
                 const char *what = "";
                 exceptions++;
-                if (CPUGetPC() != vector) what = "no address error";
+                if ((CPUGetPC() & CPU_ADDRESS) != vector) what = "no address error";
                 else if (cpu.r[15] != sp) what = "SSP";
                 else {
                     for (int i = 0;i < 15 && what[0] == '\0';i++) if (cpu.r[i] != a.reg[i]) { static char t[80];snprintf(t,sizeof(t),"%c%d is %X not %X, was %X",(i < 8) ? 68 : 65,i & 7,(unsigned)cpu.r[i],(unsigned)a.reg[i],(unsigned)b.reg[i]);what = t; }
+                    //
+                    //      A jump's frame isn't as they have it, but as FS-UAE has (_AddressError()). Bit 3 of the status is clear, and the
+                    //      PC is after the opcode, or for BSR is where it was going.
+                    //
+                    const bool isJump = memory[(sp + 1) ^ 1] & 2;
+                    const uint32_t jumpPC = ((op & 0xFF00) == 0x6100) ? (memory[(sp + 2) ^ 1] << 24 | memory[(sp + 3) ^ 1] << 16 | memory[(sp + 4) ^ 1] << 8 | memory[(sp + 5) ^ 1]) : b.reg[18] + 2;
+                    for (int i = 0;i < a.ram && isJump;i++) {
+                        const uint32_t at = a.address[i] - sp;
+                        if (at == 1) a.value[i] &= ~8;
+                        if (at >= 10 && at < 14) a.value[i] = (jumpPC >> ((13 - at) * 8)) & 0xFF;
+                    }
                     for (int i = 0;i < a.ram && what[0] == '\0';i++) {
                         const uint32_t at = a.address[i] - sp;
                         static const char *parts[] = { "status","address","address","IR","SR","PC","PC" };
@@ -126,7 +137,7 @@ int main(int argc,char *argv[]) {
             if (is68000 && cycles != length && (op & 0xF0C0) != 0x80C0) { slow++;ourTime = cycles;theirTime = length;snprintf(slowName,sizeof(slowName),"%.50s",name); }
             uint32_t now[19];
             for (int i = 0;i < 15;i++) now[i] = cpu.r[i];
-            now[17] = CPUGetSR();now[18] = CPUGetPC();
+            now[17] = CPUGetSR();now[18] = CPUGetPC() & CPU_ADDRESS;
             now[15] = (now[17] & 0x2000) ? cpu.usp : cpu.r[15];now[16] = (now[17] & 0x2000) ? cpu.r[15] : cpu.isp;
             if (!is68000 && (now[17] & 0x5000)) { skipped++;continue; }                           // M or T0 : a 68000 has neither
             const bool isException = !is68000 && (a.reg[16] == b.reg[16] - 6 || ((op & 0xF1C0) == 0x4180 && now[18] == ((*(uint16_t *)(memory + 24) << 16 | *(uint16_t *)(memory + 26)) & 0xFFFFFF))) && (a.reg[17] & 0x2000);

@@ -106,7 +106,7 @@ static bool _Is(const char *name,const char *start) { return strncmp(name,start,
  */
 static uint32_t _Undefined(const char *name,uint32_t sr,uint32_t was) {
     if (_Is(name,"ABCD") || _Is(name,"SBCD") || _Is(name,"NBCD")) return 0x0A;      // N, V
-    if (_Is(name,"DIV")) return ((sr & 2) || CPUGetPC() == HANDLERS + 20) ? 0x0D : 0;
+    if (_Is(name,"DIV")) return ((sr & 2) || (CPUGetPC() & 0xFFFF) == HANDLERS + 20) ? 0x0D : 0;
     if (_Is(name,"CHK2")) return 0x0A;
     if (_Is(name,"CHK")) return 0x0F;
     return 0;
@@ -157,7 +157,6 @@ static int _Compare(const MUSSTATE *o,const MUSSTATE *m,uint32_t undefined,bool 
     for (int i = 0;i < 26;i++) {
         uint32_t a = ((const uint32_t *)o)[i],b = ((const uint32_t *)m)[i];
         if (i == 19) { a &= ~undefined;b &= ~undefined; }
-        if (i == 20) { a &= 0xFFFFFF;b &= 0xFFFFFF; }                               // (The PC : Musashi keeps the top byte.)
         if (a != b) { count++;if (show) printf("    %s is %08X, Musashi's %08X\n",regNames[i],a,b); }
     }
     if (o->stopped != m->stopped) { count++;if (show) printf("    Stopped %d, Musashi %d\n",o->stopped,m->stopped); }
@@ -240,13 +239,6 @@ int main(int argc,char *argv[]) {
             const uint16_t ext = second;
             const bool isManual = (op == 0x4E73 && (o.pc & 0xFFFF) == HANDLERS + 14 * 4) || (_Is(name,"CHK2") && (ext & 0x8000)) ||
                 (!is68000 && (op & 0xFFB8) == 0x48A0 && (ext & (0x80 >> (op & 7)))) || ((op & 0xFFF8) == 0xEDC0 && (ext & 0x800));
-            //
-            //      The PC's top byte isn't kept by ours : there are only 24 address lines. So it may be missing on the stack.
-            //
-            for (int i = 0;i < 16;i++) {
-                uint8_t *x = ours + (((o.r[15] + i) & 0xFFFF) ^ 1),*y = theirs + (((o.r[15] + i) & 0xFFFF) ^ 1);
-                if (*x != *y && *x == 0) *y = *x;
-            }
             //
             //      Musashi's own : it says $80000000 / -1 is 0, and not an overflow. It doesn't extend the sign of CHK2's bounds
             //      when they are relative to the PC. Motorola : CAS2 with one register for both gets the first operand.

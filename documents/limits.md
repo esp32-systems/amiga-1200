@@ -20,6 +20,7 @@ What it doesn't do, what differs, and how fast it is. As of 25th December 2026.
 - **The directory drive** isn't a disk with blocks, so programs that repair or format disks can't use it. Links and record locking aren't there, a program isn't told when a file changes, and it never says it has more than 2GB. If the power goes while a `.amiga` file is being written, the comments and protection in that directory can be lost, but not the files.
 - **A CD is never slow to find its place**, and has no errors. A search takes 0.1 seconds.
 - **The picture is 256 lines**, from line 44 (240 from line 24 for NTSC), and the usual width with some border. More overscan than that isn't seen.
+- **A 68000's address error, for data at an odd address, may keep a PC that is 2 or 4 bytes less than a real one's.** It is as SingleStepTests has it, and FS-UAE's is that much more.
 - **Turbo makes only the 68020 faster.** A program that times itself by counting instructions goes wrong with it.
 - **60Hz displays** show one frame in five twice, so scrolling judders. "Display" in the menu makes it 50Hz, if the monitor can.
 - **The board's sound socket is mono.**
@@ -34,6 +35,7 @@ These have faults of their own, mostly put there by whoever cracked them, and de
 - **Clystron** : its introduction closes the Shell's window without asking. If the console is just then about to use it, everything waits for ever. With the drive at 1 and 8 times it does that here, and at 2 and 4 it works, though the screen is black for over a minute and a half. FS-UAE didn't fail in 8 tries. Here it depends on the line of the picture on which it closes the window, but it isn't proved that FS-UAE could fail too.
 - **Panza Kick Boxing** : its introduction clears part of Kickstart's own memory, and stops. FS-UAE stops at the same place.
 - **Future Basket** : it crashes after its introduction, in FS-UAE too.
+- **Ghouls and Ghosts** : it looks for a track of the original disk that starts with $4124, which isn't ordinary data. An ADF can't hold it, and the copy that was tried still looks. It stops with a Guru, and does the same in FS-UAE.
 
 ## Games on the board
 

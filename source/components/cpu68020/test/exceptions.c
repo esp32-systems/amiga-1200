@@ -122,6 +122,14 @@ int main(int argc,char *argv[]) {
     _Is("MOVE.L at an odd address",cpu.r[1],0x12345678);_Is("the same, in memory",_Long(0x5002),0x34567800 | (_Long(0x5002) & 0xFF));
     _Start(0x0000);cpu.r[8] = 0x5001;_Poke(0x1000,1,0x4ED0);CPUExecute(1);_Is("JMP to an odd address",CPUGetPC(),0x2030);
     _Is("JMP to an odd address : the format",_Word(cpu.r[15] + 6),0xA00C);
+    //
+    //      A 68000 : a traced jump to an odd address. (Supercars)
+    //
+    CPUSetModel(true,0x10000);
+    _Start(0xA000);_Poke(0x1000,2,0x6000,0x0031);CPUExecute(1);_Is("68000, BRA to an odd address, not traced",CPUGetPC(),0x2030);
+    _Is("the same, its status",_Word(cpu.r[15]),0x6016);_Is("the same, its address",_Long(cpu.r[15] + 2),0x1033);_Is("the same, its PC",_Long(cpu.r[15] + 10),0x1002);
+    _Start(0x2000);cpu.r[8] = 0x55001100;_Poke(0x1000,1,0x4ED0);_Poke(0x1100,2,0x43FA,0xFFFE);CPUExecute(1);CPUExecute(1);
+    _Is("The PC keeps its top byte",cpu.r[9],0x55001100);
     printf("%d checks, %d failures\n",checks,failures);
     return failures != 0;
 }

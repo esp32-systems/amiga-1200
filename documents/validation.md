@@ -60,7 +60,18 @@ Programs from outside, on the PC unless it says the board. Tests of the emulator
 
 **The number of drives matters.** The test had always fitted four, and Kickstart gives each one some chip RAM. Old loaders go to a fixed place, which is then in use. 33 of the 129 were only this. So there is now one drive, and any other that has a disk in when the machine is reset.
 
-**So a result with the wrong set-up was called the game's fault.** Several had been put down as failing in both emulators, when it was only that both had been run that way, or that a fault was still there : Alpha Wave, Centurion, Ghouls and Ghosts, Seven Cities of Gold, Gotcha, Cybernoid, Saint Dragon, Spirit of Excalibur, Ninja Mission, Jinks and Phobia. All of these run.
+**Ten that looked broken as an A1200, or when keys were pressed too soon**, were tried again on 29th December 2026, as an A500 (`-machine 500`), on the PC :
+
+| Game | As an A500 | As an A1200 |
+| --- | --- | --- |
+| Kick Off, Kick Off 2, Speedball, Rolling Thunder, Lotus Esprit Turbo Challenge, Supercars 2, Jumping Jackson | Got into play | Speedball gets to its menu, and Kick Off 2 to its title. Jumping Jackson waits for the mouse, and wasn't taken further. Rolling Thunder's picture is garbled, and Lotus and Supercars 2 stay blank : FS-UAE's are the same. Kick Off crashes |
+| X-Out | To its shop. Its title wants the left mouse button | To its title |
+| Armalyte - The Final Run | To its title and high scores. The crackers' menu is worked by the mouse, and the page of keys after it wants both mouse buttons at once | A Guru, and in FS-UAE |
+| Supercars | To its sales office, since the 68000 was mended | Crashes, and in FS-UAE |
+
+Supercars' disks have a virus on them (Byte Bandit). It writes itself to a disk that is in a drive, and this emulator keeps what is written. So don't have a disk that matters in another drive.
+
+**So a result with the wrong set-up was called the game's fault.** Several had been put down as failing in both emulators, when it was only that both had been run that way, or that a fault was still there : Alpha Wave, Centurion, Seven Cities of Gold, Gotcha, Cybernoid, Saint Dragon, Spirit of Excalibur, Ninja Mission, Jinks and Phobia. All of these run.
 
 ## Games not at fault, and not ours
 

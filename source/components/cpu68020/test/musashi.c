@@ -59,7 +59,5 @@ int MUSStep(int irqLevel) {
     m68k_set_irq(irqLevel);
     SET_CYCLES(0);
     m68ki_check_interrupts();
-    const int cycles = m68k_execute(1);
-    REG_PC &= 0xFFFFFF;                                                             // (24 address lines : ours keeps no more)
-    return cycles;
+    return m68k_execute(1);
 }

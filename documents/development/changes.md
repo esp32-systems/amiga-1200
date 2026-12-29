@@ -2,6 +2,11 @@
 
 What has changed, newest first. Commits have the detail.
 
+## Since version 1.5
+
+- **Supercars runs, as an A500.** It showed only changing colours. It decodes itself as it runs, and makes errors on purpose to stop anybody from watching. A 68000 that jumps to an odd address keeps where the jump was, and doesn't trace it.
+- The processor keeps all 32 bits of its program counter, as a real one does, though only 24 reach the memory.
+
 ## 28th December 2026 : version 1.5
 
 - **On the SD card, everything is in `/amiga-1200`** : the ROMs in `/amiga-1200/system`, which were in `/roms`. It was `/amiga` for the rest. Move yours, or it won't find them.
