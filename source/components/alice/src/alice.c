@@ -67,6 +67,14 @@ static int _Slot(int plane,int slots) {
 }
 
 /**
+ * @brief      Add a modulo to a plane's pointer. In the wide modes the part of it that is less than an access doesn't count,
+ *             so 122 is 120 when 8 bytes are fetched at a time. (Deluxe Galaga)
+ */
+static inline uint32_t _AddModulo(uint32_t pointer,int modulo) {
+    return pointer + ((alice.fmode & 3) ? (modulo & ~(_FetchWords() * 2 - 1)) : modulo);
+}
+
+/**
  * @brief      Fetch what would have been, up to a place in the line. It is called before anything that changes it. One that
  *             is only partly done isn't counted, as plane 1 is the last, and that is when they are all shown.
  */
@@ -81,6 +89,11 @@ static void KEEPINRAM(_FetchSome)(int beam,int planes) {
         if (stop < start || !ALCDMA(DMA_BITPLANES)) { fetch.ended = true;return; }  // (It has to be on when it would start.)
         fetch.begun = true;fetch.next = start;fetch.block = -1;fetch.units = 0;
         fetch.stop = start + ((stop - start + unit - 1) / unit + 1) * unit;         // It goes on for one more
+        //
+        //      Stopping half way through one of 32 clocks doesn't. Deluxe Galaga's picture shows it, as 38 to C8 has to be 40 bytes
+        //      in FMODE 3. FS-UAE does fetch one more, and that picture is garbled there. 38 to D0 does go on for one more.
+        //
+        if (unit == 32 && (stop - start) % unit == unit / 2) fetch.stop -= unit;
     }
     const int access = _AccessClocks(),slots = _Slots();
     int units = 0;
@@ -102,8 +115,8 @@ static void KEEPINRAM(_FetchSome)(int beam,int planes) {
         fetch.ended = true;
         if (alice.fmode & 0x4000) {                                                 // Lines shown twice : the first modulo goes back,
             const int which = (alice.line ^ (alice.diwStart >> 8)) & 1;             // the second on
-            for (int p = 0;p < planes;p++) alice.planePointer[p] += alice.modulo[which];
-        } else for (int p = 0;p < planes;p++) alice.planePointer[p] += alice.modulo[p & 1];
+            for (int p = 0;p < planes;p++) alice.planePointer[p] = _AddModulo(alice.planePointer[p],alice.modulo[which]);
+        } else for (int p = 0;p < planes;p++) alice.planePointer[p] = _AddModulo(alice.planePointer[p],alice.modulo[p & 1]);
     }
 }
 
@@ -149,7 +162,10 @@ static void KEEPINRAM(_SetControl)(uint16_t d,int beam) {
         fetch.block = -1;
     }
     const bool isLast = fetch.next + _AccessClocks() >= fetch.stop;
-    for (int p = 0;p < most;p++) if (comes[p]) alice.planePointer[p] += bytes + (isLast ? alice.modulo[p & 1] : 0);
+    for (int p = 0;p < most;p++) if (comes[p]) {
+        alice.planePointer[p] += bytes;
+        if (isLast) alice.planePointer[p] = _AddModulo(alice.planePointer[p],alice.modulo[p & 1]);
+    }
     fetch.next += _AccessClocks();
     if (isLast) fetch.ended = true;
 }

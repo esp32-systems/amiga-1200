@@ -222,7 +222,7 @@ def Sprites16(s): Sprites(s,0,0x0011,3)
 @scene
 def Sprites32(s): Sprites(s,1,0x00A7,5)
 @scene
-def Sprites64(s): Sprites(s,3,0x0032,8,stop = 0xC8)
+def Sprites64(s): Sprites(s,3,0x0032,8,stop = 0xC0)                                   # (Not C8 : see _FetchSome(), FS-UAE is different)
 @scene
 def SpritesHigh(s): Sprites(s,3,0x0045,4,0x0C80)
 @scene
