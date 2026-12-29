@@ -12,7 +12,7 @@
 #       python3 getroms.py <directory> [to]
 #
 #       It goes by what is in each file, not its name, so any copy will do. The second is build/roms/amiga-1200 if not
-#       given, where the PC's emulator looks as well as in /amiga-1200/system on its storage. "control.py roms" sends it from
+#       given, where the PC's emulator looks as well as in /systems/roms/amiga-1200 on its storage. "control.py roms" sends it from
 #       there to the SD card. See documents/roms.md.
 #
 import hashlib,os,sys

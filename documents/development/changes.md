@@ -2,12 +2,14 @@
 
 What has changed, newest first. Commits have the detail.
 
-## Since version 1.5
+## 29th December 2026 : version 1.6
 
+- **On the SD card, the ROMs go in `/systems/roms/amiga-1200`**, which were in `/amiga-1200/system`. Move yours, or it won't find them.
 - **Supercars runs, as an A500.** It showed only changing colours. It decodes itself as it runs, and makes errors on purpose to stop anybody from watching. A 68000 that jumps to an odd address keeps where the jump was, and doesn't trace it.
 - **Deluxe Galaga's picture is right.** It was garbled, as AGA's wide fetches leave out part of a line's modulo, and stop sooner than this did.
 - The processor keeps all 32 bits of its program counter, as a real one does, though only 24 reach the memory.
 - **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
+- **The lists of files show everything.** What can't be used here is grey, after the rest.
 
 ## 28th December 2026 : version 1.5
 

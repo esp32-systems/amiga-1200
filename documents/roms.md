@@ -4,11 +4,11 @@ The Amiga needs one : Kickstart 3.1, for the A1200. To be an A500 as well, it ne
 
 ## Where it goes
 
-**`/amiga-1200/system/` on the SD card**, with the name `amiga-os-310-a1200.rom`. Make the two directories, and put it there. There is nothing to build.
+**`/systems/roms/amiga-1200/` on the SD card**, with the name `amiga-os-310-a1200.rom`. Make the two directories, and put it there. There is nothing to build.
 
 - If it is missing, or is the wrong size, the display says so. The Amiga starts by itself when it is there.
 - Or fetch it on the PC (below), and send it to a board that is running, even one that is waiting for it : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `amiga-1200/system/` in that. If it isn't there, `build/roms/amiga-1200/`, beside the program, is looked in. That is where `getroms.py` puts it.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `systems/roms/amiga-1200/` in that. If it isn't there, `build/roms/amiga-1200/`, beside the program, is looked in. That is where `getroms.py` puts it.
 
 ## What is needed
 
@@ -24,7 +24,7 @@ The CD32's is what its one chip has (391640-03). Many have it as two files of 51
 
 ### Another one instead
 
-If there is a `/amiga-1200/system/kick.rom`, it is used for the A1200, and the usual one isn't needed. It can be 512K or 256K. These start, on the PC :
+If there is a `/systems/roms/amiga-1200/kick.rom`, it is used for the A1200, and the usual one isn't needed. It can be 512K or 256K. These start, on the PC :
 
 | | Bytes | SHA-256 |
 | --- | --- | --- |

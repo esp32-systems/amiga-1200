@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROM
 
-Put the board's SD card in your PC. Create a folder on it called `amiga-1200`, and inside that a folder called `system`. Copy the ROM into the `system` folder. It must be called `amiga-os-310-a1200.rom`. Then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `systems`, inside that one called `roms`, and inside that one called `amiga-1200`. Copy the ROM into the `amiga-1200` folder. It must be called `amiga-os-310-a1200.rom`. Then put the card back in the board and restart it.
 
 If the ROM is missing or isn't the right one, the screen says so.
 
