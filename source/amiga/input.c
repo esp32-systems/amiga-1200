@@ -42,12 +42,15 @@ static volatile uint32_t keysIn = 0,keysOut = 0;
  */
 static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
     #ifdef CPU_DEBUGGER
-    if (isDown && DBGIsShowing()) return;                                           // They are the debugger's.
+    if (isDown && DBGIsShowing()) { DBGKeyPressed(code);return; }                   // They are the debugger's.
     #endif
     const bool ctrl = (modifiers & 0x11) != 0;
     if (isDown && code == KEY_ESC && ctrl) { resetWanted = true;return; }
     if (isDown && code == KEY_F12 && ctrl) { turboWanted = true;return; }
     if (!isDown || !ctrl) if (isDown ? MENKey(code) : false) return;
+    #ifdef CPU_DEBUGGER
+    if (isDown) DBGKeyPressed(code);
+    #endif
     if (code == KEY_F11) { if (isDown) diskWanted = ctrl ? 1 : 0;return; }
     if (keyJoystick) {
         static const uint8_t pads[6] = { KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_RIGHTCTRL,KEY_RIGHTALT };
