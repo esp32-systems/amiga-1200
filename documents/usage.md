@@ -26,6 +26,8 @@ Run `build/amiga` in the directory that is to be its storage, or give it with `-
 
 | Option | |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-df0` to `-df3 <file>` | A disk, on the storage : ADF, ADZ, or a ZIP of them |
 | `-adf0` to `-adf3 <file>` | A disk, from anywhere on the PC |
 | `-hd0` `-hd1 <file>` | A hard drive (HDF), on the storage |
