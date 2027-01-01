@@ -38,7 +38,7 @@ def Alike(a,b):
     return 1 if most < 60 else sum(min(n,y.get(c,0)) for c,n in x.items()) / most
 
 def Run(n,name,a):
-    title = os.path.splitext(os.path.basename(name))[0];place = tempfile.mkdtemp(prefix = "g",dir = OUT);os.makedirs(place + "/amiga-1200")
+    title = os.path.splitext(os.path.basename(name))[0];place = tempfile.mkdtemp(prefix = "g",dir = OUT);os.makedirs(place + "/software/amiga-1200")
     try:
         try: disks = G.Disks(name,place)
         except Exception as e: return n,title,"UNREADABLE",[],[]

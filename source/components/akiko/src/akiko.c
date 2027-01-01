@@ -17,7 +17,7 @@
 #include "akiko_local.h"
 #include "chipset_module.h"
 
-#define KEPT_FILE           "/amiga-1200/cd32.sav"
+#define KEPT_FILE           "/software/amiga-1200/cd32.sav"
 #define KEPT_SIZE           (1024)
 #define KEPT_PAGE           (16)                                                    // What is written at once stays in one of these
 #define QUIET               (50)                                                    // Frames after the last write, before the file is
@@ -50,7 +50,7 @@ static void _Load(void) {
 
 static void _Save(void) {
     if (!STGIsAvailable()) return;
-    FSCreateDirectory("/amiga-1200");
+    FSCreateDirectory("/software"),FSCreateDirectory("/software/amiga-1200");
     const int32_t h = FSOpenMode(KEPT_FILE,FSMODE_WRITE | FSMODE_CREATE);
     if (h < 0 || FSWrite(h,kept,KEPT_SIZE) != KEPT_SIZE) LOG("Can't write " KEPT_FILE);
     if (h >= 0) FSClose(h);

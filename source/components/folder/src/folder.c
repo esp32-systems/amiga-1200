@@ -13,7 +13,7 @@
 //      SD0 and has the process that AmigaDOS sends its packets to. The other half is registers. The process writes a packet's
 //      address to one of them, and it is answered here, by reading and writing the Amiga's memory, before its next instruction.
 //
-//      Its files are the ones in /amiga-1200/drive, with nothing packed or encoded. folder_names.c has what FAT can't manage.
+//      Its files are the ones in /software/amiga-1200/drive, with nothing packed or encoded. folder_names.c has what FAT can't manage.
 //
 //      Reading and writing take the time a quick hard drive would, a piece at a time, so that music and pictures go on. The
 //      process counts for a while, and asks again for the rest.
@@ -733,7 +733,7 @@ void FOLWrite(uint32_t a,uint32_t d) {
 bool FOLIsWanted(void) { return isWanted; }
 void FOLSetWanted(bool on) {
     isWanted = on;
-    if (on && STGIsAvailable()) { FSCreateDirectory("/amiga-1200");FSCreateDirectory(FOL_DIRECTORY); }
+    if (on && STGIsAvailable()) { FSCreateDirectory("/software"),FSCreateDirectory("/software/amiga-1200");FSCreateDirectory(FOL_DIRECTORY); }
 }
 bool FOLIsThere(void) { return isThere; }
 uint8_t *FOLGetBoard(void) { return board; }

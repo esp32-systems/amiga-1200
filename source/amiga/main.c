@@ -16,7 +16,7 @@
 //          -hd0 -hd1 <file>    A hard drive (HDF), on the storage
 //          -rom <file>         Another Kickstart (from the PC, not the storage)
 //          -machine <n>        1200 or 500
-//          -directory <n>      1 : /amiga-1200/drive on the storage is a drive, SD0
+//          -directory <n>      1 : /software/amiga-1200/drive on the storage is a drive, SD0
 //          -ntsc <n>           1 is an NTSC Amiga, 0 a PAL one
 //          -chip <n>           Kilobytes of an A500's chip RAM : 512 or 1024
 //          -fast <n>           Megabytes of fast RAM : 0, 1, 2, 4 or 8

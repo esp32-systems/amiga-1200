@@ -29,7 +29,7 @@
 #include "display_module.h"
 #include "storage_module.h"
 
-#define FILE_NAME       "/amiga-1200/amiga.cfg"
+#define FILE_NAME       "/software/amiga-1200/amiga.cfg"
 #define FILE_SIZE       (2048)                                                      // The most that is read
 #define USUAL_VOLUME    (70)
 
@@ -73,7 +73,7 @@ static const struct {
     { "chip",512,1024,AMIGetChip,AMISetChip },                                      // An A500's, in K
     { "ntsc",0,1,_GetNTSC,_SetNTSC },
     { "fast",0,8,_GetFast,_SetFast },                                               // Megabytes
-    { "directory",0,1,_GetFolder,_SetFolder },                                      // /amiga-1200/drive is a drive
+    { "directory",0,1,_GetFolder,_SetFolder },                                      // /software/amiga-1200/drive is a drive
     { "turbo",1,8,AMIGetTurbo,AMISetTurbo },
     { "drives",1,4,FLPGetDrives,FLPSetDrives },
     { "drivespeed",1,16,FLPGetSpeed,FLPSetSpeed },
@@ -138,7 +138,7 @@ bool SETSave(void) {
     if (CDWhere()[0] == '/') size += snprintf(data + size,sizeof(data) - size,"cd %s\n",CDWhere());
     if (tryNext) size += snprintf(data + size,sizeof(data) - size,"trydisplay 1\n");
     if (size >= (int)sizeof(data)) return false;
-    if (STGIsAvailable()) FSCreateDirectory("/amiga-1200");
+    if (STGIsAvailable()) FSCreateDirectory("/software"),FSCreateDirectory("/software/amiga-1200");
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;
     bool ok = FSWrite(h,data,size) == size;

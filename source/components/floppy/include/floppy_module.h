@@ -26,7 +26,7 @@ void FLPIndexHole(void);                                                        
 
 //
 //      What is in a drive : an ADF, an ADZ, or one in a ZIP. "games.zip#2" is the second disk in it. NULL or "" is none. Those
-//      in ZIPs and ADZs are saved, if they are written to, as an ADF in /amiga-1200/saves, which is used instead after that.
+//      in ZIPs and ADZs are saved, if they are written to, as an ADF in /software/amiga-1200/saves, which is used instead after that.
 //
 bool FLPInsert(int drive,const char *name);
 const char *FLPWhere(int drive);

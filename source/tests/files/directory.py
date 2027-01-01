@@ -97,7 +97,7 @@ def Run(what):
     extra = os.path.join(drive,"One/.amiga")
     text = open(extra).read() if os.path.exists(extra) else ""
     Check("Protection and a comment",text == "plain\t1\t-\tA comment\n",repr(text))
-    shutil.move(drive + "/wb",where + "/amiga-1200/new");shutil.rmtree(drive);os.rename(where + "/amiga-1200/new",drive)
+    shutil.move(drive + "/wb",where + "/software/amiga-1200/new");shutil.rmtree(drive);os.rename(where + "/software/amiga-1200/new",drive)
     sequence = [ os.path.join(d,f) for d,_,fs in os.walk(drive) for f in fs if f.lower() == "startup-sequence" ][0]
     text = open(sequence,encoding = "latin1").read()
     os.remove(sequence)                                                             # (It may be protected)

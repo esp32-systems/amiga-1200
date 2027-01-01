@@ -205,7 +205,7 @@ The steps, in order, each kept only if it measures better : busiest instructions
 
 ### 3. The machine starts
 
-- [x] Memory, the ROM over chip RAM at reset, and its checksum tested. The board's from the SD card. (The board has Kickstart 3.1 built in, from `firmware` ; `/amiga-1200/kick.rom` on the SD card is used instead if it is there. That was tried on the PC with 3.0, not yet on the board's card.)
+- [x] Memory, the ROM over chip RAM at reset, and its checksum tested. The board's from the SD card. (The board has Kickstart 3.1 built in, from `firmware` ; `/software/amiga-1200/kick.rom` on the SD card is used instead if it is there. That was tried on the PC with 3.0, not yet on the board's card.)
 - [x] The beam, events, interrupts, and both CIAs.
 - [x] The copper.
 - [x] Enough of the custom registers, and Alice's and Lisa's identity numbers.
@@ -235,7 +235,7 @@ The steps, in order, each kept only if it measures better : busiest instructions
 - [x] ADF to MFM tracks, with the motor, head, side, index, and the drive's identity. (A decoder written on its own gets all 160 tracks back.)
 - [x] Paula's disk DMA, with its sync word.
 - [x] Writing, back to the ADF. (AmigaDOS writes a file, and it is there after starting again.)
-- [x] ZIP and ADZ, with several disks in one. Ours, or the P4's own ROM routine if it suits. Written to a copy, never to the archive. (Our own. Saved in /amiga-1200/saves.)
+- [x] ZIP and ADZ, with several disks in one. Ours, or the P4's own ROM routine if it suits. Written to a copy, never to the archive. (Our own. Saved in /software/amiga-1200/saves.)
 - [x] The menu : disks in four drives, and changing them quickly for games on many. (F12 or Print Screen. F11 puts the next disk in.)
 - [x] A faster drive, in the menu. (Workbench 3.1 is there in 36 seconds as a real one, 16 at 8 times.)
 - [x] **Done when** Workbench or a plain game starts from DF0 on both. (Workbench 3.1, on both. The board keeps 50 frames a second, with 78% of core 0.)
@@ -328,7 +328,7 @@ Phases 15 to 18 were asked for by the owner on 25th December 2026, for the versi
 
 ### 17. A directory as a hard drive
 
-`/amiga-1200/drive` on the SD card is a hard drive, SD0. Its files are ordinary ones, so a PC can put them there, and nothing is packed in an image.
+`/software/amiga-1200/drive` on the SD card is a hard drive, SD0. Its files are ordinary ones, so a PC can put them there, and nothing is packed in an image.
 
 - [x] A board found by autoconfig, with its own small ROM in 68000 code, that adds the device to AmigaDOS and can start from it. The code is written here, not taken from UAE. (Kickstart 1.3 and later can start from one.)
 - [x] The file system : AmigaDOS's packets, answered in C from the storage component. Reading, writing, making, renaming, deleting, listing, and how much is free.

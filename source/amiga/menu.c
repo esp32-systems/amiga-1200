@@ -167,11 +167,11 @@ static void _ChangeNew(int direction) {
     newSize = sizes[(i + direction + 6) % 6];
 }
 static void _MakeNew(void) {                                                        // The first name that isn't there
-    char name[32];
+    char name[48];
     FSOBJECTINFO info;
     int n = 1;
-    do snprintf(name,sizeof(name),"/amiga-1200/drive%d.hdf",n++); while (FSStatus(name,&info) == 0 && n < 100);
-    FSCreateDirectory("/amiga-1200");
+    do snprintf(name,sizeof(name),"/software/amiga-1200/drive%d.hdf",n++); while (FSStatus(name,&info) == 0 && n < 100);
+    FSCreateDirectory("/software");FSCreateDirectory("/software/amiga-1200");
     if (!HDFCreate(name,newSize)) { _Say("It can't be made");return; }
     for (int i = 0;i < HDF_DRIVES;i++) if (HDFWhere(i)[0] == '\0' && HDFInsert(i,name)) { settingsChanged = true;_Say("Restart it, then format DH%d with Workbench",i);return; }
     _Say("%s has been made",name);
@@ -378,7 +378,7 @@ static void _Browse(int what) {
     if (entries == NULL) { _Say("There is no memory for it");return; }
     FSOBJECTINFO info;
     if (directory[0] != '\0') strcpy(last,directory);
-    else if (FSStatus("/amiga-1200",&info) == 0) strcpy(last,"/amiga-1200");
+    else if (FSStatus("/software/amiga-1200",&info) == 0) strcpy(last,"/software/amiga-1200");
     browsingFor = what;
     if (_Where(what)[0] == '/' && strlen(_Where(what)) < sizeof(last)) {            // It starts where the disk is
         strcpy(last,_Where(what));
