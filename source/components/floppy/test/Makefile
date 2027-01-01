@@ -8,7 +8,7 @@
 # *******************************************************************************************
 
 PARTS = ../..
-FLAGS = -O2 -g -fsanitize=address,undefined -Wall -Wno-parentheses -DRUNTIME -DDEBUG $(patsubst %,-I%,$(wildcard $(PARTS)/*/include))
+FLAGS = -O2 -g -fsanitize=address,undefined -Wall -Wno-parentheses -DRUNTIME -DDEBUG $(patsubst %,-I%,$(wildcard $(PARTS)/*/include)) $(patsubst %,-I%,$(wildcard ../../../shared/systems/*/include ../../../shared/parts/*/include))
 
 test: build/disks
 	python3 disks.py
