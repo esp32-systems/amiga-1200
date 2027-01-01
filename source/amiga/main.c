@@ -135,7 +135,7 @@ static bool _LoadROM(void) {
 bool APPChangeModel(int model) {
     ROMFILE *rom = _ROMFor(model);
     if (model != 1200 || !_OtherROM()) {
-        if (!ROMTry("amiga-1200",rom)) { LOG("%s isn't there",rom->name);return false; }
+        if (!ROMTryAgain("amiga-1200",rom)) { LOG("%s isn't there",rom->name);return false; }
         const bool ok = AMISetROM(rom->data,rom->size);
         ROMFree(rom);
         if (!ok) return false;

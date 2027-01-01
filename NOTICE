@@ -6,7 +6,7 @@ This program is under the MIT License, which is in LICENSE. It comes with no war
 It has parts by others :
 
     The HDMI bridge's driver (lt8912b), by Espressif Systems, Apache License 2.0 : the board only.
-    Its licence is source/components/display/LICENSE.lt8912b.
+    Its licence is source/shared/systems/display/LICENSE.lt8912b.
 
     The font of the menu and debugger, from the Neo6502 firmware, MIT License.
 

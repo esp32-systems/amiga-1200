@@ -26,14 +26,14 @@ These have parts that others wrote :
 
 | | |
 | --- | --- |
-| `components/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 |
-| `components/common/src/font.c`, `cpu68020/debugger/debugger_font.c` | The font, from the Neo6502 firmware, MIT |
-| `components/storage/src/usbkey.c` | By Veselin Sladkov and the owner. It has no licence notice |
+| `source/shared/systems/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 |
+| `source/shared/systems/common/src/font.c`, `cpu68020/debugger/debugger_font.c` | The font, from the Neo6502 firmware, MIT |
+| `source/shared/systems/storage/src/usbkey.c` | By Veselin Sladkov and the owner. It has no licence notice |
 | TinyUSB, ESP-IDF, esp_codec_dev | Downloaded when building |
 
 ## The licence
 
-**MIT** (`LICENSE`), with the parts by others in `NOTICE`. The C128 is GPL as its keyboard, 6502 and VIC-II have code from xemu. None of those three is here : its keyboard is in `components/c128`, and `components/keyboard`, which is here, is only the framework's.
+**MIT** (`LICENSE`), with the parts by others in `NOTICE`. The C128 is GPL as its keyboard, 6502 and VIC-II have code from xemu. None of those three is here : its keyboard is in `components/c128`, and `source/shared/systems/keyboard`, which is here, is only the framework's.
 
 ## Compared with the other systems' parts
 
