@@ -20,7 +20,7 @@ SEED = 1
 TRACE = -1
 JOBS = 1 2 3 4 5 6 7 8
 
-CFLAGS = -O2 -Wall -Wno-unused-variable -Wno-unused-function -DRUNTIME -DDEBUG -I../include -I../../common/include
+CFLAGS = -O2 -Wall -Wno-unused-variable -Wno-unused-function -DRUNTIME -DDEBUG -I../include -I../../../shared/systems/common/include
 CORE = $(BUILD)/cpu_core.o $(BUILD)/cpu_68000.o $(BUILD)/cpu_decode.o $(BUILD)/cpu_patterns.o $(BUILD)/cpu_disassemble.o
 MUS = $(BUILD)/m68kcpu.o $(BUILD)/m68kops.o $(BUILD)/musashi.o $(BUILD)/softfloat.o
 
