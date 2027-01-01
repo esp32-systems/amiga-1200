@@ -8,7 +8,7 @@
 # *******************************************************************************************
 
 PARTS = ../..
-FLAGS = -O2 -Wall -DRUNTIME -DDEBUG $(patsubst %,-I%,$(wildcard $(PARTS)/*/include))
+FLAGS = -O2 -Wall -DRUNTIME -DDEBUG $(patsubst %,-I%,$(wildcard $(PARTS)/*/include)) $(patsubst %,-I%,$(wildcard ../../../shared/systems/*/include ../../../shared/parts/*/include))
 
 test: build/blits
 	build/blits 500000 1 & build/blits 500000 2 & build/blits 500000 3 & wait
