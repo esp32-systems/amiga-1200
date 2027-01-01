@@ -52,8 +52,7 @@ Run `build/amiga` in the directory that is to be its storage, or give it with `-
 
 | | |
 | --- | --- |
-| Print Screen, or F12 | The menu |
-| F11, Ctrl-F11 | The game's next disk, in DF0 or DF1 |
+| Print Screen | The menu |
 | Ctrl-F12 | Turbo : 4 times, or off |
 | Ctrl-Escape | Restart |
 | Scroll Lock | The debugger |
@@ -86,7 +85,7 @@ The rest are where you would expect. Left Ctrl and both Amiga keys restart it, a
 
 The Amiga stops while it is open. Arrow keys move and change, Return chooses, Delete takes a disk out. In a list of files, a letter goes to the next that starts with it.
 
-- **DF0 to DF3.** A ZIP with several disks puts the next ones in the drives after it. Many games only look in DF0 : press F11 when they ask for the next.
+- **DF0 to DF3.** A ZIP with several disks puts the next ones in the drives after it. Many games only look in DF0 : choose DF0 in the menu and press Right, when they ask for the next.
 - **Drives** is how many there are at least. A drive with a disk in it when the machine is reset is there too. Leave it at 1, as on a real A1200 : each drive takes some chip RAM. Of about 1,900 games, of those that start with one drive 7 don't with two, 23 with three and 33 with four.
 - **Drives' speed** is 1 to 16 times a real one's. A few games' own loaders need it to be as a real one.
 - **Hard drives** are HDFs, either all of a drive or one partition. **New hard drive** makes an empty one, to be formatted with Workbench's Install disk.

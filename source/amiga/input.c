@@ -13,8 +13,7 @@
 //
 //      Ctrl-Escape     Restart (as Ctrl and both Amiga keys do. Windows is Amiga, and so are Right Ctrl and Menu)
 //      Ctrl-F12        The CPU's turbo, on or off
-//      F12             The menu (and so does Print Screen)
-//      F11             The next disk of the game, in DF0. With Ctrl, in DF1
+//      Print Screen    The menu
 //
 //      The arrows, Right Ctrl and Right Alt can be a joystick instead (in the menu), in the first joystick's port.
 //
@@ -30,7 +29,6 @@
 #endif
 
 static volatile bool resetWanted = false,turboWanted = false;
-static volatile int diskWanted = -1;
 #define BOTH_PORTS      (2)
 static int firstPort = 1,keyJoystick = 0;
 static volatile int keyPad = 0;                                                     // What those keys say
@@ -51,7 +49,6 @@ static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
     #ifdef CPU_DEBUGGER
     if (isDown) DBGKeyPressed(code);
     #endif
-    if (code == KEY_F11) { if (isDown) diskWanted = ctrl ? 1 : 0;return; }
     if (keyJoystick) {
         static const uint8_t pads[6] = { KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_RIGHTCTRL,KEY_RIGHTALT };
         static const uint8_t others[5] = { KEY_S,KEY_D,KEY_A,KEY_Z,KEY_ENTER };     // A CD32's yellow, green, right, left and play
@@ -104,7 +101,6 @@ void INPUpdate(void) {
         buttons = (buttons & 1) | ((buttons & 4) >> 1) | ((buttons & 2) << 1);  // Here 2 is the right one, and 4 the middle one.
         if (buttons != lastButtons) { lastButtons = buttons;CTRSetButtons(0,buttons); }
     }
-    if (diskWanted >= 0) { const int n = diskWanted;diskWanted = -1;if (FLPNextDisk(n)) LOG("DF%d : %s",n,FLPWhere(n)); }
     if (turboWanted) { turboWanted = false;AMISetTurbo((AMIGetTurbo() == 1) ? 4 : 1); }
     if (resetWanted) { resetWanted = false;AMIReset(false); }
 }

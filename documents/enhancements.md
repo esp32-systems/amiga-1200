@@ -12,7 +12,7 @@ Compared with an A1200 as it was sold : 2MB, one floppy drive, no hard drive. Wh
 | A directory as a drive | None | **`/software/amiga-1200/drive`** on the card, with its files as they are. On the A500 too |
 | Television | PAL or NTSC, as sold | **Either**, changed in the menu |
 
-- **A disk is a file** : ADF, ADZ, or in a ZIP. F11 changes to the next one.
+- **A disk is a file** : ADF, ADZ, or in a ZIP. Right, on its drive in the menu, changes to the next one.
 - **What is written to a ZIP or ADZ is kept beside it**, so the original is never spoilt.
 - **HDMI**, at 50Hz if the monitor shows it, in step with the Amiga. Each frame is then shown once, and never half drawn.
 - **USB** keyboards, gamepads and mice. The arrow keys can be a joystick.
