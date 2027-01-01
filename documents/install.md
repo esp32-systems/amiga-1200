@@ -54,6 +54,18 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 5. Choose the file `amiga-board.bin`, and click "Program".
 6. When it says that it has finished, unplug the board and plug it in again.
 
+### Using the launcher
+
+The steps above put this emulator on the board by itself. The launcher is a separate program that keeps up to seven emulators on the board, with a menu to choose one. **If the board has the launcher, don't use esptool for `amiga-board.bin`, as it replaces the launcher.** Do this instead :
+
+1. If the board hasn't got the launcher yet, download `loader-board.bin` from https://github.com/esp32-systems/loader/releases/latest and put it on the board with esptool, at address 0. It replaces what is on the board now. The SD card isn't changed.
+2. Get to the launcher's menu : hold Shift while the board is switched on, or press Shift-Pause while an emulator runs.
+3. Hold Ctrl and press a number from 1 to 7, for the slot to use.
+4. Choose **Commodore Amiga** in the list, and press Return. If it says GitHub, it is fetched from there, which needs a network cable in the board. Without one, first copy `amiga-board.bin` to the folder `/systems/binaries` on the SD card.
+5. Press the slot's number to run it. It then starts by itself whenever the board is switched on, until you run another.
+
+What this emulator needs on the SD card is the same either way. To update it, press Tab in the launcher's list : that fetches newer versions, and puts them in their slots. The launcher's own guide is at https://github.com/esp32-systems/loader/blob/main/documents/usage.md
+
 ### Adding the ROM
 
 Put the board's SD card in your PC. Create a folder on it called `systems`, inside that one called `roms`, and inside that one called `amiga-1200`. Copy the ROM into the `amiga-1200` folder. It must be called `amiga-os-310-a1200.rom`. Then put the card back in the board and restart it.
@@ -106,7 +118,7 @@ If the window says that a ROM is needed, the file is missing or has the wrong na
 
 ### Using disks
 
-Copy your disk images into the same folder as `amiga.exe`. Press Print Screen to open the menu, and choose a disk for DF0, the Amiga's first drive. Disks are ADF files, or ZIPs with ADFs in them. Then restart the Amiga from the menu.
+Copy your disk images into the same folder as `amiga.exe`. Press Ctrl-F11 to open the menu, and choose a disk for DF0, the Amiga's first drive. Disks are ADF files, or ZIPs with ADFs in them. Then restart the Amiga from the menu.
 
 You can also choose one when you start the emulator. Open a terminal in the folder and type:
 

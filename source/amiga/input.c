@@ -13,7 +13,7 @@
 //
 //      Ctrl-Escape     Restart (as Ctrl and both Amiga keys do. Windows is Amiga, and so are Right Ctrl and Menu)
 //      Ctrl-F12        The CPU's turbo, on or off
-//      Print Screen    The menu
+//      Ctrl-F11        The menu
 //
 //      The arrows, Right Ctrl and Right Alt can be a joystick instead (in the menu), in the first joystick's port.
 //
